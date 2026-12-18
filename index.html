@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SKY CORE — 浮遊遺跡の3Dアクション</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./js/audio.js" defer></script>
+  <script src="./js/renderer.js" defer></script>
+  <script src="./js/world.js" defer></script>
+  <script src="./js/game.js" defer></script>
+</head>
+<body>
+  <!-- Screen 1: Dedicated GAME START Screen (visible on load, zero 3D GPU load) -->
+  <section id="startScreen" class="start-screen" aria-label="GAME START画面">
+    <div class="start-bg-grid" aria-hidden="true"></div>
+    <div class="start-shell">
+      <header class="start-topbar">
+        <div class="title-badge">PC EXCLUSIVE 3D ACTION</div>
+        <div class="best-score-badge">HIGH SCORE: <span id="titleBestScore">0</span></div>
+      </header>
+
+      <div class="start-hero">
+        <h1 class="game-title">SKY CORE</h1>
+        <p class="game-subtitle">浮遊遺跡の立体機動アリーナ — 超軽量WebGL2・60fps+最優先設計</p>
+
+        <div class="mode-selector" role="radiogroup" aria-label="ゲームモード選択">
+          <button type="button" class="mode-btn active" data-mode="arena">
+            <span class="mode-btn-title">ウェーブ攻略 (ARENA)</span>
+            <span class="mode-btn-desc">全5ウェーブのドローン＆ボスを撃破。コンボとクリスタルでハイスコアを狙え。</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode="free">
+            <span class="mode-btn-title">フリー探索・練習 (PARKOUR)</span>
+            <span class="mode-btn-desc">敵の攻撃なし。2段ジャンプ・グラップル・ロケットジャンプを自由に練習。</span>
+          </button>
+        </div>
+
+        <button type="button" id="startBtn" class="primary-btn game-start-btn">GAME START</button>
+
+        <div class="start-sub-actions">
+          <button type="button" id="toggleControlsBtn" class="secondary-btn" aria-expanded="false">操作方法</button>
+          <button type="button" id="toggleSettingsBtn" class="secondary-btn" aria-expanded="false">設定</button>
+        </div>
+
+        <div id="startControlsPanel" class="start-drawer hidden">
+          <div class="controls-summary">
+            <div class="cs-col">
+              <h3>基本移動・視点</h3>
+              <ul>
+                <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動</li>
+                <li><kbd>Space</kbd> ジャンプ / <b>2段ジャンプ</b></li>
+                <li><kbd>マウス</kbd> 視点移動 (Pointer Lock)</li>
+                <li><kbd>Esc</kbd> 中断・ポーズメニュー</li>
+              </ul>
+            </div>
+            <div class="cs-col">
+              <h3>戦闘・立体機動アクション</h3>
+              <ul>
+                <li><kbd>左クリック</kbd> パルスライフル連射</li>
+                <li><kbd>右クリック</kbd> プラズマボム (足元爆破で跳躍)</li>
+                <li><kbd>E</kbd> グラップルフック (遺跡へ高速移動)</li>
+                <li><kbd>Q</kbd> EMPショックウェーブ (敵弾消去＆撃退)</li>
+                <li><kbd>R</kbd> リロード / <kbd>F</kbd> 回復(CT1.5秒) / <kbd>H</kbd> FPS計測</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div id="startSettingsPanel" class="start-drawer hidden">
+          <div class="settings-inline">
+            <label class="setting-item">
+              <span>描画品質 (軽量設定)</span>
+              <select id="titleQualitySelect">
+                <option value="0.75">超軽量 (0.75x)</option>
+                <option value="1" selected>標準・推奨 (1.0x)</option>
+                <option value="1.5">高精細 (1.5x)</option>
+              </select>
+            </label>
+            <label class="setting-item">
+              <span>マウス感度: <b id="titleSensVal">1.0</b></span>
+              <input type="range" id="titleSensRange" min="0.2" max="2.5" step="0.1" value="1.0">
+            </label>
+            <label class="setting-item">
+              <span>音量: <b id="titleVolVal">50%</b></span>
+              <input type="range" id="titleVolRange" min="0" max="100" step="5" value="50">
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screen 2: Dedicated Game Screen (shown upon GAME START) -->
+  <main id="gameScreen" class="game-screen hidden" aria-label="ゲーム画面">
+    <canvas id="gameCanvas" aria-label="SKY CORE 3Dゲーム画面"></canvas>
+
+    <!-- Damage / Heal / Teleport Screen Flash -->
+    <div id="screenFlash" class="screen-flash" aria-hidden="true"></div>
+
+    <!-- Active Gameplay HUD -->
+    <div id="hud" class="hud hidden" aria-hidden="true">
+    <!-- Top Status Bar -->
+    <header class="hud-top">
+      <div class="hud-top-left">
+        <div class="hud-pill">
+          <span class="hud-label">MODE</span>
+          <span id="hudMode" class="hud-val">ARENA</span>
+        </div>
+        <div class="hud-pill" id="wavePill">
+          <span class="hud-label">WAVE</span>
+          <span id="hudWave" class="hud-val">1 / 5</span>
+        </div>
+        <div class="hud-pill" id="enemiesPill">
+          <span class="hud-label">HOSTILES</span>
+          <span id="hudEnemies" class="hud-val">0</span>
+        </div>
+      </div>
+
+      <div class="hud-top-center">
+        <div id="waveBanner" class="wave-banner hidden">WAVE 1 START</div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="hud-pill">
+          <span class="hud-label">SCORE</span>
+          <span id="hudScore" class="hud-val">0</span>
+        </div>
+        <div class="hud-pill combo-pill hidden" id="comboPill">
+          <span class="hud-label">COMBO</span>
+          <span id="hudCombo" class="hud-val">x1.0</span>
+        </div>
+        <div class="hud-pill perf-pill hidden" id="perfPill">
+          <span id="hudPerf" class="hud-perf-text">60 FPS | 0.0 ms</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Center Crosshair -->
+    <div id="crosshairWrap" class="crosshair-wrap">
+      <div id="crosshair" class="crosshair">
+        <span class="ch-line ch-top"></span>
+        <span class="ch-line ch-right"></span>
+        <span class="ch-line ch-bottom"></span>
+        <span class="ch-line ch-left"></span>
+        <span class="ch-dot"></span>
+        <span id="grappleRing" class="grapple-ring"></span>
+        <span id="crosshairAmmo" class="crosshair-ammo">30</span>
+      </div>
+      <div id="hitmarker" class="hitmarker">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div id="grappleHint" class="grapple-hint hidden">[E] グラップル可能</div>
+      <div id="reloadHint" class="reload-hint hidden">リロード中...</div>
+    </div>
+
+    <!-- Compact Tab Controls Cheat Sheet -->
+    <aside id="controlsOverlay" class="controls-overlay hidden">
+      <div class="controls-overlay-title">操作ガイド (Tabで閉じる)</div>
+      <div class="controls-grid">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div>移動</div>
+        <div><kbd>Space</kbd></div><div>ジャンプ / 2段ジャンプ</div>
+        <div><kbd>Mouse</kbd></div><div>視点移動</div>
+        <div><kbd>左クリック</kbd></div><div>パルスライフル連射</div>
+        <div><kbd>右クリック</kbd></div><div>プラズマボム (足元でロケットジャンプ)</div>
+        <div><kbd>E</kbd></div><div>グラップルフック (最大48m)</div>
+        <div><kbd>Q</kbd></div><div>EMPショックウェーブ</div>
+        <div><kbd>R</kbd></div><div>リロード</div>
+        <div><kbd>F</kbd></div><div>ナノリペア (Energy 25消費 → HP+35 / CT 1.5秒)</div>
+        <div><kbd>H</kbd></div><div>パフォーマンス表示切替</div>
+        <div><kbd>Esc</kbd></div><div>一時停止 / メニュー</div>
+      </div>
+    </aside>
+
+    <!-- Bottom Left: Vitals & Mobility -->
+    <section class="hud-bottom-left">
+      <div class="vital-row">
+        <div class="vital-head">
+          <span>SHIELD / HP</span>
+          <span id="hudHpText">100 / 100</span>
+        </div>
+        <div class="bar-track">
+          <div id="hudHpFill" class="bar-fill hp-fill"></div>
+        </div>
+      </div>
+      <div class="vital-row">
+        <div class="vital-head">
+          <span>AETHER ENERGY</span>
+          <span id="hudEnergyText">50 / 100</span>
+        </div>
+        <div class="bar-track">
+          <div id="hudEnergyFill" class="bar-fill energy-fill"></div>
+        </div>
+      </div>
+      <div class="mobility-row">
+        <div class="jump-pips" title="ジャンプ残り回数 (Space)">
+          <span class="mob-label">JUMP</span>
+          <span id="jumpPip1" class="jump-pip active"></span>
+          <span id="jumpPip2" class="jump-pip active"></span>
+        </div>
+        <div class="tab-tip"><kbd>Tab</kbd> 操作</div>
+      </div>
+    </section>
+
+    <!-- Bottom Right: Weapons & Abilities -->
+    <section class="hud-bottom-right">
+      <div class="ammo-box">
+        <div class="ammo-label">PULSE RIFLE <kbd>R</kbd></div>
+        <div class="ammo-count"><span id="hudAmmo">30</span> <small>/ ∞</small></div>
+      </div>
+      <div class="abilities-row">
+        <div class="ability-card ready" id="cardLmb">
+          <div class="ab-key">左クリック</div>
+          <div class="ab-name">連射</div>
+          <div class="ab-cd"><div id="cdLmb" class="ab-cd-fill"></div></div>
+        </div>
+        <div class="ability-card ready" id="cardRmb">
+          <div class="ab-key">右クリック</div>
+          <div class="ab-name">プラズマ</div>
+          <div class="ab-cd"><div id="cdRmb" class="ab-cd-fill"></div></div>
+        </div>
+        <div class="ability-card ready" id="cardGrapple">
+          <div class="ab-key">E</div>
+          <div class="ab-name">グラップル</div>
+          <div class="ab-cd"><div id="cdGrapple" class="ab-cd-fill"></div></div>
+        </div>
+        <div class="ability-card ready" id="cardShock">
+          <div class="ab-key">Q</div>
+          <div class="ab-name">衝撃波</div>
+          <div class="ab-cd"><div id="cdShock" class="ab-cd-fill"></div></div>
+        </div>
+        <div class="ability-card ready" id="cardHeal">
+          <div class="ab-key">F</div>
+          <div class="ab-name">回復(25)</div>
+          <div class="ab-cd"><div id="cdHeal" class="ab-cd-fill"></div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Pause Overlay (Esc) -->
+  <div id="pauseModal" class="modal-backdrop hidden">
+    <div class="modal-card compact-card">
+      <h2>PAUSED — 一時停止</h2>
+      <p id="pauseNotice" class="pause-notice">Escキーで中断しました。マウスクリックで視点ロックに復帰します。</p>
+
+      <div class="settings-stack">
+        <label class="setting-item">
+          <span>描画品質</span>
+          <select id="pauseQualitySelect">
+            <option value="0.75">超軽量 (0.75x)</option>
+            <option value="1">標準・推奨 (1.0x)</option>
+            <option value="1.5">高精細 (1.5x)</option>
+          </select>
+        </label>
+        <label class="setting-item">
+          <span>マウス感度: <b id="pauseSensVal">1.0</b></span>
+          <input type="range" id="pauseSensRange" min="0.2" max="2.5" step="0.1" value="1.0">
+        </label>
+        <label class="setting-item">
+          <span>音量: <b id="pauseVolVal">50%</b></span>
+          <input type="range" id="pauseVolRange" min="0" max="100" step="5" value="50">
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="resumeBtn" class="primary-btn">ゲーム再開</button>
+        <button type="button" id="restartBtn" class="secondary-btn">リスタート</button>
+        <button type="button" id="backTitleBtn" class="secondary-btn">スタート画面へ戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result Overlay (Victory / Game Over) -->
+  <div id="resultModal" class="modal-backdrop hidden">
+    <div class="modal-card compact-card">
+      <div id="resultTag" class="result-tag">MISSION COMPLETE</div>
+      <h2 id="resultTitle">アリーナ制覇！</h2>
+      <div class="result-stats">
+        <div class="stat-box"><span>最終スコア</span><strong id="resScore">0</strong></div>
+        <div class="stat-box"><span>到達ウェーブ</span><strong id="resWave">5</strong></div>
+        <div class="stat-box"><span>撃破数</span><strong id="resKills">0</strong></div>
+        <div class="stat-box"><span>タイム</span><strong id="resTime">00:00</strong></div>
+      </div>
+      <div id="newRecordBadge" class="new-record hidden">NEW HIGH SCORE!</div>
+      <div class="modal-actions">
+        <button type="button" id="endlessBtn" class="primary-btn hidden">エンドレスモード続行</button>
+        <button type="button" id="retryBtn" class="primary-btn">もう一度プレイ</button>
+        <button type="button" id="resultTitleBtn" class="secondary-btn">スタート画面へ戻る</button>
+      </div>
+    </div>
+  </div>
+  </main>
+
+  <!-- Error / PC-Only Warning Overlay -->
+  <div id="guardModal" class="modal-backdrop hidden">
+    <div class="modal-card compact-card">
+      <h2 id="guardTitle">PC環境専用ゲーム</h2>
+      <p id="guardMessage">SKY COREはキーボード（WASD / Space / Esc）とマウス（Pointer Lock）操作専用の3Dアクションゲームです。PCブラウザからアクセスしてください。</p>
+      <div class="modal-actions">
+        <button type="button" id="guardContinueBtn" class="secondary-btn hidden">このまま続行</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
