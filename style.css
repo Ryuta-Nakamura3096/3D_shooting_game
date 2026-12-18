@@ -533,6 +533,31 @@ kbd {
   gap: 12px;
 }
 
+.start-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.home-back-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: 1px solid rgba(56, 232, 255, 0.35);
+  background: rgba(8, 16, 30, 0.72);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.home-back-link:hover {
+  border-color: var(--accent-cyan);
+  background: rgba(56, 232, 255, 0.14);
+}
+
 .start-hero {
   background: rgba(9, 17, 33, 0.92);
   border: 1px solid var(--panel-border);
