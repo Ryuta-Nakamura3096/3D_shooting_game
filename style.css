@@ -473,7 +473,7 @@ body {
   border: 1px solid rgba(56, 232, 255, 0.4);
   border-radius: 10px;
   padding: 12px 16px;
-  width: 340px;
+  width: 390px;
 }
 
 .controls-overlay-title {
@@ -541,6 +541,30 @@ kbd {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.start-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gamepad-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--text-muted);
+}
+
+.gamepad-badge.connected {
+  background: rgba(56, 242, 158, 0.14);
+  border-color: rgba(56, 242, 158, 0.55);
+  color: var(--accent-green);
 }
 
 .start-topbar-right {
@@ -762,7 +786,7 @@ kbd {
 
 .settings-inline {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 12px;
   margin-bottom: 18px;
 }
