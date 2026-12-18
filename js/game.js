@@ -10,6 +10,7 @@
   var PLAYER_HEIGHT = 2.35;
   var EYE_HEIGHT = 2.15;
   var HEAL_COOLDOWN = 1.5;
+  var HEAL_HOLD_TIME = 0.5;
   var GRAVITY = 26.0;
   var WALK_SPEED = 11.5;
   var JUMP_VEL = 11.4;
@@ -58,6 +59,7 @@
   var hitmarker = document.getElementById('hitmarker');
   var grappleHint = document.getElementById('grappleHint');
   var reloadHint = document.getElementById('reloadHint');
+  var healHint = document.getElementById('healHint');
   var controlsOverlay = document.getElementById('controlsOverlay');
 
   var hudHpText = document.getElementById('hudHpText');
@@ -71,12 +73,10 @@
   var cardLmb = document.getElementById('cardLmb');
   var cardRmb = document.getElementById('cardRmb');
   var cardGrapple = document.getElementById('cardGrapple');
-  var cardShock = document.getElementById('cardShock');
   var cardHeal = document.getElementById('cardHeal');
   var cdLmb = document.getElementById('cdLmb');
   var cdRmb = document.getElementById('cdRmb');
   var cdGrapple = document.getElementById('cdGrapple');
-  var cdShock = document.getElementById('cdShock');
   var cdHeal = document.getElementById('cdHeal');
 
   // Settings & Persisted State
@@ -165,8 +165,8 @@
     fireCooldown: 0,
     plasmaCooldown: 0,
     grappleCooldown: 0,
-    shockCooldown: 0,
     healCooldown: 0,
+    healHoldTimer: 0,
     grappleActive: false,
     grappleTimer: 0,
     gx: 0, gy: 0, gz: 0,
@@ -403,8 +403,8 @@
     player.fireCooldown = 0;
     player.plasmaCooldown = 0;
     player.grappleCooldown = 0;
-    player.shockCooldown = 0;
     player.healCooldown = 0;
+    player.healHoldTimer = 0;
     player.grappleActive = false;
     player.grappleTimer = 0;
     player.rightRecoil = 0;
@@ -474,6 +474,7 @@
   function goToStartScreen() {
     mouseLeft = false;
     mouseRight = false;
+    player.healHoldTimer = 0;
     for (var k in keys) keys[k] = false;
     if (document.pointerLockElement === canvas && document.exitPointerLock) {
       document.exitPointerLock();
@@ -492,6 +493,7 @@
     gameState = 'PAUSED';
     mouseLeft = false;
     mouseRight = false;
+    player.healHoldTimer = 0;
     for (var k in keys) keys[k] = false;
     if (document.pointerLockElement === canvas && document.exitPointerLock) {
       document.exitPointerLock();
@@ -503,10 +505,11 @@
     pauseModal.classList.remove('hidden');
   }
 
-  function finishGame(victory) {
+  function finishGame(victory, reason) {
     gameState = 'RESULT';
     mouseLeft = false;
     mouseRight = false;
+    player.healHoldTimer = 0;
     for (var k in keys) keys[k] = false;
     if (document.pointerLockElement === canvas && document.exitPointerLock) {
       document.exitPointerLock();
@@ -526,14 +529,14 @@
       title.textContent = 'アリーナ制覇！';
       endlessBtn.classList.remove('hidden');
     } else {
-      tag.textContent = 'SIGNAL LOST';
+      tag.textContent = 'GAME OVER';
       tag.classList.add('defeat');
-      title.textContent = 'シールド崩壊 — 作戦終了';
+      title.textContent = reason === 'fall' ? '落下 — ゲームオーバー' : 'HPゼロ — ゲームオーバー';
       endlessBtn.classList.add('hidden');
     }
 
     document.getElementById('resScore').textContent = String(finalScore);
-    document.getElementById('resWave').textContent = String(wave);
+    document.getElementById('resWave').textContent = gameMode === 'arena' ? String(wave) : '-';
     document.getElementById('resKills').textContent = String(kills);
     var mins = Math.floor(runTime / 60);
     var secs = Math.floor(runTime % 60);
@@ -718,54 +721,6 @@
     A.grapple();
   }
 
-  function triggerShockwave() {
-    if (player.shockCooldown > 0) return;
-    player.shockCooldown = 5.0;
-    player.leftRecoil = 0.8;
-    // Stabilize falling speed slightly
-    if (player.vy < 4.5) player.vy = 4.5;
-
-    var radius = 9.5;
-    // Clear nearby enemy projectiles
-    for (var i = 0; i < MAX_E_PROJ; i++) {
-      var ep = eProj[i];
-      if (!ep.active) continue;
-      var d = Math.hypot(ep.x - player.x, ep.y - (player.y + PLAYER_HEIGHT * 0.5), ep.z - player.z);
-      if (d <= radius) {
-        ep.active = false;
-        spawnBurst(ep.x, ep.y, ep.z, 4, 4, 0.2, 0.25, 0.3, 0.9, 1.0, 0);
-      }
-    }
-
-    // Damage & knockback nearby enemies
-    for (var k = 0; k < MAX_ENEMIES; k++) {
-      var e = enemies[k];
-      if (!e.active) continue;
-      var dx = e.x - player.x;
-      var dy = e.y - (player.y + PLAYER_HEIGHT * 0.5);
-      var dz = e.z - player.z;
-      var dist = Math.hypot(dx, dy, dz);
-      if (dist <= radius + e.radius) {
-        damageEnemy(e, 38);
-        var inv = 1 / Math.max(0.4, dist);
-        e.vx += dx * inv * 19;
-        e.vy += 8.5;
-        e.vz += dz * inv * 19;
-      }
-    }
-
-    // Ring particle burst
-    for (var r = 0; r < 24; r++) {
-      var a = (r / 24) * Math.PI * 2;
-      spawnParticle(
-        player.x + Math.cos(a) * 1.2, player.y + 1.15, player.z + Math.sin(a) * 1.2,
-        Math.cos(a) * 18, 0.6, Math.sin(a) * 18,
-        0.38, 0.42, 0.28, 0.92, 1.0, 0, 1
-      );
-    }
-    A.shockwave();
-  }
-
   function triggerHeal() {
     if (player.healCooldown > 0 || player.energy < 25 || player.hp >= player.maxHp) return;
     player.healCooldown = HEAL_COOLDOWN;
@@ -852,9 +807,19 @@
     if (player.fireCooldown > 0) player.fireCooldown -= dt;
     if (player.plasmaCooldown > 0) player.plasmaCooldown = Math.max(0, player.plasmaCooldown - dt);
     if (player.grappleCooldown > 0) player.grappleCooldown = Math.max(0, player.grappleCooldown - dt);
-    if (player.shockCooldown > 0) player.shockCooldown = Math.max(0, player.shockCooldown - dt);
     if (player.healCooldown > 0) player.healCooldown = Math.max(0, player.healCooldown - dt);
     if (player.hurtInvuln > 0) player.hurtInvuln -= dt;
+
+    // 0.5s hold-to-heal (F key)
+    if (keys.KeyF && player.healCooldown <= 0 && player.energy >= 25 && player.hp < player.maxHp) {
+      player.healHoldTimer += dt;
+      if (player.healHoldTimer >= HEAL_HOLD_TIME) {
+        player.healHoldTimer = 0;
+        triggerHeal();
+      }
+    } else {
+      player.healHoldTimer = 0;
+    }
     player.rightRecoil = Math.max(0, player.rightRecoil - dt * 7.5);
     player.leftRecoil = Math.max(0, player.leftRecoil - dt * 5.0);
 
@@ -959,18 +924,14 @@
       A.jumpPad();
     }
 
-    // Out-of-bounds emergency teleport back to central island
+    // Falling below arena triggers immediate Game Over
     if (player.y < -26) {
-      player.x = 0; player.y = 4.0; player.z = 8.0;
-      player.vx = 0; player.vy = 0; player.vz = 0;
-      player.jumpsLeft = 2;
+      player.hp = 0;
       player.grappleActive = false;
-      triggerFlash('warp');
-      if (gameMode === 'arena') {
-        hurtPlayer(15);
-      } else {
-        A.jumpPad();
-      }
+      triggerFlash('damage');
+      A.hurt();
+      finishGame(false, 'fall');
+      return;
     }
 
     // Crystals pickup & respawn
@@ -1279,12 +1240,14 @@
     setScaleXCached('cdGrap', cdGrapple, 1 - player.grappleCooldown / 2.2);
     setClassCached('readyGrap', cardGrapple, 'ready', player.grappleCooldown <= 0);
 
-    setScaleXCached('cdShock', cdShock, 1 - player.shockCooldown / 5.0);
-    setClassCached('readyShock', cardShock, 'ready', player.shockCooldown <= 0);
-
-    var healBar = player.healCooldown > 0
-      ? 1 - player.healCooldown / HEAL_COOLDOWN
-      : Math.min(1, player.energy / 25);
+    var isHealingHold = player.healHoldTimer > 0;
+    setClassCached('healHint', healHint, 'hidden', !isHealingHold);
+    setClassCached('healCharge', cdHeal, 'charging', isHealingHold);
+    var healBar = isHealingHold
+      ? player.healHoldTimer / HEAL_HOLD_TIME
+      : (player.healCooldown > 0
+        ? 1 - player.healCooldown / HEAL_COOLDOWN
+        : Math.min(1, player.energy / 25));
     setScaleXCached('cdHeal', cdHeal, healBar);
     setClassCached('readyHeal', cardHeal, 'ready',
       player.healCooldown <= 0 && player.energy >= 25 && player.hp < player.maxHp);
@@ -1774,9 +1737,7 @@
 
       if (gameState !== 'PLAYING' || e.repeat) return;
       if (code === 'KeyE') triggerGrapple();
-      else if (code === 'KeyQ') triggerShockwave();
       else if (code === 'KeyR') startReload();
-      else if (code === 'KeyF') triggerHeal();
       else if (code === 'KeyH') {
         showPerf = !showPerf;
         perfPill.classList.toggle('hidden', !showPerf);

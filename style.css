@@ -252,7 +252,8 @@ body {
 .hitmarker span:nth-child(4) { transform: rotate(315deg) translateX(7px); }
 
 .grapple-hint,
-.reload-hint {
+.reload-hint,
+.heal-hint {
   margin-top: 14px;
   padding: 3px 10px;
   border-radius: 999px;
@@ -268,6 +269,11 @@ body {
 .reload-hint {
   border-color: rgba(255, 138, 61, 0.6);
   color: var(--accent-orange);
+}
+
+.heal-hint {
+  border-color: rgba(56, 242, 158, 0.65);
+  color: var(--accent-green);
 }
 
 /* Bottom Left Vitals */
@@ -452,6 +458,10 @@ body {
   background: var(--accent-cyan);
   transform-origin: left center;
   transform: scaleX(1);
+}
+
+.ab-cd-fill.charging {
+  background: var(--accent-green);
 }
 
 /* Controls Overlay (Tab) */

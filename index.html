@@ -62,8 +62,7 @@
                 <li><kbd>左クリック</kbd> パルスライフル連射</li>
                 <li><kbd>右クリック</kbd> プラズマボム (足元爆破で跳躍)</li>
                 <li><kbd>E</kbd> グラップルフック (遺跡へ高速移動)</li>
-                <li><kbd>Q</kbd> EMPショックウェーブ (敵弾消去＆撃退)</li>
-                <li><kbd>R</kbd> リロード / <kbd>F</kbd> 回復(CT1.5秒) / <kbd>H</kbd> FPS計測</li>
+                <li><kbd>R</kbd> リロード / <kbd>F</kbd> 回復(0.5秒長押し・CT1.5秒) / <kbd>H</kbd> FPS計測</li>
               </ul>
             </div>
           </div>
@@ -154,6 +153,7 @@
       </div>
       <div id="grappleHint" class="grapple-hint hidden">[E] グラップル可能</div>
       <div id="reloadHint" class="reload-hint hidden">リロード中...</div>
+      <div id="healHint" class="heal-hint hidden">回復中...</div>
     </div>
 
     <!-- Compact Tab Controls Cheat Sheet -->
@@ -166,9 +166,8 @@
         <div><kbd>左クリック</kbd></div><div>パルスライフル連射</div>
         <div><kbd>右クリック</kbd></div><div>プラズマボム (足元でロケットジャンプ)</div>
         <div><kbd>E</kbd></div><div>グラップルフック (最大48m)</div>
-        <div><kbd>Q</kbd></div><div>EMPショックウェーブ</div>
         <div><kbd>R</kbd></div><div>リロード</div>
-        <div><kbd>F</kbd></div><div>ナノリペア (Energy 25消費 → HP+35 / CT 1.5秒)</div>
+        <div><kbd>F</kbd></div><div>ナノリペア (0.5秒長押し / Energy 25消費 → HP+35 / CT 1.5秒)</div>
         <div><kbd>H</kbd></div><div>パフォーマンス表示切替</div>
         <div><kbd>Esc</kbd></div><div>一時停止 / メニュー</div>
       </div>
@@ -178,7 +177,7 @@
     <section class="hud-bottom-left">
       <div class="vital-row">
         <div class="vital-head">
-          <span>SHIELD / HP</span>
+          <span>HP</span>
           <span id="hudHpText">100 / 100</span>
         </div>
         <div class="bar-track">
@@ -226,13 +225,8 @@
           <div class="ab-name">グラップル</div>
           <div class="ab-cd"><div id="cdGrapple" class="ab-cd-fill"></div></div>
         </div>
-        <div class="ability-card ready" id="cardShock">
-          <div class="ab-key">Q</div>
-          <div class="ab-name">衝撃波</div>
-          <div class="ab-cd"><div id="cdShock" class="ab-cd-fill"></div></div>
-        </div>
         <div class="ability-card ready" id="cardHeal">
-          <div class="ab-key">F</div>
+          <div class="ab-key">F 長押し</div>
           <div class="ab-name">回復(25)</div>
           <div class="ab-cd"><div id="cdHeal" class="ab-cd-fill"></div></div>
         </div>
