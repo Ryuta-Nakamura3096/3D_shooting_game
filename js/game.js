@@ -37,6 +37,7 @@
   var toggleSettingsBtn = document.getElementById('toggleSettingsBtn');
   var startControlsPanel = document.getElementById('startControlsPanel');
   var startSettingsPanel = document.getElementById('startSettingsPanel');
+  var gamepadBadge = document.getElementById('gamepadBadge');
 
   var pauseModal = document.getElementById('pauseModal');
   var resultModal = document.getElementById('resultModal');
@@ -83,6 +84,7 @@
   var settings = {
     quality: '1',
     sens: 1.0,
+    padSens: 1.0,
     volume: 0.5
   };
 
@@ -93,6 +95,7 @@
         var parsed = JSON.parse(raw);
         if (parsed.quality) settings.quality = String(parsed.quality);
         if (typeof parsed.sens === 'number') settings.sens = parsed.sens;
+        if (typeof parsed.padSens === 'number') settings.padSens = parsed.padSens;
         if (typeof parsed.volume === 'number') settings.volume = parsed.volume;
       }
     } catch (e) {}
@@ -145,6 +148,18 @@
   var keys = Object.create(null);
   var mouseLeft = false;
   var mouseRight = false;
+
+  // Gamepad State (W3C Standard FPS Mapping, zero per-frame allocations)
+  var prevPadBtns = new Uint8Array(18);
+  var activePadIndex = -1;
+  var padConnected = false;
+  var lastInputSource = 'kb';
+  var padMoveX = 0;
+  var padMoveZ = 0;
+  var padFireHeld = false;
+  var padHealHeld = false;
+  var padMenuStickLatch = false;
+  var padMenuRafId = 0;
 
   // Player State (reused object)
   var player = {
@@ -460,6 +475,7 @@
     A.unlock();
     startScreen.classList.add('hidden');
     gameScreen.classList.remove('hidden');
+    stopPadMenuPoll();
     R.resize();
     pauseModal.classList.add('hidden');
     resultModal.classList.add('hidden');
@@ -467,6 +483,7 @@
     gameState = 'PLAYING';
     mouseLeft = false;
     mouseRight = false;
+    syncPadButtonsSnapshot();
     requestLockSafe();
     startLoop();
   }
@@ -486,6 +503,8 @@
     gameScreen.classList.add('hidden');
     startScreen.classList.remove('hidden');
     gameState = 'START';
+    syncPadButtonsSnapshot();
+    if (padConnected) startPadMenuPoll();
   }
 
   function pauseGame() {
@@ -500,8 +519,9 @@
     }
     var notice = document.getElementById('pauseNotice');
     if (notice) {
-      notice.textContent = 'Escキーで中断しました。「ゲーム再開」またはクリックで視点ロックに復帰します。';
+      notice.textContent = '一時停止中 — クリックで視点ロック再開（パッドは Menu / A で再開）';
     }
+    syncPadButtonsSnapshot();
     pauseModal.classList.remove('hidden');
   }
 
@@ -514,6 +534,7 @@
     if (document.pointerLockElement === canvas && document.exitPointerLock) {
       document.exitPointerLock();
     }
+    syncPadButtonsSnapshot();
 
     var finalScore = Math.round(score);
     var prevBest = getBestScore();
@@ -568,10 +589,10 @@
     } else if (player.jumpsLeft > 0) {
       player.vy = DOUBLE_JUMP_VEL;
       player.jumpsLeft--;
-      // Mid-air directional redirect toward WASD
-      var mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-      var mz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0);
-      if (mx !== 0 || mz !== 0) {
+      // Mid-air directional redirect toward WASD or Left Stick
+      var mx = ((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0)) + padMoveX;
+      var mz = ((keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0)) + padMoveZ;
+      if (Math.hypot(mx, mz) > 0.15) {
         var len = Math.hypot(mx, mz);
         mx /= len; mz /= len;
         var cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
@@ -630,6 +651,7 @@
       }
     }
     A.shoot();
+    rumblePad(35, 0.12, 0.04);
     if (player.ammo === 0) startReload();
   }
 
@@ -662,6 +684,7 @@
 
   function detonatePlasma(x, y, z) {
     A.explode();
+    rumblePad(140, 0.35, 0.45);
     spawnBurst(x, y, z, 24, 13.0, 0.42, 0.48, 1.0, 0.54, 0.22, 12);
 
     // Damage & knockback enemies within 6.8m
@@ -719,6 +742,7 @@
     player.leftRecoil = 0.9;
     spawnBurst(hit.x, hit.y, hit.z, 10, 6.0, 0.25, 0.35, 0.22, 0.95, 1.0, 0);
     A.grapple();
+    rumblePad(70, 0.25, 0.15);
   }
 
   function triggerHeal() {
@@ -729,6 +753,7 @@
     player.hp = Math.min(player.maxHp, player.hp + 35);
     triggerFlash('heal');
     A.heal();
+    rumblePad(90, 0.2, 0.1);
   }
 
   function damageEnemy(e, dmg) {
@@ -774,6 +799,7 @@
     player.hurtInvuln = 0.22;
     triggerFlash('damage');
     A.hurt();
+    rumblePad(180, 0.4, 0.65);
     if (player.hp <= 0) {
       player.hp = 0;
       finishGame(false);
@@ -789,7 +815,7 @@
       if (waveBannerTimer <= 0) waveBanner.classList.add('hidden');
     }
     if (hitmarkerTimer > 0) hitmarkerTimer -= dt;
-    if (mouseLeft) {
+    if (mouseLeft || padFireHeld) {
       crosshairAmmoTimer = 0.75;
     } else if (crosshairAmmoTimer > 0) {
       crosshairAmmoTimer = Math.max(0, crosshairAmmoTimer - dt);
@@ -810,8 +836,8 @@
     if (player.healCooldown > 0) player.healCooldown = Math.max(0, player.healCooldown - dt);
     if (player.hurtInvuln > 0) player.hurtInvuln -= dt;
 
-    // 0.5s hold-to-heal (F key)
-    if (keys.KeyF && player.healCooldown <= 0 && player.energy >= 25 && player.hp < player.maxHp) {
+    // 0.5s hold-to-heal (F key or Gamepad RB/R1, Y/Triangle, D-Pad Up)
+    if ((keys.KeyF || padHealHeld) && player.healCooldown <= 0 && player.energy >= 25 && player.hp < player.maxHp) {
       player.healHoldTimer += dt;
       if (player.healHoldTimer >= HEAL_HOLD_TIME) {
         player.healHoldTimer = 0;
@@ -831,8 +857,8 @@
       }
     }
 
-    // Continuous fire on LMB hold
-    if (mouseLeft && player.fireCooldown <= 0) {
+    // Continuous fire on LMB or RT/R2 hold
+    if ((mouseLeft || padFireHeld) && player.fireCooldown <= 0) {
       firePulseRifle();
     }
 
@@ -845,10 +871,18 @@
     );
     player.canGrapple = aimHit.hit && player.grappleCooldown <= 0;
 
-    // Movement input
-    var mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-    var mz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0);
-    var hasMove = mx !== 0 || mz !== 0;
+    // Movement input (Keyboard WASD + Gamepad Left Stick combined)
+    var kbX = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+    var kbZ = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0);
+    if (kbX !== 0 && kbZ !== 0) {
+      var kbLen = Math.hypot(kbX, kbZ);
+      kbX /= kbLen;
+      kbZ /= kbLen;
+    }
+    var mx = kbX + padMoveX;
+    var mz = kbZ + padMoveZ;
+    var moveMag = Math.hypot(mx, mz);
+    var hasMove = moveMag > 0.01;
 
     var targetFov = player.grappleActive ? 83.5 : 76.0;
     player.fov += (targetFov - player.fov) * Math.min(1, dt * 10);
@@ -871,11 +905,12 @@
     } else {
       var wishX = 0, wishZ = 0;
       if (hasMove) {
-        var len = Math.hypot(mx, mz);
-        mx /= len; mz /= len;
+        var clampedMag = Math.min(1.0, moveMag);
+        var normX = mx / moveMag;
+        var normZ = mz / moveMag;
         var cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
-        wishX = mx * cy + mz * sy;
-        wishZ = -mx * sy + mz * cy;
+        wishX = (normX * cy + normZ * sy) * clampedMag;
+        wishZ = (-normX * sy + normZ * cy) * clampedMag;
       }
       var maxSpd = WALK_SPEED;
       var accel = player.grounded ? 16.0 : 5.5;
@@ -1221,7 +1256,7 @@
 
     setTextCached('ammo', hudAmmo, String(player.ammo));
     setTextCached('chAmmo', crosshairAmmo, String(player.ammo));
-    setClassCached('chAmmoVis', crosshairAmmo, 'visible', mouseLeft || crosshairAmmoTimer > 0);
+    setClassCached('chAmmoVis', crosshairAmmo, 'visible', mouseLeft || padFireHeld || crosshairAmmoTimer > 0);
     setClassCached('reloadHint', reloadHint, 'hidden', player.reloadTimer <= 0);
     setClassCached('hitmarker', hitmarker, 'active', hitmarkerTimer > 0);
 
@@ -1588,6 +1623,251 @@
     R.render(camX, camY, camZ, camYaw, camPitch, camFov, totalTime);
   }
 
+  // W3C Standard Gamepad Polling & Helpers
+  function isPadBtnPressed(gp, idx) {
+    var b = gp.buttons && gp.buttons[idx];
+    if (!b) return false;
+    var thresh = idx === 6 ? 0.35 : (idx === 7 ? 0.25 : 0.5);
+    return !!(b.pressed || b.value > thresh);
+  }
+
+  function getActiveGamepad() {
+    if (!navigator.getGamepads) return null;
+    var list = navigator.getGamepads();
+    if (!list) return null;
+    var len = Math.min(4, list.length);
+    var firstStd = null;
+    var firstAny = null;
+
+    for (var i = 0; i < len; i++) {
+      var g = list[i];
+      if (!g || !g.connected) continue;
+      if (!firstAny) firstAny = g;
+      if (g.mapping === 'standard' && !firstStd) firstStd = g;
+
+      var activeNow = false;
+      var blen = Math.min(17, g.buttons ? g.buttons.length : 0);
+      for (var b = 0; b < blen; b++) {
+        if (g.buttons[b].pressed || g.buttons[b].value > 0.2) {
+          activeNow = true;
+          break;
+        }
+      }
+      if (!activeNow && g.axes) {
+        var alen = Math.min(4, g.axes.length);
+        for (var a = 0; a < alen; a++) {
+          if (Math.abs(g.axes[a]) > 0.25) {
+            activeNow = true;
+            break;
+          }
+        }
+      }
+      if (activeNow) {
+        activePadIndex = i;
+        lastInputSource = 'pad';
+        return g;
+      }
+    }
+
+    if (activePadIndex >= 0 && activePadIndex < len && list[activePadIndex] && list[activePadIndex].connected) {
+      return list[activePadIndex];
+    }
+    return firstStd || firstAny;
+  }
+
+  function syncPadButtonsSnapshot() {
+    var gp = getActiveGamepad();
+    for (var i = 0; i < 17; i++) {
+      prevPadBtns[i] = gp && isPadBtnPressed(gp, i) ? 1 : 0;
+    }
+  }
+
+  function rumblePad(durationMs, weakMag, strongMag) {
+    if (lastInputSource !== 'pad') return;
+    var gp = getActiveGamepad();
+    if (!gp || !gp.vibrationActuator || typeof gp.vibrationActuator.playEffect !== 'function') return;
+    try {
+      gp.vibrationActuator.playEffect('dual-rumble', {
+        startDelay: 0,
+        duration: durationMs,
+        weakMagnitude: weakMag,
+        strongMagnitude: strongMag
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function selectGameMode(mode) {
+    gameMode = mode;
+    var modeBtns = document.querySelectorAll('.mode-btn');
+    for (var i = 0; i < modeBtns.length; i++) {
+      modeBtns[i].classList.toggle('active', modeBtns[i].getAttribute('data-mode') === mode);
+    }
+  }
+
+  function pollGamepad(dt) {
+    padMoveX = 0;
+    padMoveZ = 0;
+    padFireHeld = false;
+    padHealHeld = false;
+
+    var gp = getActiveGamepad();
+    if (!gp) {
+      if (padConnected) updateGamepadBadge();
+      return;
+    }
+    if (!padConnected) updateGamepadBadge();
+
+    var stateBefore = gameState;
+
+    function justPressed(idx) {
+      return isPadBtnPressed(gp, idx) && !prevPadBtns[idx];
+    }
+
+    if (gameState === 'PLAYING') {
+      // Left Stick: Movement (radial deadzone 0.16)
+      var lx = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
+      var ly = gp.axes && gp.axes.length > 1 ? gp.axes[1] : 0;
+      var lMag = Math.hypot(lx, ly);
+      if (lMag > 0.16) {
+        var lScale = Math.min(1, (lMag - 0.16) / 0.84) / lMag;
+        padMoveX = lx * lScale;
+        padMoveZ = ly * lScale;
+        lastInputSource = 'pad';
+      }
+
+      // Right Stick: Camera Look (radial deadzone 0.14 + precision curve)
+      var rx = gp.axes && gp.axes.length > 2 ? gp.axes[2] : 0;
+      var ry = gp.axes && gp.axes.length > 3 ? gp.axes[3] : 0;
+      var rMag = Math.hypot(rx, ry);
+      if (rMag > 0.14) {
+        var rNorm = Math.min(1, (rMag - 0.14) / 0.86);
+        var rCurve = Math.pow(rNorm, 1.65) / rMag;
+        player.yaw -= rx * rCurve * 3.3 * settings.padSens * dt;
+        player.pitch -= ry * rCurve * 2.35 * settings.padSens * dt;
+        var lim = 1.518;
+        if (player.pitch > lim) player.pitch = lim;
+        if (player.pitch < -lim) player.pitch = -lim;
+        lastInputSource = 'pad';
+      }
+
+      // RT/R2: Pulse Rifle, LT/L2: Plasma Bomb
+      padFireHeld = isPadBtnPressed(gp, 7);
+      if (justPressed(6)) firePlasmaBomb();
+
+      // A/Cross or L3: Jump / Double Jump
+      if (justPressed(0) || justPressed(10)) performJump();
+
+      // LB/L1: Grapple Hook, X/Square: Reload
+      if (justPressed(4)) triggerGrapple();
+      if (justPressed(2)) startReload();
+
+      // RB/R1, Y/Triangle, or D-Pad Up: 0.5s Hold-to-Heal
+      padHealHeld = isPadBtnPressed(gp, 5) || isPadBtnPressed(gp, 3) || isPadBtnPressed(gp, 12);
+
+      // Menu/Options: Pause, View/Share: Controls Overlay, D-Pad Down: Perf Monitor
+      if (justPressed(9)) {
+        pauseGame();
+      } else {
+        if (justPressed(8)) {
+          showControlsOverlay = !showControlsOverlay;
+          controlsOverlay.classList.toggle('hidden', !showControlsOverlay);
+        }
+        if (justPressed(13)) {
+          showPerf = !showPerf;
+          perfPill.classList.toggle('hidden', !showPerf);
+        }
+      }
+    } else if (gameState === 'START') {
+      var sx = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
+      var stickHoriz = Math.abs(sx) > 0.55;
+      var stickSwitch = stickHoriz && !padMenuStickLatch;
+      padMenuStickLatch = stickHoriz;
+
+      if (justPressed(14) || justPressed(15) || stickSwitch) {
+        selectGameMode(gameMode === 'arena' ? 'free' : 'arena');
+      }
+      if (justPressed(0) || justPressed(9)) {
+        resetRun(gameMode, false);
+        enterPlaying();
+      }
+    } else if (gameState === 'PAUSED') {
+      if (justPressed(0) || justPressed(9)) {
+        enterPlaying();
+      } else if (justPressed(2)) {
+        resetRun(gameMode, false);
+        enterPlaying();
+      } else if (justPressed(1)) {
+        goToStartScreen();
+      }
+    } else if (gameState === 'RESULT') {
+      if (justPressed(0) || justPressed(9)) {
+        resetRun(gameMode, false);
+        enterPlaying();
+      } else if (justPressed(3) && !document.getElementById('endlessBtn').classList.contains('hidden')) {
+        resultModal.classList.add('hidden');
+        endlessMode = true;
+        waveClearTimer = 0;
+        startWave(wave + 1);
+        enterPlaying();
+      } else if (justPressed(1)) {
+        goToStartScreen();
+      }
+    }
+
+    if (gameState === stateBefore) {
+      for (var i = 0; i < 17; i++) {
+        prevPadBtns[i] = isPadBtnPressed(gp, i) ? 1 : 0;
+      }
+    }
+  }
+
+  function updateGamepadBadge() {
+    var list = navigator.getGamepads ? navigator.getGamepads() : null;
+    var found = false;
+    if (list) {
+      for (var i = 0; i < Math.min(4, list.length); i++) {
+        if (list[i] && list[i].connected) {
+          found = true;
+          break;
+        }
+      }
+    }
+    padConnected = found;
+    if (gamepadBadge) {
+      gamepadBadge.textContent = found ? 'PAD: 接続中' : 'PAD: 未検出';
+      gamepadBadge.classList.toggle('connected', found);
+    }
+    if (found && gameState === 'START') {
+      startPadMenuPoll();
+    } else if (!found) {
+      stopPadMenuPoll();
+    }
+  }
+
+  function padMenuTick() {
+    if (!padMenuRafId || gameState !== 'START') {
+      padMenuRafId = 0;
+      return;
+    }
+    pollGamepad(0.016);
+    if (padMenuRafId && gameState === 'START') {
+      padMenuRafId = requestAnimationFrame(padMenuTick);
+    }
+  }
+
+  function startPadMenuPoll() {
+    if (padMenuRafId || gameState !== 'START') return;
+    syncPadButtonsSnapshot();
+    padMenuRafId = requestAnimationFrame(padMenuTick);
+  }
+
+  function stopPadMenuPoll() {
+    if (padMenuRafId) {
+      cancelAnimationFrame(padMenuRafId);
+      padMenuRafId = 0;
+    }
+  }
+
   // Main Animation Loop
   var lastFrameTime = performance.now();
   var fpsAccum = 0;
@@ -1599,6 +1879,8 @@
     lastFrameTime = now;
     var dt = Math.min(0.05, Math.max(0.001, rawDt));
     totalTime += dt;
+
+    pollGamepad(dt);
 
     if (gameState === 'PLAYING') {
       updateSimulation(dt);
@@ -1676,6 +1958,7 @@
 
     document.addEventListener('mousemove', function (e) {
       if (gameState !== 'PLAYING' || document.pointerLockElement !== canvas) return;
+      lastInputSource = 'kb';
       var s = 0.0021 * settings.sens;
       player.yaw -= e.movementX * s;
       player.pitch -= e.movementY * s;
@@ -1685,6 +1968,7 @@
     });
 
     canvas.addEventListener('mousedown', function (e) {
+      lastInputSource = 'kb';
       if (gameState === 'PLAYING') {
         if (document.pointerLockElement !== canvas) {
           requestLockSafe();
@@ -1734,6 +2018,7 @@
       }
 
       keys[code] = true;
+      lastInputSource = 'kb';
 
       if (gameState !== 'PLAYING' || e.repeat) return;
       if (code === 'KeyE') triggerGrapple();
@@ -1748,13 +2033,20 @@
       keys[e.code] = false;
     });
 
+    window.addEventListener('gamepadconnected', function () {
+      updateGamepadBadge();
+    });
+
+    window.addEventListener('gamepaddisconnected', function () {
+      activePadIndex = -1;
+      updateGamepadBadge();
+    });
+
     // Mode Selection
     var modeBtns = document.querySelectorAll('.mode-btn');
     for (var i = 0; i < modeBtns.length; i++) {
       modeBtns[i].addEventListener('click', function () {
-        for (var j = 0; j < modeBtns.length; j++) modeBtns[j].classList.remove('active');
-        this.classList.add('active');
-        gameMode = this.getAttribute('data-mode') || 'arena';
+        selectGameMode(this.getAttribute('data-mode') || 'arena');
       });
     }
 
@@ -1765,6 +2057,10 @@
     var pauseSens = document.getElementById('pauseSensRange');
     var titleSensVal = document.getElementById('titleSensVal');
     var pauseSensVal = document.getElementById('pauseSensVal');
+    var titlePadSens = document.getElementById('titlePadSensRange');
+    var pausePadSens = document.getElementById('pausePadSensRange');
+    var titlePadSensVal = document.getElementById('titlePadSensVal');
+    var pausePadSensVal = document.getElementById('pausePadSensVal');
     var titleVol = document.getElementById('titleVolRange');
     var pauseVol = document.getElementById('pauseVolRange');
     var titleVolVal = document.getElementById('titleVolVal');
@@ -1779,6 +2075,11 @@
       pauseSens.value = String(settings.sens);
       titleSensVal.textContent = settings.sens.toFixed(1);
       pauseSensVal.textContent = settings.sens.toFixed(1);
+
+      titlePadSens.value = String(settings.padSens);
+      pausePadSens.value = String(settings.padSens);
+      titlePadSensVal.textContent = settings.padSens.toFixed(1);
+      pausePadSensVal.textContent = settings.padSens.toFixed(1);
 
       var pct = Math.round(settings.volume * 100);
       titleVol.value = String(pct);
@@ -1798,6 +2099,11 @@
       applySettingsUI();
       saveSettings();
     }
+    function onPadSensChange(val) {
+      settings.padSens = parseFloat(val) || 1.0;
+      applySettingsUI();
+      saveSettings();
+    }
     function onVolChange(val) {
       settings.volume = (parseFloat(val) || 0) / 100;
       applySettingsUI();
@@ -1808,6 +2114,8 @@
     pauseQuality.addEventListener('change', function () { onQualityChange(this.value); });
     titleSens.addEventListener('input', function () { onSensChange(this.value); });
     pauseSens.addEventListener('input', function () { onSensChange(this.value); });
+    titlePadSens.addEventListener('input', function () { onPadSensChange(this.value); });
+    pausePadSens.addEventListener('input', function () { onPadSensChange(this.value); });
     titleVol.addEventListener('input', function () { onVolChange(this.value); });
     pauseVol.addEventListener('input', function () { onVolChange(this.value); });
 
@@ -1892,12 +2200,13 @@
     if (coarseOnly) {
       document.getElementById('guardTitle').textContent = 'PC専用ゲーム';
       document.getElementById('guardMessage').textContent =
-        'SKY COREはキーボード（WASD / Space / Esc）とマウス操作専用の3Dゲームです。スマートフォン・タブレットには対応していません。';
+        'SKY COREはPC向け（キーボード＆マウス、またはPC接続ゲームパッド）操作専用の3Dゲームです。スマートフォン・タブレットには対応していません。';
       document.getElementById('guardContinueBtn').classList.remove('hidden');
       guardModal.classList.remove('hidden');
     }
 
     bindEvents();
+    updateGamepadBadge();
   }
 
   init();

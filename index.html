@@ -16,7 +16,10 @@
     <div class="start-bg-grid" aria-hidden="true"></div>
     <div class="start-shell">
       <header class="start-topbar">
-        <div class="title-badge">PC EXCLUSIVE 3D ACTION</div>
+        <div class="start-topbar-left">
+          <div class="title-badge">PC EXCLUSIVE 3D ACTION</div>
+          <div id="gamepadBadge" class="gamepad-badge">PAD: 未検出</div>
+        </div>
         <div class="start-topbar-right">
           <div class="best-score-badge">HIGH SCORE: <span id="titleBestScore">0</span></div>
           <a href="https://rum-nakamura.pages.dev/" class="home-back-link">← ホーム</a>
@@ -48,21 +51,25 @@
         <div id="startControlsPanel" class="start-drawer hidden">
           <div class="controls-summary">
             <div class="cs-col">
-              <h3>基本移動・視点</h3>
+              <h3>キーボード / マウス操作</h3>
               <ul>
-                <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動</li>
-                <li><kbd>Space</kbd> ジャンプ / <b>2段ジャンプ</b></li>
-                <li><kbd>マウス</kbd> 視点移動 (Pointer Lock)</li>
-                <li><kbd>Esc</kbd> 中断・ポーズメニュー</li>
+                <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動 / <kbd>Space</kbd> ジャンプ (<b>2段</b>)</li>
+                <li><kbd>マウス</kbd> 視点移動 / <kbd>Esc</kbd> ポーズ</li>
+                <li><kbd>左クリック</kbd> パルスライフル連射</li>
+                <li><kbd>右クリック</kbd> プラズマボム (足元で跳躍)</li>
+                <li><kbd>E</kbd> グラップル / <kbd>R</kbd> リロード</li>
+                <li><kbd>F</kbd> 回復(0.5秒長押し) / <kbd>H</kbd> FPS計測</li>
               </ul>
             </div>
             <div class="cs-col">
-              <h3>戦闘・立体機動アクション</h3>
+              <h3>ゲームパッド (標準FPS配置)</h3>
               <ul>
-                <li><kbd>左クリック</kbd> パルスライフル連射</li>
-                <li><kbd>右クリック</kbd> プラズマボム (足元爆破で跳躍)</li>
-                <li><kbd>E</kbd> グラップルフック (遺跡へ高速移動)</li>
-                <li><kbd>R</kbd> リロード / <kbd>F</kbd> 回復(0.5秒長押し・CT1.5秒) / <kbd>H</kbd> FPS計測</li>
+                <li><kbd>Lスティック</kbd> 移動 / <kbd>Rスティック</kbd> 視点</li>
+                <li><kbd>RT/R2</kbd> 連射 / <kbd>LT/L2</kbd> プラズマボム</li>
+                <li><kbd>A/×</kbd> or <kbd>L3</kbd> ジャンプ (<b>2段</b>)</li>
+                <li><kbd>LB/L1</kbd> グラップル / <kbd>X/□</kbd> リロード</li>
+                <li><kbd>RB/R1</kbd>・<kbd>Y/△</kbd>・<kbd>↑</kbd> (0.5秒長押し) 回復</li>
+                <li><kbd>Menu/Options</kbd> ポーズ / <kbd>View/Share</kbd> 操作ガイド</li>
               </ul>
             </div>
           </div>
@@ -81,6 +88,10 @@
             <label class="setting-item">
               <span>マウス感度: <b id="titleSensVal">1.0</b></span>
               <input type="range" id="titleSensRange" min="0.2" max="2.5" step="0.1" value="1.0">
+            </label>
+            <label class="setting-item">
+              <span>スティック感度: <b id="titlePadSensVal">1.0</b></span>
+              <input type="range" id="titlePadSensRange" min="0.3" max="2.5" step="0.1" value="1.0">
             </label>
             <label class="setting-item">
               <span>音量: <b id="titleVolVal">50%</b></span>
@@ -158,18 +169,18 @@
 
     <!-- Compact Tab Controls Cheat Sheet -->
     <aside id="controlsOverlay" class="controls-overlay hidden">
-      <div class="controls-overlay-title">操作ガイド (Tabで閉じる)</div>
+      <div class="controls-overlay-title">操作ガイド (Tab / View で閉じる)</div>
       <div class="controls-grid">
-        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div>移動</div>
-        <div><kbd>Space</kbd></div><div>ジャンプ / 2段ジャンプ</div>
-        <div><kbd>Mouse</kbd></div><div>視点移動</div>
-        <div><kbd>左クリック</kbd></div><div>パルスライフル連射</div>
-        <div><kbd>右クリック</kbd></div><div>プラズマボム (足元でロケットジャンプ)</div>
-        <div><kbd>E</kbd></div><div>グラップルフック (最大48m)</div>
-        <div><kbd>R</kbd></div><div>リロード</div>
-        <div><kbd>F</kbd></div><div>ナノリペア (0.5秒長押し / Energy 25消費 → HP+35 / CT 1.5秒)</div>
-        <div><kbd>H</kbd></div><div>パフォーマンス表示切替</div>
-        <div><kbd>Esc</kbd></div><div>一時停止 / メニュー</div>
+        <div><kbd>WASD</kbd> / <kbd>Lスティック</kbd></div><div>移動</div>
+        <div><kbd>Space</kbd> / <kbd>A・×・L3</kbd></div><div>ジャンプ / 2段ジャンプ</div>
+        <div><kbd>Mouse</kbd> / <kbd>Rスティック</kbd></div><div>視点移動</div>
+        <div><kbd>左クリック</kbd> / <kbd>RT・R2</kbd></div><div>パルスライフル連射</div>
+        <div><kbd>右クリック</kbd> / <kbd>LT・L2</kbd></div><div>プラズマボム (足元跳躍)</div>
+        <div><kbd>E</kbd> / <kbd>LB・L1</kbd></div><div>グラップルフック (最大48m)</div>
+        <div><kbd>R</kbd> / <kbd>X・□</kbd></div><div>リロード</div>
+        <div><kbd>F</kbd> / <kbd>RB・Y・↑</kbd></div><div>回復 (0.5秒長押し / CT1.5秒)</div>
+        <div><kbd>H</kbd> / <kbd>十字↓</kbd></div><div>パフォーマンス表示切替</div>
+        <div><kbd>Esc</kbd> / <kbd>Menu</kbd></div><div>一時停止 / メニュー</div>
       </div>
     </aside>
 
@@ -254,6 +265,10 @@
           <input type="range" id="pauseSensRange" min="0.2" max="2.5" step="0.1" value="1.0">
         </label>
         <label class="setting-item">
+          <span>スティック感度: <b id="pausePadSensVal">1.0</b></span>
+          <input type="range" id="pausePadSensRange" min="0.3" max="2.5" step="0.1" value="1.0">
+        </label>
+        <label class="setting-item">
           <span>音量: <b id="pauseVolVal">50%</b></span>
           <input type="range" id="pauseVolRange" min="0" max="100" step="5" value="50">
         </label>
@@ -292,7 +307,7 @@
   <div id="guardModal" class="modal-backdrop hidden">
     <div class="modal-card compact-card">
       <h2 id="guardTitle">PC環境専用ゲーム</h2>
-      <p id="guardMessage">SKY COREはキーボード（WASD / Space / Esc）とマウス（Pointer Lock）操作専用の3Dアクションゲームです。PCブラウザからアクセスしてください。</p>
+      <p id="guardMessage">SKY COREはPC向け（キーボード＆マウス、またはPC接続ゲームパッド）操作専用の3Dアクションゲームです。PCブラウザからアクセスしてください。</p>
       <div class="modal-actions">
         <button type="button" id="guardContinueBtn" class="secondary-btn hidden">このまま続行</button>
       </div>
