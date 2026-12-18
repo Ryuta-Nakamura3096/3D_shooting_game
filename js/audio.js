@@ -120,11 +120,6 @@
       playNoise(0.08, 2800, 0.06, 2.2);
     },
 
-    shockwave: function () {
-      playTone('sawtooth', 520, 70, 0.35, 0.22);
-      playNoise(0.24, 900, 0.2, 1.0);
-    },
-
     reload: function () {
       playTone('triangle', 320, 480, 0.07, 0.12);
       playTone('triangle', 520, 780, 0.09, 0.12, 0.12);
