@@ -11,24 +11,70 @@
   <script src="./js/game.js" defer></script>
 </head>
 <body>
-  <!-- Screen 1: Dedicated GAME START Screen (visible on load, zero 3D GPU load) -->
-  <section id="startScreen" class="start-screen" aria-label="GAME START画面">
+  <!-- Screen 0: Title Page with Pulsing Fade-In/Out GAME START Button -->
+  <section id="titlePage" class="title-page" aria-label="タイトル画面">
+    <div class="start-bg-grid" aria-hidden="true"></div>
+    <div class="start-shell title-shell">
+      <header class="start-topbar">
+        <div class="start-topbar-left">
+          <div class="title-badge">PC EXCLUSIVE 3D ACTION</div>
+          <div id="titleGamepadBadge" class="gamepad-badge">PAD: 未検出</div>
+        </div>
+        <div class="start-topbar-right">
+          <a href="https://rum-nakamura.pages.dev/" class="home-back-link">← ホーム</a>
+        </div>
+      </header>
+
+      <div class="title-hero">
+        <h1 class="game-title title-logo">SKY CORE</h1>
+        <p class="game-subtitle">浮遊遺跡の立体機動アリーナ — 超軽量WebGL2・60fps+最優先設計</p>
+
+        <div id="titleBestRecord" class="title-record-card" aria-label="ハイスコア記録">
+          <span class="record-label">HIGH SCORE</span>
+          <strong id="titleBestScore" class="record-score">0</strong>
+          <span class="record-holder">PLAYER: <b id="titleBestHolder">---</b></span>
+        </div>
+
+        <button type="button" id="titleStartBtn" class="primary-btn title-start-btn">GAME START</button>
+        <p class="title-press-hint">クリック / Enter / Space / A・× ボタン</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screen 1: Player Name & Mode Setup Screen (shown after Title Page) -->
+  <section id="startScreen" class="start-screen hidden" aria-label="プレイヤー名入力・設定画面">
     <div class="start-bg-grid" aria-hidden="true"></div>
     <div class="start-shell">
       <header class="start-topbar">
         <div class="start-topbar-left">
-          <div class="title-badge">PC EXCLUSIVE 3D ACTION</div>
+          <button type="button" id="backToTitleBtn" class="home-back-link back-title-btn">← タイトルへ</button>
           <div id="gamepadBadge" class="gamepad-badge">PAD: 未検出</div>
         </div>
         <div class="start-topbar-right">
-          <div class="best-score-badge">HIGH SCORE: <span id="titleBestScore">0</span></div>
+          <div class="best-score-badge">HIGH SCORE: <span id="setupBestScore">0</span> <small class="best-holder-inline">(<span id="setupBestName">---</span>)</small></div>
           <a href="https://rum-nakamura.pages.dev/" class="home-back-link">← ホーム</a>
         </div>
       </header>
 
       <div class="start-hero">
-        <h1 class="game-title">SKY CORE</h1>
-        <p class="game-subtitle">浮遊遺跡の立体機動アリーナ — 超軽量WebGL2・60fps+最優先設計</p>
+        <h2 class="setup-heading">PLAYER ENTRY</h2>
+        <p class="game-subtitle">ニックネーム（5文字以内）とモードを選んで出撃してください</p>
+
+        <div class="player-name-box">
+          <div class="player-name-head">
+            <label for="playerNameInput">プレイヤー名（ニックネーム）</label>
+            <span id="playerNameCount" class="char-count">0 / 5</span>
+          </div>
+          <input
+            type="text"
+            id="playerNameInput"
+            class="player-name-input"
+            maxlength="5"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="例: RYU (未入力: GUEST)"
+          >
+        </div>
 
         <div class="mode-selector" role="radiogroup" aria-label="ゲームモード選択">
           <button type="button" class="mode-btn active" data-mode="arena">
@@ -41,7 +87,7 @@
           </button>
         </div>
 
-        <button type="button" id="startBtn" class="primary-btn game-start-btn">GAME START</button>
+        <button type="button" id="startBtn" class="primary-btn game-start-btn">出撃する / START</button>
 
         <div class="start-sub-actions">
           <button type="button" id="toggleControlsBtn" class="secondary-btn" aria-expanded="false">操作方法</button>
@@ -134,6 +180,14 @@
       </div>
 
       <div class="hud-top-right">
+        <div class="hud-pill player-pill">
+          <span class="hud-label">PLAYER</span>
+          <span id="hudPlayerName" class="hud-val">GUEST</span>
+        </div>
+        <div class="hud-pill best-pill">
+          <span class="hud-label">HIGH SCORE</span>
+          <span id="hudBestVal" class="hud-val">0 (---)</span>
+        </div>
         <div class="hud-pill">
           <span class="hud-label">SCORE</span>
           <span id="hudScore" class="hud-val">0</span>
@@ -277,7 +331,7 @@
       <div class="modal-actions">
         <button type="button" id="resumeBtn" class="primary-btn">ゲーム再開</button>
         <button type="button" id="restartBtn" class="secondary-btn">リスタート</button>
-        <button type="button" id="backTitleBtn" class="secondary-btn">スタート画面へ戻る</button>
+        <button type="button" id="backTitleBtn" class="secondary-btn">タイトルへ戻る</button>
       </div>
     </div>
   </div>
@@ -287,6 +341,11 @@
     <div class="modal-card compact-card">
       <div id="resultTag" class="result-tag">MISSION COMPLETE</div>
       <h2 id="resultTitle">アリーナ制覇！</h2>
+      <div class="result-meta">
+        <span>PLAYER: <strong id="resPlayerName">GUEST</strong></span>
+        <span class="result-meta-sep">|</span>
+        <span>HIGH SCORE: <strong id="resBestRecord">0 (---)</strong></span>
+      </div>
       <div class="result-stats">
         <div class="stat-box"><span>最終スコア</span><strong id="resScore">0</strong></div>
         <div class="stat-box"><span>到達ウェーブ</span><strong id="resWave">5</strong></div>
@@ -297,7 +356,7 @@
       <div class="modal-actions">
         <button type="button" id="endlessBtn" class="primary-btn hidden">エンドレスモード続行</button>
         <button type="button" id="retryBtn" class="primary-btn">もう一度プレイ</button>
-        <button type="button" id="resultTitleBtn" class="secondary-btn">スタート画面へ戻る</button>
+        <button type="button" id="resultTitleBtn" class="secondary-btn">タイトルへ戻る</button>
       </div>
     </div>
   </div>

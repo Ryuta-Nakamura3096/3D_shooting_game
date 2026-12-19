@@ -504,7 +504,13 @@ kbd {
   margin-right: 2px;
 }
 
-/* Screen 1: Dedicated GAME START Screen */
+input[type="text"] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Screen 0 & Screen 1: Dedicated Title Page & Setup Screen */
+.title-page,
 .start-screen {
   position: fixed;
   inset: 0;
@@ -590,6 +596,200 @@ kbd {
 .home-back-link:hover {
   border-color: var(--accent-cyan);
   background: rgba(56, 232, 255, 0.14);
+}
+
+.title-shell {
+  max-width: 680px;
+}
+
+.title-hero {
+  background: rgba(9, 17, 33, 0.9);
+  border: 1px solid var(--panel-border);
+  border-radius: 18px;
+  padding: 52px 34px 44px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.title-logo {
+  font-size: 68px;
+  margin: 0 0 8px;
+}
+
+.title-record-card {
+  margin: 18px 0 34px;
+  padding: 12px 26px;
+  border-radius: 12px;
+  background: rgba(255, 138, 61, 0.08);
+  border: 1px solid rgba(255, 138, 61, 0.36);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 240px;
+}
+
+.record-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.record-score {
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--accent-orange);
+}
+
+.record-holder {
+  font-size: 12px;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+}
+
+.record-holder b {
+  font-family: var(--font-mono);
+  color: var(--text-main);
+  font-size: 14px;
+}
+
+@keyframes startPulseFade {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.title-start-btn {
+  width: 100%;
+  max-width: 340px;
+  padding: 16px 32px;
+  font-size: 20px;
+  letter-spacing: 0.14em;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(39, 200, 255, 0.32);
+  will-change: opacity;
+  animation: startPulseFade 2s ease-in-out infinite;
+}
+
+.title-start-btn:hover,
+.title-start-btn:focus-visible {
+  animation-play-state: paused;
+  opacity: 1;
+}
+
+.title-press-hint {
+  margin: 14px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.back-title-btn {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.setup-heading {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--accent-cyan);
+}
+
+.player-name-box {
+  max-width: 380px;
+  margin: 0 auto 20px;
+  text-align: left;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(56, 232, 255, 0.28);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.player-name-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.char-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent-cyan);
+}
+
+.player-name-input {
+  width: 100%;
+  background: rgba(15, 26, 48, 0.96);
+  border: 1px solid rgba(56, 232, 255, 0.38);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--text-main);
+  text-align: center;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.player-name-input:focus {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 3px rgba(56, 232, 255, 0.18);
+}
+
+.best-holder-inline {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-main);
+}
+
+.player-pill {
+  border-color: rgba(56, 242, 158, 0.38);
+}
+
+.best-pill {
+  border-color: rgba(255, 138, 61, 0.42);
+}
+
+.best-pill .hud-val {
+  color: var(--accent-orange);
+  font-size: 15px;
+}
+
+.result-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.result-meta strong {
+  font-family: var(--font-mono);
+  color: var(--accent-cyan);
+}
+
+.result-meta-sep {
+  opacity: 0.4;
 }
 
 .start-hero {
