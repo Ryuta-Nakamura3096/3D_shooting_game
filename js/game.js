@@ -24,10 +24,25 @@
   var MAX_PARTICLES = 320;
 
   var LS_BEST = 'skycore_best_score_v1';
+  var LS_BEST_RECORD = 'skycore_best_record_v1';
+  var LS_PLAYER_NAME = 'skycore_player_name_v1';
   var LS_SETTINGS = 'skycore_settings_v1';
+  var MAX_PLAYER_NAME_LEN = 5;
 
   // DOM References
+  var titlePage = document.getElementById('titlePage');
+  var titleStartBtn = document.getElementById('titleStartBtn');
+  var titleGamepadBadge = document.getElementById('titleGamepadBadge');
+  var titleBestScoreEl = document.getElementById('titleBestScore');
+  var titleBestHolderEl = document.getElementById('titleBestHolder');
+
   var startScreen = document.getElementById('startScreen');
+  var backToTitleBtn = document.getElementById('backToTitleBtn');
+  var setupBestScoreEl = document.getElementById('setupBestScore');
+  var setupBestNameEl = document.getElementById('setupBestName');
+  var playerNameInput = document.getElementById('playerNameInput');
+  var playerNameCount = document.getElementById('playerNameCount');
+
   var gameScreen = document.getElementById('gameScreen');
   var canvas = document.getElementById('gameCanvas');
   var hudEl = document.getElementById('hud');
@@ -48,6 +63,8 @@
   var enemiesPill = document.getElementById('enemiesPill');
   var hudWave = document.getElementById('hudWave');
   var hudEnemies = document.getElementById('hudEnemies');
+  var hudPlayerName = document.getElementById('hudPlayerName');
+  var hudBestVal = document.getElementById('hudBestVal');
   var hudScore = document.getElementById('hudScore');
   var comboPill = document.getElementById('comboPill');
   var hudCombo = document.getElementById('hudCombo');
@@ -107,24 +124,90 @@
     } catch (e) {}
   }
 
-  function getBestScore() {
+  function sanitizePlayerName(raw) {
+    if (typeof raw !== 'string') return '';
+    return Array.from(raw.trim()).slice(0, MAX_PLAYER_NAME_LEN).join('');
+  }
+
+  function loadPlayerName() {
     try {
-      return parseInt(localStorage.getItem(LS_BEST) || '0', 10) || 0;
+      return sanitizePlayerName(localStorage.getItem(LS_PLAYER_NAME) || '');
     } catch (e) {
-      return 0;
+      return '';
     }
   }
 
-  function setBestScore(val) {
+  function savePlayerName(raw) {
+    var clean = sanitizePlayerName(raw);
     try {
-      localStorage.setItem(LS_BEST, String(val));
+      localStorage.setItem(LS_PLAYER_NAME, clean);
+    } catch (e) {}
+    return clean;
+  }
+
+  function getBestRecord() {
+    try {
+      var raw = localStorage.getItem(LS_BEST_RECORD);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.score === 'number') {
+          return {
+            score: Math.max(0, Math.floor(parsed.score)),
+            name: sanitizePlayerName(parsed.name || '') || '---'
+          };
+        }
+      }
+      var legacy = parseInt(localStorage.getItem(LS_BEST) || '0', 10) || 0;
+      return { score: Math.max(0, legacy), name: '---' };
+    } catch (e) {
+      return { score: 0, name: '---' };
+    }
+  }
+
+  function setBestRecord(scoreVal, nameVal) {
+    var safeScore = Math.max(0, Math.floor(scoreVal));
+    var safeName = sanitizePlayerName(nameVal || '') || 'GUEST';
+    try {
+      localStorage.setItem(LS_BEST, String(safeScore));
+      localStorage.setItem(LS_BEST_RECORD, JSON.stringify({ score: safeScore, name: safeName }));
     } catch (e) {}
   }
 
+  function formatBestInline(rec) {
+    return rec.score + ' (' + rec.name + ')';
+  }
+
+  function updateNameCounter() {
+    if (!playerNameInput || !playerNameCount) return;
+    var clipped = Array.from(playerNameInput.value).slice(0, MAX_PLAYER_NAME_LEN).join('');
+    if (playerNameInput.value !== clipped) {
+      playerNameInput.value = clipped;
+    }
+    var len = Array.from(clipped).length;
+    playerNameCount.textContent = len + ' / ' + MAX_PLAYER_NAME_LEN;
+  }
+
+  function syncBestRecordUI() {
+    var rec = getBestRecord();
+    var scoreStr = String(rec.score);
+    var inlineStr = formatBestInline(rec);
+    if (titleBestScoreEl) titleBestScoreEl.textContent = scoreStr;
+    if (titleBestHolderEl) titleBestHolderEl.textContent = rec.name;
+    if (setupBestScoreEl) setupBestScoreEl.textContent = scoreStr;
+    if (setupBestNameEl) setupBestNameEl.textContent = rec.name;
+    if (hudPlayerName) hudPlayerName.textContent = currentPlayerName;
+    if (hudBestVal) hudBestVal.textContent = inlineStr;
+    var resBestEl = document.getElementById('resBestRecord');
+    if (resBestEl) resBestEl.textContent = inlineStr;
+    var resNameEl = document.getElementById('resPlayerName');
+    if (resNameEl) resNameEl.textContent = currentPlayerName;
+  }
+
   // Game State
-  var gameState = 'START'; // START | PLAYING | PAUSED | RESULT
+  var gameState = 'TITLE'; // TITLE | SETUP | PLAYING | PAUSED | RESULT
   var rafId = 0;
   var gameMode = 'arena';  // arena | free
+  var currentPlayerName = 'GUEST';
   var endlessMode = false;
   var totalTime = 0;
   var runTime = 0;
@@ -473,6 +556,11 @@
 
   function enterPlaying() {
     A.unlock();
+    var entered = savePlayerName(playerNameInput ? playerNameInput.value : currentPlayerName);
+    currentPlayerName = entered || 'GUEST';
+    syncBestRecordUI();
+
+    titlePage.classList.add('hidden');
     startScreen.classList.add('hidden');
     gameScreen.classList.remove('hidden');
     stopPadMenuPoll();
@@ -488,7 +576,7 @@
     startLoop();
   }
 
-  function goToStartScreen() {
+  function goToSetupScreen() {
     mouseLeft = false;
     mouseRight = false;
     player.healHoldTimer = 0;
@@ -497,12 +585,39 @@
       document.exitPointerLock();
     }
     stopLoop();
+    syncBestRecordUI();
+    updateNameCounter();
     pauseModal.classList.add('hidden');
     resultModal.classList.add('hidden');
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
+    titlePage.classList.add('hidden');
     startScreen.classList.remove('hidden');
-    gameState = 'START';
+    gameState = 'SETUP';
+    syncPadButtonsSnapshot();
+    if (playerNameInput && lastInputSource !== 'pad') {
+      playerNameInput.focus();
+    }
+    if (padConnected) startPadMenuPoll();
+  }
+
+  function goToTitleScreen() {
+    mouseLeft = false;
+    mouseRight = false;
+    player.healHoldTimer = 0;
+    for (var k in keys) keys[k] = false;
+    if (document.pointerLockElement === canvas && document.exitPointerLock) {
+      document.exitPointerLock();
+    }
+    stopLoop();
+    syncBestRecordUI();
+    pauseModal.classList.add('hidden');
+    resultModal.classList.add('hidden');
+    hudEl.classList.add('hidden');
+    gameScreen.classList.add('hidden');
+    startScreen.classList.add('hidden');
+    titlePage.classList.remove('hidden');
+    gameState = 'TITLE';
     syncPadButtonsSnapshot();
     if (padConnected) startPadMenuPoll();
   }
@@ -537,9 +652,9 @@
     syncPadButtonsSnapshot();
 
     var finalScore = Math.round(score);
-    var prevBest = getBestScore();
-    var isNewRecord = gameMode === 'arena' && finalScore > prevBest;
-    if (isNewRecord) setBestScore(finalScore);
+    var prevBest = getBestRecord();
+    var isNewRecord = gameMode === 'arena' && finalScore > prevBest.score;
+    if (isNewRecord) setBestRecord(finalScore, currentPlayerName);
 
     var tag = document.getElementById('resultTag');
     var title = document.getElementById('resultTitle');
@@ -564,7 +679,7 @@
     document.getElementById('resTime').textContent =
       (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
     document.getElementById('newRecordBadge').classList.toggle('hidden', !isNewRecord);
-    document.getElementById('titleBestScore').textContent = String(Math.max(prevBest, finalScore));
+    syncBestRecordUI();
 
     resultModal.classList.remove('hidden');
   }
@@ -769,7 +884,7 @@
         e.hp = 0;
         e.active = false;
         setTimeout(function () {
-          if (gameMode === 'free' && gameState !== 'START') {
+          if (gameMode === 'free' && gameState !== 'TITLE' && gameState !== 'SETUP') {
             e.hp = e.maxHp;
             e.active = true;
           }
@@ -1571,7 +1686,7 @@
     }
 
     // 7. First-Person Dual Weapons (View-Model Pass)
-    if (gameState !== 'START') {
+    if (gameState !== 'TITLE' && gameState !== 'SETUP') {
       var bobX = player.grounded ? Math.cos(player.bobPhase) * 0.012 : 0;
       var bobY = player.grounded ? Math.abs(Math.sin(player.bobPhase)) * 0.016 : 0;
       var reloadDrop = player.reloadTimer > 0 ? Math.sin((player.reloadTimer / 0.72) * Math.PI) * 0.24 : 0;
@@ -1777,7 +1892,11 @@
           perfPill.classList.toggle('hidden', !showPerf);
         }
       }
-    } else if (gameState === 'START') {
+    } else if (gameState === 'TITLE') {
+      if (justPressed(0) || justPressed(9)) {
+        goToSetupScreen();
+      }
+    } else if (gameState === 'SETUP') {
       var sx = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
       var stickHoriz = Math.abs(sx) > 0.55;
       var stickSwitch = stickHoriz && !padMenuStickLatch;
@@ -1789,6 +1908,8 @@
       if (justPressed(0) || justPressed(9)) {
         resetRun(gameMode, false);
         enterPlaying();
+      } else if (justPressed(1)) {
+        goToTitleScreen();
       }
     } else if (gameState === 'PAUSED') {
       if (justPressed(0) || justPressed(9)) {
@@ -1797,7 +1918,7 @@
         resetRun(gameMode, false);
         enterPlaying();
       } else if (justPressed(1)) {
-        goToStartScreen();
+        goToTitleScreen();
       }
     } else if (gameState === 'RESULT') {
       if (justPressed(0) || justPressed(9)) {
@@ -1810,7 +1931,7 @@
         startWave(wave + 1);
         enterPlaying();
       } else if (justPressed(1)) {
-        goToStartScreen();
+        goToTitleScreen();
       }
     }
 
@@ -1819,6 +1940,10 @@
         prevPadBtns[i] = isPadBtnPressed(gp, i) ? 1 : 0;
       }
     }
+  }
+
+  function isMenuPadState() {
+    return gameState === 'TITLE' || gameState === 'SETUP';
   }
 
   function updateGamepadBadge() {
@@ -1833,11 +1958,16 @@
       }
     }
     padConnected = found;
+    var badgeTxt = found ? 'PAD: 接続中' : 'PAD: 未検出';
     if (gamepadBadge) {
-      gamepadBadge.textContent = found ? 'PAD: 接続中' : 'PAD: 未検出';
+      gamepadBadge.textContent = badgeTxt;
       gamepadBadge.classList.toggle('connected', found);
     }
-    if (found && gameState === 'START') {
+    if (titleGamepadBadge) {
+      titleGamepadBadge.textContent = badgeTxt;
+      titleGamepadBadge.classList.toggle('connected', found);
+    }
+    if (found && isMenuPadState()) {
       startPadMenuPoll();
     } else if (!found) {
       stopPadMenuPoll();
@@ -1845,18 +1975,18 @@
   }
 
   function padMenuTick() {
-    if (!padMenuRafId || gameState !== 'START') {
+    if (!padMenuRafId || !isMenuPadState()) {
       padMenuRafId = 0;
       return;
     }
     pollGamepad(0.016);
-    if (padMenuRafId && gameState === 'START') {
+    if (padMenuRafId && isMenuPadState()) {
       padMenuRafId = requestAnimationFrame(padMenuTick);
     }
   }
 
   function startPadMenuPoll() {
-    if (padMenuRafId || gameState !== 'START') return;
+    if (padMenuRafId || !isMenuPadState()) return;
     syncPadButtonsSnapshot();
     padMenuRafId = requestAnimationFrame(padMenuTick);
   }
@@ -1997,6 +2127,26 @@
 
     window.addEventListener('keydown', function (e) {
       var code = e.code;
+      var inNameInput = document.activeElement === playerNameInput;
+
+      if (gameState === 'TITLE') {
+        if ((code === 'Enter' || code === 'Space') && !e.repeat) {
+          e.preventDefault();
+          lastInputSource = 'kb';
+          goToSetupScreen();
+        }
+        return;
+      }
+
+      if (gameState === 'SETUP') {
+        if (code === 'Escape' && !e.repeat) {
+          e.preventDefault();
+          goToTitleScreen();
+          return;
+        }
+        if (inNameInput) return;
+      }
+
       if (code === 'Tab' && gameState === 'PLAYING') {
         e.preventDefault();
         showControlsOverlay = !showControlsOverlay;
@@ -2138,6 +2288,29 @@
       setDrawer('settings');
     });
 
+    // Title Page & Player Name Input
+    titleStartBtn.addEventListener('click', function () {
+      lastInputSource = 'kb';
+      goToSetupScreen();
+    });
+
+    backToTitleBtn.addEventListener('click', function () {
+      goToTitleScreen();
+    });
+
+    if (playerNameInput) {
+      playerNameInput.addEventListener('input', function () {
+        updateNameCounter();
+      });
+      playerNameInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.isComposing && gameState === 'SETUP') {
+          e.preventDefault();
+          resetRun(gameMode, false);
+          enterPlaying();
+        }
+      });
+    }
+
     // Modal Buttons
     document.getElementById('startBtn').addEventListener('click', function () {
       resetRun(gameMode, false);
@@ -2154,7 +2327,7 @@
     });
 
     document.getElementById('backTitleBtn').addEventListener('click', function () {
-      goToStartScreen();
+      goToTitleScreen();
     });
 
     document.getElementById('retryBtn').addEventListener('click', function () {
@@ -2171,7 +2344,7 @@
     });
 
     document.getElementById('resultTitleBtn').addEventListener('click', function () {
-      goToStartScreen();
+      goToTitleScreen();
     });
 
     document.getElementById('guardContinueBtn').addEventListener('click', function () {
@@ -2182,13 +2355,20 @@
   // Init
   function init() {
     loadSettings();
-    document.getElementById('titleBestScore').textContent = String(getBestScore());
+    var savedName = loadPlayerName();
+    currentPlayerName = savedName || 'GUEST';
+    if (playerNameInput) {
+      playerNameInput.value = savedName;
+      updateNameCounter();
+    }
+    syncBestRecordUI();
 
     var res = R.init(canvas);
     if (!res.ok) {
       document.getElementById('guardTitle').textContent = 'WebGL2 初期化エラー';
       document.getElementById('guardMessage').textContent = res.reason;
       guardModal.classList.remove('hidden');
+      titlePage.classList.add('hidden');
       startScreen.classList.add('hidden');
       return;
     }
