@@ -29,20 +29,18 @@
 
   // DOM References
   var menuBackdrop = document.getElementById('menuBackdrop');
+  var menuGamepadBadge = document.getElementById('menuGamepadBadge');
   var titlePage = document.getElementById('titlePage');
   var titleStartBtn = document.getElementById('titleStartBtn');
-  var titleGamepadBadge = document.getElementById('titleGamepadBadge');
 
   var nameScreen = document.getElementById('nameScreen');
   var backToTitleBtn = document.getElementById('backToTitleBtn');
-  var nameGamepadBadge = document.getElementById('nameGamepadBadge');
   var playerNameInput = document.getElementById('playerNameInput');
   var playerNameCount = document.getElementById('playerNameCount');
   var confirmNameBtn = document.getElementById('confirmNameBtn');
 
   var stageScreen = document.getElementById('stageScreen');
   var backToNameBtn = document.getElementById('backToNameBtn');
-  var stageGamepadBadge = document.getElementById('stageGamepadBadge');
   var stagePlayerNameEl = document.getElementById('stagePlayerName');
   var stageArenaBtn = document.getElementById('stageArenaBtn');
   var stagePracticeBtn = document.getElementById('stagePracticeBtn');
@@ -54,8 +52,10 @@
 
   var toggleControlsBtn = document.getElementById('toggleControlsBtn');
   var toggleSettingsBtn = document.getElementById('toggleSettingsBtn');
-  var startControlsPanel = document.getElementById('startControlsPanel');
-  var startSettingsPanel = document.getElementById('startSettingsPanel');
+  var controlsModal = document.getElementById('controlsModal');
+  var settingsModal = document.getElementById('settingsModal');
+  var closeControlsModalBtn = document.getElementById('closeControlsModalBtn');
+  var closeSettingsModalBtn = document.getElementById('closeSettingsModalBtn');
 
   var pauseModal = document.getElementById('pauseModal');
   var resultModal = document.getElementById('resultModal');
@@ -601,14 +601,29 @@
     enterPlaying();
   }
 
+  function isStageModalOpen() {
+    var controlsOpen = controlsModal && !controlsModal.classList.contains('hidden');
+    var settingsOpen = settingsModal && !settingsModal.classList.contains('hidden');
+    return !!(controlsOpen || settingsOpen);
+  }
+
+  function closeStageModals() {
+    if (controlsModal) controlsModal.classList.add('hidden');
+    if (settingsModal) settingsModal.classList.add('hidden');
+    if (toggleControlsBtn) toggleControlsBtn.setAttribute('aria-expanded', 'false');
+    if (toggleSettingsBtn) toggleSettingsBtn.setAttribute('aria-expanded', 'false');
+  }
+
   function enterPlaying() {
     clearMenuTransition();
+    closeStageModals();
     A.unlock();
     var entered = savePlayerName(playerNameInput ? playerNameInput.value : currentPlayerName);
     currentPlayerName = entered || 'GUEST';
     syncPlayerNameUI();
 
     if (menuBackdrop) menuBackdrop.classList.add('hidden');
+    if (menuGamepadBadge) menuGamepadBadge.classList.add('hidden');
     titlePage.classList.add('hidden');
     nameScreen.classList.add('hidden');
     stageScreen.classList.add('hidden');
@@ -643,12 +658,14 @@
       document.exitPointerLock();
     }
     stopLoop();
+    closeStageModals();
     syncPlayerNameUI();
     updateNameCounter();
     pauseModal.classList.add('hidden');
     resultModal.classList.add('hidden');
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
+    if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
 
     var afterShow = function () {
       if (playerNameInput && lastInputSource !== 'pad') {
@@ -688,12 +705,14 @@
       document.exitPointerLock();
     }
     stopLoop();
+    closeStageModals();
     syncPlayerNameUI();
     highlightStageButton(selectedStage, false);
     pauseModal.classList.add('hidden');
     resultModal.classList.add('hidden');
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
+    if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
 
     var afterShow = function () {
       if (padConnected) startPadMenuPoll();
@@ -728,11 +747,13 @@
       document.exitPointerLock();
     }
     stopLoop();
+    closeStageModals();
     syncPlayerNameUI();
     pauseModal.classList.add('hidden');
     resultModal.classList.add('hidden');
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
+    if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
 
     var afterShow = function () {
       if (padConnected) startPadMenuPoll();
@@ -2024,6 +2045,10 @@
         goToTitleScreen();
       }
     } else if (gameState === 'STAGE_SELECT') {
+      if (isStageModalOpen()) {
+        if (justPressed(1)) closeStageModals();
+        return;
+      }
       var sx = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
       var stickHoriz = Math.abs(sx) > 0.55;
       var stickSwitch = stickHoriz && !padMenuStickLatch;
@@ -2085,17 +2110,9 @@
     }
     padConnected = found;
     var badgeTxt = found ? 'PAD: 接続中' : 'PAD: 未検出';
-    if (titleGamepadBadge) {
-      titleGamepadBadge.textContent = badgeTxt;
-      titleGamepadBadge.classList.toggle('connected', found);
-    }
-    if (nameGamepadBadge) {
-      nameGamepadBadge.textContent = badgeTxt;
-      nameGamepadBadge.classList.toggle('connected', found);
-    }
-    if (stageGamepadBadge) {
-      stageGamepadBadge.textContent = badgeTxt;
-      stageGamepadBadge.classList.toggle('connected', found);
+    if (menuGamepadBadge) {
+      menuGamepadBadge.textContent = badgeTxt;
+      menuGamepadBadge.classList.toggle('connected', found);
     }
     if (found && isMenuPadState()) {
       startPadMenuPoll();
@@ -2278,6 +2295,13 @@
       }
 
       if (gameState === 'STAGE_SELECT') {
+        if (isStageModalOpen()) {
+          if (code === 'Escape' && !e.repeat) {
+            e.preventDefault();
+            closeStageModals();
+          }
+          return;
+        }
         if (code === 'Escape' && !e.repeat) {
           e.preventDefault();
           goToNameScreen();
@@ -2419,22 +2443,37 @@
 
     applySettingsUI();
 
-    // Start Screen Drawers (Controls / Settings)
-    function setDrawer(which) {
-      var openControls = which === 'controls' && startControlsPanel.classList.contains('hidden');
-      var openSettings = which === 'settings' && startSettingsPanel.classList.contains('hidden');
-      startControlsPanel.classList.toggle('hidden', !openControls);
-      startSettingsPanel.classList.toggle('hidden', !openSettings);
-      toggleControlsBtn.setAttribute('aria-expanded', openControls ? 'true' : 'false');
-      toggleSettingsBtn.setAttribute('aria-expanded', openSettings ? 'true' : 'false');
+    // Stage Select Popups (Controls / Settings)
+    if (toggleControlsBtn) {
+      toggleControlsBtn.addEventListener('click', function () {
+        closeStageModals();
+        if (controlsModal) controlsModal.classList.remove('hidden');
+        toggleControlsBtn.setAttribute('aria-expanded', 'true');
+      });
     }
-
-    toggleControlsBtn.addEventListener('click', function () {
-      setDrawer('controls');
-    });
-    toggleSettingsBtn.addEventListener('click', function () {
-      setDrawer('settings');
-    });
+    if (toggleSettingsBtn) {
+      toggleSettingsBtn.addEventListener('click', function () {
+        closeStageModals();
+        if (settingsModal) settingsModal.classList.remove('hidden');
+        toggleSettingsBtn.setAttribute('aria-expanded', 'true');
+      });
+    }
+    if (closeControlsModalBtn) {
+      closeControlsModalBtn.addEventListener('click', closeStageModals);
+    }
+    if (closeSettingsModalBtn) {
+      closeSettingsModalBtn.addEventListener('click', closeStageModals);
+    }
+    if (controlsModal) {
+      controlsModal.addEventListener('click', function (e) {
+        if (e.target === controlsModal) closeStageModals();
+      });
+    }
+    if (settingsModal) {
+      settingsModal.addEventListener('click', function (e) {
+        if (e.target === settingsModal) closeStageModals();
+      });
+    }
 
     // Title Page, Player Name Entry & Stage Select Buttons
     titleStartBtn.addEventListener('click', function () {
@@ -2545,6 +2584,7 @@
       document.getElementById('guardMessage').textContent = res.reason;
       guardModal.classList.remove('hidden');
       if (menuBackdrop) menuBackdrop.classList.add('hidden');
+      if (menuGamepadBadge) menuGamepadBadge.classList.add('hidden');
       titlePage.classList.add('hidden');
       nameScreen.classList.add('hidden');
       stageScreen.classList.add('hidden');
