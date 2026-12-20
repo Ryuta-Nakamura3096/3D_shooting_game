@@ -30,6 +30,7 @@
   var MAX_PLAYER_NAME_LEN = 5;
 
   // DOM References
+  var menuBackdrop = document.getElementById('menuBackdrop');
   var titlePage = document.getElementById('titlePage');
   var titleStartBtn = document.getElementById('titleStartBtn');
   var titleGamepadBadge = document.getElementById('titleGamepadBadge');
@@ -218,6 +219,7 @@
 
   // Game State
   var gameState = 'TITLE'; // TITLE | NAME_ENTRY | STAGE_SELECT | PLAYING | PAUSED | RESULT
+  var menuTransitionTimer = 0;
   var rafId = 0;
   var gameMode = 'arena';      // arena | free
   var selectedStage = 'arena'; // arena | free (multi is disabled)
@@ -571,26 +573,95 @@
     }
   }
 
-  function highlightStageButton(stage) {
+  function clearMenuTransition() {
+    if (menuTransitionTimer) {
+      clearTimeout(menuTransitionTimer);
+      menuTransitionTimer = 0;
+    }
+    var screens = [titlePage, nameScreen, stageScreen];
+    for (var i = 0; i < screens.length; i++) {
+      var sh = screens[i] ? screens[i].querySelector('.start-shell') : null;
+      if (sh) {
+        sh.classList.remove('menu-out-down');
+        sh.classList.remove('menu-in-reveal');
+      }
+    }
+  }
+
+  function transitionMenuScreen(fromEl, toEl, nextState, onShown) {
+    if (menuTransitionTimer) return;
+    if (menuBackdrop) menuBackdrop.classList.remove('hidden');
+
+    var fromShell = fromEl ? fromEl.querySelector('.start-shell') : null;
+    var toShell = toEl ? toEl.querySelector('.start-shell') : null;
+    if (!fromEl || fromEl.classList.contains('hidden') || !fromShell) {
+      clearMenuTransition();
+      titlePage.classList.add('hidden');
+      nameScreen.classList.add('hidden');
+      stageScreen.classList.add('hidden');
+      toEl.classList.remove('hidden');
+      if (toShell) {
+        toShell.classList.remove('menu-out-down', 'menu-in-reveal');
+        void toShell.offsetWidth;
+        toShell.classList.add('menu-in-reveal');
+      }
+      gameState = nextState;
+      syncPadButtonsSnapshot();
+      if (onShown) onShown();
+      return;
+    }
+
+    fromShell.classList.remove('menu-in-reveal');
+    fromShell.classList.add('menu-out-down');
+
+    menuTransitionTimer = setTimeout(function () {
+      menuTransitionTimer = 0;
+      fromEl.classList.add('hidden');
+      fromShell.classList.remove('menu-out-down');
+      if (menuBackdrop) menuBackdrop.classList.remove('hidden');
+      toEl.classList.remove('hidden');
+      if (toShell) {
+        toShell.classList.remove('menu-out-down', 'menu-in-reveal');
+        void toShell.offsetWidth;
+        toShell.classList.add('menu-in-reveal');
+      }
+      gameState = nextState;
+      syncPadButtonsSnapshot();
+      if (onShown) onShown();
+    }, 190);
+  }
+
+  function clearStageFocusRing() {
+    if (stageArenaBtn) stageArenaBtn.classList.remove('pad-selected');
+    if (stagePracticeBtn) stagePracticeBtn.classList.remove('pad-selected');
+  }
+
+  function highlightStageButton(stage, showFocusRing) {
     selectedStage = stage === 'free' ? 'free' : 'arena';
-    if (stageArenaBtn) stageArenaBtn.classList.toggle('selected', selectedStage === 'arena');
-    if (stagePracticeBtn) stagePracticeBtn.classList.toggle('selected', selectedStage === 'free');
+    if (stageArenaBtn) {
+      stageArenaBtn.classList.toggle('pad-selected', !!showFocusRing && selectedStage === 'arena');
+    }
+    if (stagePracticeBtn) {
+      stagePracticeBtn.classList.toggle('pad-selected', !!showFocusRing && selectedStage === 'free');
+    }
   }
 
   function startStage(stage) {
     if (stage === 'multi') return;
     var mode = stage === 'free' ? 'free' : 'arena';
-    highlightStageButton(mode);
+    highlightStageButton(mode, false);
     resetRun(mode, false);
     enterPlaying();
   }
 
   function enterPlaying() {
+    clearMenuTransition();
     A.unlock();
     var entered = savePlayerName(playerNameInput ? playerNameInput.value : currentPlayerName);
     currentPlayerName = entered || 'GUEST';
     syncBestRecordUI();
 
+    if (menuBackdrop) menuBackdrop.classList.add('hidden');
     titlePage.classList.add('hidden');
     nameScreen.classList.add('hidden');
     stageScreen.classList.add('hidden');
@@ -609,6 +680,14 @@
   }
 
   function goToNameScreen() {
+    if (menuTransitionTimer) return;
+    var fromEl = null;
+    if (gameState === 'TITLE' && !titlePage.classList.contains('hidden')) {
+      fromEl = titlePage;
+    } else if (gameState === 'STAGE_SELECT' && !stageScreen.classList.contains('hidden')) {
+      fromEl = stageScreen;
+    }
+
     mouseLeft = false;
     mouseRight = false;
     player.healHoldTimer = 0;
@@ -623,18 +702,35 @@
     resultModal.classList.add('hidden');
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
-    titlePage.classList.add('hidden');
-    stageScreen.classList.add('hidden');
-    nameScreen.classList.remove('hidden');
-    gameState = 'NAME_ENTRY';
-    syncPadButtonsSnapshot();
-    if (playerNameInput && lastInputSource !== 'pad') {
-      playerNameInput.focus();
+
+    var afterShow = function () {
+      if (playerNameInput && lastInputSource !== 'pad') {
+        playerNameInput.focus();
+      }
+      if (padConnected) startPadMenuPoll();
+    };
+
+    if (fromEl) {
+      transitionMenuScreen(fromEl, nameScreen, 'NAME_ENTRY', afterShow);
+    } else {
+      clearMenuTransition();
+      if (menuBackdrop) menuBackdrop.classList.remove('hidden');
+      titlePage.classList.add('hidden');
+      stageScreen.classList.add('hidden');
+      nameScreen.classList.remove('hidden');
+      gameState = 'NAME_ENTRY';
+      syncPadButtonsSnapshot();
+      afterShow();
     }
-    if (padConnected) startPadMenuPoll();
   }
 
   function goToStageScreen() {
+    if (menuTransitionTimer) return;
+    var fromEl = null;
+    if (gameState === 'NAME_ENTRY' && !nameScreen.classList.contains('hidden')) {
+      fromEl = nameScreen;
+    }
+
     var entered = savePlayerName(playerNameInput ? playerNameInput.value : currentPlayerName);
     currentPlayerName = entered || 'GUEST';
     mouseLeft = false;
@@ -646,20 +742,37 @@
     }
     stopLoop();
     syncBestRecordUI();
-    highlightStageButton(selectedStage);
+    highlightStageButton(selectedStage, false);
     pauseModal.classList.add('hidden');
     resultModal.classList.add('hidden');
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
-    titlePage.classList.add('hidden');
-    nameScreen.classList.add('hidden');
-    stageScreen.classList.remove('hidden');
-    gameState = 'STAGE_SELECT';
-    syncPadButtonsSnapshot();
-    if (padConnected) startPadMenuPoll();
+
+    var afterShow = function () {
+      if (padConnected) startPadMenuPoll();
+    };
+
+    if (fromEl) {
+      transitionMenuScreen(fromEl, stageScreen, 'STAGE_SELECT', afterShow);
+    } else {
+      clearMenuTransition();
+      if (menuBackdrop) menuBackdrop.classList.remove('hidden');
+      titlePage.classList.add('hidden');
+      nameScreen.classList.add('hidden');
+      stageScreen.classList.remove('hidden');
+      gameState = 'STAGE_SELECT';
+      syncPadButtonsSnapshot();
+      afterShow();
+    }
   }
 
   function goToTitleScreen() {
+    if (menuTransitionTimer) return;
+    var fromEl = null;
+    if (gameState === 'NAME_ENTRY' && !nameScreen.classList.contains('hidden')) {
+      fromEl = nameScreen;
+    }
+
     mouseLeft = false;
     mouseRight = false;
     player.healHoldTimer = 0;
@@ -673,12 +786,23 @@
     resultModal.classList.add('hidden');
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
-    nameScreen.classList.add('hidden');
-    stageScreen.classList.add('hidden');
-    titlePage.classList.remove('hidden');
-    gameState = 'TITLE';
-    syncPadButtonsSnapshot();
-    if (padConnected) startPadMenuPoll();
+
+    var afterShow = function () {
+      if (padConnected) startPadMenuPoll();
+    };
+
+    if (fromEl) {
+      transitionMenuScreen(fromEl, titlePage, 'TITLE', afterShow);
+    } else {
+      clearMenuTransition();
+      if (menuBackdrop) menuBackdrop.classList.remove('hidden');
+      nameScreen.classList.add('hidden');
+      stageScreen.classList.add('hidden');
+      titlePage.classList.remove('hidden');
+      gameState = 'TITLE';
+      syncPadButtonsSnapshot();
+      afterShow();
+    }
   }
 
   function pauseGame() {
@@ -1963,7 +2087,7 @@
       padMenuStickLatch = stickHoriz;
 
       if (justPressed(14) || justPressed(15) || stickSwitch) {
-        highlightStageButton(selectedStage === 'arena' ? 'free' : 'arena');
+        highlightStageButton(selectedStage === 'arena' ? 'free' : 'arena', true);
       }
       if (justPressed(0) || justPressed(9)) {
         startStage(selectedStage);
@@ -2218,7 +2342,7 @@
         }
         if (code === 'ArrowLeft' || code === 'ArrowRight') {
           e.preventDefault();
-          highlightStageButton(selectedStage === 'arena' ? 'free' : 'arena');
+          highlightStageButton(selectedStage === 'arena' ? 'free' : 'arena', true);
           return;
         }
         if ((code === 'Enter' || code === 'Space') && !e.repeat) {
@@ -2405,11 +2529,13 @@
     }
 
     if (stageArenaBtn) {
+      stageArenaBtn.addEventListener('mouseenter', clearStageFocusRing);
       stageArenaBtn.addEventListener('click', function () {
         startStage('arena');
       });
     }
     if (stagePracticeBtn) {
+      stagePracticeBtn.addEventListener('mouseenter', clearStageFocusRing);
       stagePracticeBtn.addEventListener('click', function () {
         startStage('free');
       });
@@ -2475,6 +2601,7 @@
       document.getElementById('guardTitle').textContent = 'WebGL2 初期化エラー';
       document.getElementById('guardMessage').textContent = res.reason;
       guardModal.classList.remove('hidden');
+      if (menuBackdrop) menuBackdrop.classList.add('hidden');
       titlePage.classList.add('hidden');
       nameScreen.classList.add('hidden');
       stageScreen.classList.add('hidden');
