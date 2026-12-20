@@ -674,6 +674,7 @@ input[type="text"] {
 .title-hero .card-content {
   flex: 1;
   justify-content: flex-end;
+  padding-bottom: 10px;
 }
 
 .title-hero .title-logo {
