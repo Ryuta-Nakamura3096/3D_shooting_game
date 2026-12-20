@@ -23,8 +23,6 @@
   var MAX_E_PROJ = 128;
   var MAX_PARTICLES = 320;
 
-  var LS_BEST = 'skycore_best_score_v1';
-  var LS_BEST_RECORD = 'skycore_best_record_v1';
   var LS_PLAYER_NAME = 'skycore_player_name_v1';
   var LS_SETTINGS = 'skycore_settings_v1';
   var MAX_PLAYER_NAME_LEN = 5;
@@ -34,14 +32,10 @@
   var titlePage = document.getElementById('titlePage');
   var titleStartBtn = document.getElementById('titleStartBtn');
   var titleGamepadBadge = document.getElementById('titleGamepadBadge');
-  var titleBestScoreEl = document.getElementById('titleBestScore');
-  var titleBestHolderEl = document.getElementById('titleBestHolder');
 
   var nameScreen = document.getElementById('nameScreen');
   var backToTitleBtn = document.getElementById('backToTitleBtn');
   var nameGamepadBadge = document.getElementById('nameGamepadBadge');
-  var nameBestScoreEl = document.getElementById('nameBestScore');
-  var nameBestNameEl = document.getElementById('nameBestName');
   var playerNameInput = document.getElementById('playerNameInput');
   var playerNameCount = document.getElementById('playerNameCount');
   var confirmNameBtn = document.getElementById('confirmNameBtn');
@@ -50,8 +44,6 @@
   var backToNameBtn = document.getElementById('backToNameBtn');
   var stageGamepadBadge = document.getElementById('stageGamepadBadge');
   var stagePlayerNameEl = document.getElementById('stagePlayerName');
-  var stageBestScoreEl = document.getElementById('stageBestScore');
-  var stageBestNameEl = document.getElementById('stageBestName');
   var stageArenaBtn = document.getElementById('stageArenaBtn');
   var stagePracticeBtn = document.getElementById('stagePracticeBtn');
 
@@ -75,7 +67,6 @@
   var hudWave = document.getElementById('hudWave');
   var hudEnemies = document.getElementById('hudEnemies');
   var hudPlayerName = document.getElementById('hudPlayerName');
-  var hudBestVal = document.getElementById('hudBestVal');
   var hudScore = document.getElementById('hudScore');
   var comboPill = document.getElementById('comboPill');
   var hudCombo = document.getElementById('hudCombo');
@@ -156,38 +147,6 @@
     return clean;
   }
 
-  function getBestRecord() {
-    try {
-      var raw = localStorage.getItem(LS_BEST_RECORD);
-      if (raw) {
-        var parsed = JSON.parse(raw);
-        if (parsed && typeof parsed.score === 'number') {
-          return {
-            score: Math.max(0, Math.floor(parsed.score)),
-            name: sanitizePlayerName(parsed.name || '') || '---'
-          };
-        }
-      }
-      var legacy = parseInt(localStorage.getItem(LS_BEST) || '0', 10) || 0;
-      return { score: Math.max(0, legacy), name: '---' };
-    } catch (e) {
-      return { score: 0, name: '---' };
-    }
-  }
-
-  function setBestRecord(scoreVal, nameVal) {
-    var safeScore = Math.max(0, Math.floor(scoreVal));
-    var safeName = sanitizePlayerName(nameVal || '') || 'GUEST';
-    try {
-      localStorage.setItem(LS_BEST, String(safeScore));
-      localStorage.setItem(LS_BEST_RECORD, JSON.stringify({ score: safeScore, name: safeName }));
-    } catch (e) {}
-  }
-
-  function formatBestInline(rec) {
-    return rec.score + ' (' + rec.name + ')';
-  }
-
   function updateNameCounter() {
     if (!playerNameInput || !playerNameCount) return;
     var clipped = Array.from(playerNameInput.value).slice(0, MAX_PLAYER_NAME_LEN).join('');
@@ -198,21 +157,9 @@
     playerNameCount.textContent = len + ' / ' + MAX_PLAYER_NAME_LEN;
   }
 
-  function syncBestRecordUI() {
-    var rec = getBestRecord();
-    var scoreStr = String(rec.score);
-    var inlineStr = formatBestInline(rec);
-    if (titleBestScoreEl) titleBestScoreEl.textContent = scoreStr;
-    if (titleBestHolderEl) titleBestHolderEl.textContent = rec.name;
-    if (nameBestScoreEl) nameBestScoreEl.textContent = scoreStr;
-    if (nameBestNameEl) nameBestNameEl.textContent = rec.name;
-    if (stageBestScoreEl) stageBestScoreEl.textContent = scoreStr;
-    if (stageBestNameEl) stageBestNameEl.textContent = rec.name;
+  function syncPlayerNameUI() {
     if (stagePlayerNameEl) stagePlayerNameEl.textContent = currentPlayerName;
     if (hudPlayerName) hudPlayerName.textContent = currentPlayerName;
-    if (hudBestVal) hudBestVal.textContent = inlineStr;
-    var resBestEl = document.getElementById('resBestRecord');
-    if (resBestEl) resBestEl.textContent = inlineStr;
     var resNameEl = document.getElementById('resPlayerName');
     if (resNameEl) resNameEl.textContent = currentPlayerName;
   }
@@ -659,7 +606,7 @@
     A.unlock();
     var entered = savePlayerName(playerNameInput ? playerNameInput.value : currentPlayerName);
     currentPlayerName = entered || 'GUEST';
-    syncBestRecordUI();
+    syncPlayerNameUI();
 
     if (menuBackdrop) menuBackdrop.classList.add('hidden');
     titlePage.classList.add('hidden');
@@ -696,7 +643,7 @@
       document.exitPointerLock();
     }
     stopLoop();
-    syncBestRecordUI();
+    syncPlayerNameUI();
     updateNameCounter();
     pauseModal.classList.add('hidden');
     resultModal.classList.add('hidden');
@@ -741,7 +688,7 @@
       document.exitPointerLock();
     }
     stopLoop();
-    syncBestRecordUI();
+    syncPlayerNameUI();
     highlightStageButton(selectedStage, false);
     pauseModal.classList.add('hidden');
     resultModal.classList.add('hidden');
@@ -781,7 +728,7 @@
       document.exitPointerLock();
     }
     stopLoop();
-    syncBestRecordUI();
+    syncPlayerNameUI();
     pauseModal.classList.add('hidden');
     resultModal.classList.add('hidden');
     hudEl.classList.add('hidden');
@@ -835,9 +782,6 @@
     syncPadButtonsSnapshot();
 
     var finalScore = Math.round(score);
-    var prevBest = getBestRecord();
-    var isNewRecord = gameMode === 'arena' && finalScore > prevBest.score;
-    if (isNewRecord) setBestRecord(finalScore, currentPlayerName);
 
     var tag = document.getElementById('resultTag');
     var title = document.getElementById('resultTitle');
@@ -861,8 +805,7 @@
     var secs = Math.floor(runTime % 60);
     document.getElementById('resTime').textContent =
       (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
-    document.getElementById('newRecordBadge').classList.toggle('hidden', !isNewRecord);
-    syncBestRecordUI();
+    syncPlayerNameUI();
 
     resultModal.classList.remove('hidden');
   }
@@ -2594,7 +2537,7 @@
       playerNameInput.value = savedName;
       updateNameCounter();
     }
-    syncBestRecordUI();
+    syncPlayerNameUI();
 
     var res = R.init(canvas);
     if (!res.ok) {

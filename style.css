@@ -660,48 +660,17 @@ input[type="text"] {
 }
 
 .title-logo {
-  font-size: 68px;
-  margin: 0 0 8px;
-}
-
-.title-record-card {
-  margin: 18px 0 34px;
-  padding: 12px 26px;
-  border-radius: 12px;
-  background: rgba(255, 138, 61, 0.08);
-  border: 1px solid rgba(255, 138, 61, 0.36);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  min-width: 240px;
-}
-
-.record-label {
-  font-size: 11px;
-  font-weight: 800;
+  font-size: clamp(64px, 9vw, 108px);
+  line-height: 1.05;
   letter-spacing: 0.14em;
-  color: var(--text-muted);
+  margin: 0 0 18px;
 }
 
-.record-score {
-  font-family: var(--font-mono);
-  font-size: 30px;
-  font-weight: 900;
-  line-height: 1.1;
-  color: var(--accent-orange);
-}
-
-.record-holder {
-  font-size: 12px;
-  color: var(--text-muted);
-  letter-spacing: 0.06em;
-}
-
-.record-holder b {
-  font-family: var(--font-mono);
-  color: var(--text-main);
-  font-size: 14px;
+.title-hero .game-subtitle {
+  font-size: 20px;
+  line-height: 1.6;
+  max-width: 780px;
+  margin: 0 0 46px;
 }
 
 @keyframes startPulseFade {
@@ -715,11 +684,11 @@ input[type="text"] {
 
 .title-start-btn {
   width: 100%;
-  max-width: 480px;
-  padding: 22px 42px;
-  font-size: 26px;
-  letter-spacing: 0.14em;
-  border-radius: 14px;
+  max-width: 580px;
+  padding: 28px 52px;
+  font-size: 34px;
+  letter-spacing: 0.16em;
+  border-radius: 16px;
   box-shadow: 0 12px 34px rgba(39, 200, 255, 0.34);
   will-change: opacity;
   animation: startPulseFade 2s ease-in-out infinite;
@@ -732,8 +701,8 @@ input[type="text"] {
 }
 
 .title-press-hint {
-  margin: 14px 0 0;
-  font-size: 11px;
+  margin: 20px 0 0;
+  font-size: 14px;
   letter-spacing: 0.08em;
   color: var(--text-muted);
 }
@@ -751,30 +720,41 @@ input[type="text"] {
   color: var(--accent-cyan);
 }
 
+.start-hero.name-hero .setup-heading {
+  font-size: 46px;
+  margin: 0 0 12px;
+  letter-spacing: 0.12em;
+}
+
+.start-hero.name-hero .game-subtitle {
+  font-size: 19px;
+  margin: 0 0 34px;
+}
+
 .player-name-box {
   width: 100%;
-  max-width: 460px;
-  margin: 0 auto 20px;
+  max-width: 620px;
+  margin: 0 auto 32px;
   text-align: left;
   background: rgba(0, 0, 0, 0.24);
   border: 1px solid rgba(56, 232, 255, 0.28);
-  border-radius: 10px;
-  padding: 12px 14px;
+  border-radius: 14px;
+  padding: 22px 26px;
 }
 
 .player-name-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
-  font-size: 12px;
+  margin-bottom: 12px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--text-main);
 }
 
 .char-count {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 15px;
   color: var(--accent-cyan);
 }
 
@@ -782,12 +762,12 @@ input[type="text"] {
   width: 100%;
   background: rgba(15, 26, 48, 0.96);
   border: 1px solid rgba(56, 232, 255, 0.38);
-  border-radius: 8px;
-  padding: 10px 12px;
+  border-radius: 12px;
+  padding: 18px 20px;
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: 32px;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.18em;
   color: var(--text-main);
   text-align: center;
   outline: none;
@@ -799,23 +779,8 @@ input[type="text"] {
   box-shadow: 0 0 0 3px rgba(56, 232, 255, 0.18);
 }
 
-.best-holder-inline {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-main);
-}
-
 .player-pill {
   border-color: rgba(56, 242, 158, 0.38);
-}
-
-.best-pill {
-  border-color: rgba(255, 138, 61, 0.42);
-}
-
-.best-pill .hud-val {
-  color: var(--accent-orange);
-  font-size: 15px;
 }
 
 .result-meta {
@@ -834,17 +799,13 @@ input[type="text"] {
   color: var(--accent-cyan);
 }
 
-.result-meta-sep {
-  opacity: 0.4;
-}
-
 .confirm-name-btn {
   width: 100%;
-  max-width: 440px;
-  padding: 20px 38px;
-  font-size: 22px;
-  letter-spacing: 0.08em;
-  border-radius: 12px;
+  max-width: 620px;
+  padding: 24px 48px;
+  font-size: 28px;
+  letter-spacing: 0.1em;
+  border-radius: 14px;
   box-shadow: 0 10px 28px rgba(39, 200, 255, 0.3);
 }
 
@@ -1221,18 +1182,6 @@ input[type="text"] {
   gap: 12px;
 }
 
-.best-score-badge {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.best-score-badge span {
-  font-family: var(--font-mono);
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--accent-orange);
-}
-
 .primary-btn,
 .secondary-btn {
   border: none;
@@ -1311,16 +1260,4 @@ input[type="text"] {
 .stat-box strong {
   font-family: var(--font-mono);
   font-size: 20px;
-}
-
-.new-record {
-  display: inline-block;
-  margin-bottom: 14px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(255, 138, 61, 0.18);
-  border: 1px solid var(--accent-orange);
-  color: var(--accent-orange);
-  font-size: 12px;
-  font-weight: 800;
 }

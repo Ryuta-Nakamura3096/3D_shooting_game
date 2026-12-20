@@ -31,12 +31,6 @@
           <h1 class="game-title title-logo">SKY CORE</h1>
           <p class="game-subtitle">浮遊遺跡の立体機動アリーナ — 超軽量WebGL2・60fps+最優先設計</p>
 
-          <div id="titleBestRecord" class="title-record-card" aria-label="ハイスコア記録">
-            <span class="record-label">HIGH SCORE</span>
-            <strong id="titleBestScore" class="record-score">0</strong>
-            <span class="record-holder">PLAYER: <b id="titleBestHolder">---</b></span>
-          </div>
-
           <button type="button" id="titleStartBtn" class="primary-btn title-start-btn">GAME START</button>
           <p class="title-press-hint">クリック / Enter / Space / A・× ボタン</p>
         </div>
@@ -53,7 +47,6 @@
           <div id="nameGamepadBadge" class="gamepad-badge">PAD: 未検出</div>
         </div>
         <div class="start-topbar-right">
-          <div class="best-score-badge">HIGH SCORE: <span id="nameBestScore">0</span> <small class="best-holder-inline">(<span id="nameBestName">---</span>)</small></div>
           <a href="https://rum-nakamura.pages.dev/" class="home-back-link">← ホーム</a>
         </div>
       </header>
@@ -96,7 +89,6 @@
           <div class="stage-player-badge">PLAYER: <b id="stagePlayerName">GUEST</b></div>
         </div>
         <div class="start-topbar-right">
-          <div class="best-score-badge">HIGH SCORE: <span id="stageBestScore">0</span> <small class="best-holder-inline">(<span id="stageBestName">---</span>)</small></div>
           <a href="https://rum-nakamura.pages.dev/" class="home-back-link">← ホーム</a>
         </div>
       </header>
@@ -111,7 +103,7 @@
               <span class="stage-badge">1人モード / SOLO</span>
               <span class="stage-title">アリーナ</span>
               <span class="stage-players">ARENA — 1人用</span>
-              <span class="stage-desc">全5ウェーブのドローン＆ボスを撃破。ハイスコアを狙うシングルプレイ。</span>
+              <span class="stage-desc">全5ウェーブのドローン＆ボスを撃破。1人で挑むシングルプレイ。</span>
             </button>
 
             <button type="button" id="stageMultiBtn" class="stage-btn stage-multi" data-stage="multi" disabled aria-disabled="true">
@@ -224,10 +216,6 @@
         <div class="hud-pill player-pill">
           <span class="hud-label">PLAYER</span>
           <span id="hudPlayerName" class="hud-val">GUEST</span>
-        </div>
-        <div class="hud-pill best-pill">
-          <span class="hud-label">HIGH SCORE</span>
-          <span id="hudBestVal" class="hud-val">0 (---)</span>
         </div>
         <div class="hud-pill">
           <span class="hud-label">SCORE</span>
@@ -385,8 +373,6 @@
       <h2 id="resultTitle">アリーナ制覇！</h2>
       <div class="result-meta">
         <span>PLAYER: <strong id="resPlayerName">GUEST</strong></span>
-        <span class="result-meta-sep">|</span>
-        <span>HIGH SCORE: <strong id="resBestRecord">0 (---)</strong></span>
       </div>
       <div class="result-stats">
         <div class="stat-box"><span>最終スコア</span><strong id="resScore">0</strong></div>
@@ -394,7 +380,6 @@
         <div class="stat-box"><span>撃破数</span><strong id="resKills">0</strong></div>
         <div class="stat-box"><span>タイム</span><strong id="resTime">00:00</strong></div>
       </div>
-      <div id="newRecordBadge" class="new-record hidden">NEW HIGH SCORE!</div>
       <div class="modal-actions">
         <button type="button" id="endlessBtn" class="primary-btn hidden">エンドレスモード続行</button>
         <button type="button" id="retryBtn" class="primary-btn">もう一度プレイ</button>
