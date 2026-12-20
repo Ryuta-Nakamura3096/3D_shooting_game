@@ -11,6 +11,8 @@
   var enemySpawns = [];
   // Irregularly moving lifts (Volcano Seum)
   var lifts = [];
+  // Constant-damage hazard volumes (Magma Pillars on Volcano Seum)
+  var hazards = [];
   // Active stage spawn point & id
   var spawnPoint = { x: 0, y: 0.5, z: 10.5 };
   var currentStage = 'sky';
@@ -86,12 +88,61 @@
     });
   }
 
+  function addJungleTree(cx, baseY, cz, trunkH, trunkW, crownScale) {
+    var topY = baseY + trunkH;
+    // Tall dark-bark trunk
+    addBox(cx, topY, cz, trunkW, trunkH, trunkW, 0.19, 0.14, 0.09, 0.02, 0.35, 0);
+    // Buttress roots around trunk base
+    var rOff = trunkW * 0.68;
+    var rH = Math.min(3.2, trunkH * 0.24);
+    addBox(cx + rOff, baseY + rH, cz, trunkW * 0.65, rH, trunkW * 0.45, 0.16, 0.12, 0.08, 0, 0.3, 0);
+    addBox(cx - rOff, baseY + rH, cz, trunkW * 0.65, rH, trunkW * 0.45, 0.16, 0.12, 0.08, 0, 0.3, 0);
+    addBox(cx, baseY + rH, cz + rOff, trunkW * 0.45, rH, trunkW * 0.65, 0.16, 0.12, 0.08, 0, 0.3, 0);
+    addBox(cx, baseY + rH, cz - rOff, trunkW * 0.45, rH, trunkW * 0.65, 0.16, 0.12, 0.08, 0, 0.3, 0);
+    // 3 staggered overlapping emerald/moss leaf canopy layers
+    var cw = 6.2 * crownScale;
+    addBox(cx, topY + 1.8 * crownScale, cz, cw, 2.0 * crownScale, cw * 0.92, 0.08, 0.34, 0.15, 0.05, 0.4, 1);
+    addBox(cx + 0.6 * crownScale, topY + 3.4 * crownScale, cz - 0.5 * crownScale, cw * 0.78, 1.8 * crownScale, cw * 0.80, 0.13, 0.46, 0.21, 0.08, 0.4, 0);
+    addBox(cx - 0.4 * crownScale, topY + 4.7 * crownScale, cz + 0.4 * crownScale, cw * 0.50, 1.4 * crownScale, cw * 0.50, 0.20, 0.60, 0.27, 0.14, 0, 0);
+    // Bioluminescent vine node hanging under the canopy
+    addBox(cx + cw * 0.34, topY + 0.1, cz, 0.65, 2.4, 0.65, 0.30, 0.96, 0.52, 0.75, 0, 0);
+  }
+
+  function addMagmaPillar(cx, cz, baseY, topY, width, dmg) {
+    var height = topY - baseY;
+    var pad = 0.26;
+    // Dark basalt base collar
+    addBox(cx, baseY + 1.1, cz, width + 1.0, 1.1, width + 1.0, 0.16, 0.07, 0.06, 0.06, 0.5, 0);
+    // Core solid glowing molten lava column
+    addBox(cx, topY, cz, width, height, width, 1.0, 0.32, 0.04, 0.96, 0, 0);
+    // Glowing magma crust bands along height
+    var bandCount = Math.max(2, Math.floor(height / 3.8));
+    for (var bi = 1; bi < bandCount; bi++) {
+      var by = baseY + (height * bi) / bandCount;
+      addBox(cx, by + 0.45, cz, width + 0.28, 0.5, width + 0.28, 1.0, 0.58, 0.10, 0.85, 0, 0);
+    }
+    // Scorched obsidian cap crest
+    addBox(cx, topY + 0.45, cz, width + 0.45, 0.45, width + 0.45, 1.0, 0.72, 0.18, 1.0, 0, 0);
+    hazards.push({
+      minX: cx - width * 0.5 - pad,
+      maxX: cx + width * 0.5 + pad,
+      minY: baseY,
+      maxY: topY + 0.24,
+      minZ: cz - width * 0.5 - pad,
+      maxZ: cz + width * 0.5 + pad,
+      cx: cx,
+      cz: cz,
+      damage: dmg || 15
+    });
+  }
+
   function clearWorld() {
     boxes.length = 0;
     jumpPads.length = 0;
     crystalSpawns.length = 0;
     enemySpawns.length = 0;
     lifts.length = 0;
+    hazards.length = 0;
   }
 
   function buildSkyStage() {
@@ -187,227 +238,222 @@
   }
 
   function buildForestStage() {
-    spawnPoint.x = 0; spawnPoint.y = 0.5; spawnPoint.z = 8.2;
+    // Asymmetric Dense 3D Jungle Canyon & Giant-Tree Canopy Ruin
+    spawnPoint.x = -2; spawnPoint.y = 0.5; spawnPoint.z = 23.0;
 
-    // 1. Narrower Mossy Central Sanctuary (20x20)
-    addBox(0, 0, 0, 20, 3.0, 20, 0.14, 0.34, 0.20, 0, 0.5, 1);
-    addBox(0, -3.0, 0, 12, 4.4, 12, 0.10, 0.20, 0.12, 0, 0, 0);
+    // 1. South Moss Gate Terrace (unobstructed arrival facing -Z)
+    addBox(-2, 0, 20, 14, 3.2, 12, 0.13, 0.32, 0.18, 0, 0.5, 1);
+    addBox(-2, -3.2, 20, 9, 4.0, 8, 0.09, 0.19, 0.11, 0, 0, 0);
+    // Vine-covered stone gate pillars & overhead arch beam framing the jungle
+    addBox(-7.6, 7.2, 16.2, 2.0, 7.2, 2.0, 0.18, 0.28, 0.19, 0.02, 0.45, 0);
+    addBox( 3.6, 7.2, 16.2, 2.0, 7.2, 2.0, 0.18, 0.28, 0.19, 0.02, 0.45, 0);
+    addBox(-2.0, 8.6, 16.2, 13.6, 1.5, 2.2, 0.14, 0.38, 0.22, 0.06, 0.4, 1);
+    addBox(-2.0, 9.2, 16.2, 3.2, 0.7, 2.6, 0.28, 0.94, 0.50, 0.55, 0, 0);
+    // Right-side emerald jump pad
+    addJumpPadWithColor(3.4, 0, 22.8, 22.5, 0.22, 0.96, 0.52);
 
-    // Tall Great-Tree Central Spire + Emerald Canopy Crown
-    addBox(0, 10.5, 0, 2.6, 10.5, 2.6, 0.22, 0.20, 0.12, 0.04, 0.35, 0);
-    addBox(0, 12.6, 0, 7.2, 2.1, 7.2, 0.12, 0.44, 0.22, 0.08, 0.4, 1);
-    addBox(0, 14.2, 0, 4.2, 1.6, 4.2, 0.20, 0.88, 0.44, 0.55, 0, 0);
+    // 2. Winding Sunken Root Hollow & Crooked Moss Bridges
+    addBox(-5, -1.0, 8, 9, 2.8, 9, 0.11, 0.29, 0.16, 0, 0.5, 1);
+    addBox( 4,  1.2, -2, 10, 3.0, 10, 0.12, 0.31, 0.17, 0, 0.5, 1);
+    // Narrow 3.2m log bridges linking terrace -> hollow -> clearing
+    addBox(-3.6, -0.4, 13.2, 3.2, 0.9, 3.8, 0.22, 0.17, 0.10, 0, 0.35, 0);
+    addBox(-0.6,  0.2,  3.2, 3.2, 1.0, 4.4, 0.22, 0.17, 0.10, 0, 0.35, 0);
+    // Fallen giant log barricade & moss boulders / thicket cover
+    addBox(-5.2, 0.6, 5.2, 5.6, 1.6, 1.4, 0.21, 0.15, 0.09, 0, 0.35, 0);
+    addBox( 1.2, 3.0, -0.8, 1.9, 1.8, 1.9, 0.14, 0.38, 0.21, 0.03, 0.45, 0);
+    addBox( 7.2, 3.4, -3.5, 1.8, 2.2, 3.6, 0.12, 0.42, 0.22, 0.04, 0.45, 0);
+    addBox( 3.2, 3.2, -5.8, 2.6, 2.0, 1.4, 0.20, 0.16, 0.10, 0, 0.35, 0);
+    addJumpPadWithColor(7.2, 1.2, 1.0, 23.0, 0.22, 0.96, 0.52);
 
-    // Dense staggered obstacles: 4 corner bark pillars + 4 cover walls (spawn at z=8.2 left clear)
-    var pOff = 5.4;
-    addBox( pOff, 3.8,  pOff, 1.9, 3.8, 1.9, 0.24, 0.22, 0.14, 0, 0.4, 0);
-    addBox(-pOff, 3.8,  pOff, 1.9, 3.8, 1.9, 0.24, 0.22, 0.14, 0, 0.4, 0);
-    addBox( pOff, 4.4, -pOff, 1.9, 4.4, 1.9, 0.24, 0.22, 0.14, 0, 0.4, 0);
-    addBox(-pOff, 4.4, -pOff, 1.9, 4.4, 1.9, 0.24, 0.22, 0.14, 0, 0.4, 0);
-    // Low moss walls for tight gunfight cover
-    addBox(-6.6, 2.2, 0, 1.2, 2.2, 4.6, 0.16, 0.38, 0.22, 0.02, 0.5, 0);
-    addBox( 6.6, 2.2, 0, 1.2, 2.2, 4.6, 0.16, 0.38, 0.22, 0.02, 0.5, 0);
-    addBox(-2.8, 2.1, -5.2, 3.4, 2.1, 1.2, 0.16, 0.38, 0.22, 0.02, 0.5, 0);
-    addBox( 2.8, 2.1, -5.2, 3.4, 2.1, 1.2, 0.16, 0.38, 0.22, 0.02, 0.5, 0);
+    // 3. West Mother-Tree Deck wrapping a giant 24m Great-Tree
+    addBox(-22, 5.2, 3, 11, 2.6, 12, 0.13, 0.33, 0.18, 0, 0.5, 1);
+    addBox(-13.8, 2.4, 5.8, 3.4, 1.1, 3.4, 0.22, 0.16, 0.10, 0.02, 0.35, 0);
+    // Parapet logs & thicket cover on West Deck
+    addBox(-17.4, 6.8, 0.2, 1.2, 1.6, 4.6, 0.22, 0.16, 0.10, 0, 0.35, 0);
+    addBox(-22.5, 7.0, 8.2, 4.8, 1.8, 1.2, 0.22, 0.16, 0.10, 0, 0.35, 0);
+    addJumpPadWithColor(-19.5, 5.2, -1.2, 23.5, 0.22, 0.96, 0.52);
 
-    // 4 Corner Emerald Jump Pads
-    addJumpPadWithColor( 8.2, 0,  8.2, 22.0, 0.22, 0.96, 0.52);
-    addJumpPadWithColor(-8.2, 0,  8.2, 22.0, 0.22, 0.96, 0.52);
-    addJumpPadWithColor( 8.2, 0, -8.2, 22.0, 0.22, 0.96, 0.52);
-    addJumpPadWithColor(-8.2, 0, -8.2, 22.0, 0.22, 0.96, 0.52);
+    // 4. North-West Overgrown Temple Cliff with broken ruin columns & lintel
+    addBox(-15, 9.2, -23, 12, 3.0, 10, 0.15, 0.30, 0.18, 0, 0.5, 1);
+    addBox(-18.5, 14.8, -25.8, 1.9, 5.6, 1.9, 0.18, 0.28, 0.19, 0.03, 0.4, 0);
+    addBox(-11.5, 15.2, -25.8, 1.9, 6.0, 1.9, 0.18, 0.28, 0.19, 0.03, 0.4, 0);
+    addBox(-15.0, 16.4, -25.8, 9.6, 1.3, 2.1, 0.14, 0.38, 0.22, 0.06, 0.4, 1);
+    addBox(-13.8, 11.4, -19.2, 2.2, 2.2, 1.4, 0.15, 0.36, 0.21, 0, 0.4, 0);
+    addBox(-19.5, 7.2, -10.5, 3.4, 1.1, 3.4, 0.16, 0.38, 0.20, 0.04, 0.5, 0);
 
-    crystalSpawns.push({ x:  4.6, y: 1.45, z: -2.2 });
-    crystalSpawns.push({ x: -4.6, y: 1.45, z: -2.2 });
+    // 5. Central-North Hollow Stump Altar with dense root walls & tall grapple stump
+    addBox(5, 3.5, -16, 12, 3.0, 12, 0.12, 0.32, 0.18, 0, 0.5, 1);
+    addBox(5, 13.0, -16, 2.8, 9.5, 2.8, 0.22, 0.16, 0.10, 0.05, 0.4, 0);
+    addBox(5, 14.2, -16, 1.7, 1.2, 1.7, 0.26, 0.98, 0.52, 0.85, 0, 0);
+    addBox(0.2, 5.5, -13.0, 1.4, 2.0, 4.4, 0.20, 0.15, 0.09, 0, 0.35, 0);
+    addBox(9.6, 5.8, -18.5, 1.4, 2.3, 4.2, 0.20, 0.15, 0.09, 0, 0.35, 0);
+    addBox(5.2, 5.4, -20.8, 4.4, 1.9, 1.3, 0.15, 0.38, 0.22, 0.03, 0.4, 0);
+    addJumpPadWithColor(8.8, 3.5, -12.2, 24.0, 0.22, 0.96, 0.52);
 
-    // 2. Narrow Stepping Causeways with Barricades + 4 Narrower Outer Canopy Islands
-    var cardinals = [
-      { dx: 0, dz: -1, topY: 4.5 },
-      { dx: 1, dz:  0, topY: 5.5 },
-      { dx: 0, dz:  1, topY: 4.5 },
-      { dx: -1, dz: 0, topY: 5.5 }
-    ];
+    // 6. East Vine Ridge & Narrow Canopy Catwalk
+    addBox(23, 6.8, -5, 10, 2.6, 14, 0.13, 0.34, 0.19, 0, 0.5, 1);
+    addBox(14.0, 4.0, -3.5, 3.2, 1.0, 3.2, 0.22, 0.16, 0.10, 0.04, 0.35, 0);
+    addBox(19.5, 8.8, -0.5, 1.4, 2.0, 4.0, 0.14, 0.40, 0.21, 0.02, 0.4, 0);
+    addBox(25.8, 9.2, -9.2, 1.6, 2.4, 3.6, 0.20, 0.16, 0.10, 0, 0.35, 0);
+    // Narrow 3.0m log catwalk north to East Overlook
+    addBox(21.0, 8.5, -15.8, 3.0, 1.0, 9.2, 0.22, 0.17, 0.10, 0.04, 0.35, 0);
+    addBox(18, 10.2, -26, 9, 2.4, 9, 0.12, 0.35, 0.19, 0, 0.5, 1);
+    addJumpPadWithColor(23.5, 6.8, -10.0, 23.0, 0.22, 0.96, 0.52);
+    addJumpPadWithColor(18.0, 10.2, -26.0, 21.5, 0.22, 0.96, 0.52);
 
-    for (var i = 0; i < cardinals.length; i++) {
-      var c = cardinals[i];
-      // Narrow stepping stones (3.2x3.2)
-      addBox(c.dx * 14.2, c.topY * 0.42, c.dz * 14.2, 3.2, 1.1, 3.2, 0.18, 0.36, 0.20, 0.04, 0.5, 0);
-      addBox(c.dx * 19.2, c.topY * 0.78, c.dz * 19.2, 3.2, 1.1, 3.2, 0.18, 0.36, 0.20, 0.04, 0.5, 0);
-      // Small bridge barricade obstacle on the outer stone
-      addBox(c.dx * 19.2 + c.dz * 0.9, c.topY * 0.78 + 1.5, c.dz * 19.2 + c.dx * 0.9,
-        c.dx === 0 ? 1.1 : 0.9, 1.5, c.dx === 0 ? 0.9 : 1.1, 0.24, 0.20, 0.12, 0, 0.4, 0);
+    // 7. 4 Asymmetric High Treetop Bough Perches (7x7)
+    addBox(-25, 14.2, -13, 7, 1.8, 7, 0.12, 0.38, 0.20, 0.06, 0.5, 1);
+    addBox( 16, 13.2,  12, 7, 1.8, 7, 0.12, 0.38, 0.20, 0.06, 0.5, 1);
+    addBox(  2, 15.0, -34, 7, 1.8, 7, 0.12, 0.38, 0.20, 0.06, 0.5, 1);
+    addBox(-32, 12.0,  16, 7, 1.8, 7, 0.12, 0.38, 0.20, 0.06, 0.5, 1);
+    addJumpPadWithColor(-25, 14.2, -13, 21.0, 0.22, 0.96, 0.52);
+    addJumpPadWithColor( 16, 13.2,  12, 21.0, 0.22, 0.96, 0.52);
 
-      // Narrower Outer Canopy Island (9.5x9.5)
-      var ix = c.dx * 28;
-      var iz = c.dz * 28;
-      addBox(ix, c.topY, iz, 9.5, 2.2, 9.5, 0.14, 0.34, 0.19, 0, 0.5, 1);
-      addJumpPadWithColor(ix, c.topY, iz, 23.0, 0.22, 0.96, 0.52);
+    // 8. 12 Towering Jungle Great-Trees (multi-layered canopy overhanging arena)
+    addJungleTree(-26.5,  5.2,   4.2, 24.0, 3.0, 1.35);
+    addJungleTree(-10.5,  0.0,  19.0, 15.0, 2.0, 0.95);
+    addJungleTree(  7.2,  0.0,  18.5, 16.5, 2.2, 1.00);
+    addJungleTree(-13.5, -1.0,  11.5, 18.0, 2.2, 1.05);
+    addJungleTree( 12.5,  1.2,   5.5, 17.0, 2.1, 1.05);
+    addJungleTree( 29.0,  6.8,  -4.0, 19.5, 2.6, 1.25);
+    addJungleTree( 23.5, 10.2, -31.0, 16.0, 2.2, 1.10);
+    addJungleTree(-22.0,  9.2, -29.0, 20.0, 2.6, 1.25);
+    addJungleTree(  1.5, 15.0, -40.5, 15.0, 2.3, 1.20);
+    addJungleTree(-37.5, 12.0,  19.0, 17.5, 2.4, 1.15);
+    addJungleTree( 19.5, 13.2,  18.0, 14.5, 2.0, 1.00);
+    addJungleTree(-30.0, 14.2, -16.5, 16.0, 2.2, 1.10);
 
-      // Cover trunks & moss blocks flanking each canopy island
-      if (c.dx === 0) {
-        addBox(ix - 3.3, c.topY + 3.2, iz - 2.6, 1.4, 3.2, 1.4, 0.22, 0.18, 0.12, 0, 0.4, 0);
-        addBox(ix + 3.3, c.topY + 2.4, iz + 2.4, 1.4, 2.4, 2.8, 0.16, 0.40, 0.22, 0.04, 0.5, 0);
-      } else {
-        addBox(ix - 2.6, c.topY + 3.2, iz - 3.3, 1.4, 3.2, 1.4, 0.22, 0.18, 0.12, 0, 0.4, 0);
-        addBox(ix + 2.4, c.topY + 2.4, iz + 3.3, 2.8, 2.4, 1.4, 0.16, 0.40, 0.22, 0.04, 0.5, 0);
-      }
+    // 9. Energy Item Spawns (11)
+    crystalSpawns.push({ x:  -2.0, y:  1.45, z:  16.5 });
+    crystalSpawns.push({ x:  -5.0, y:  0.45, z:   8.0 });
+    crystalSpawns.push({ x:   4.0, y:  2.65, z:  -2.0 });
+    crystalSpawns.push({ x: -21.5, y:  6.65, z:   4.5 });
+    crystalSpawns.push({ x: -15.0, y: 10.65, z: -22.5 });
+    crystalSpawns.push({ x:   5.0, y:  4.95, z: -16.0 });
+    crystalSpawns.push({ x:   5.0, y: 15.40, z: -16.0 });
+    crystalSpawns.push({ x:  23.0, y:  8.25, z:  -5.0 });
+    crystalSpawns.push({ x:  18.0, y: 11.65, z: -26.0 });
+    crystalSpawns.push({ x: -25.0, y: 15.65, z: -13.0 });
+    crystalSpawns.push({ x:   2.0, y: 16.45, z: -34.0 });
 
-      crystalSpawns.push({ x: ix + (c.dz * 2.4), y: c.topY + 1.5, z: iz + (c.dx * 2.4) });
-      enemySpawns.push({ x: ix, y: c.topY + 4.5, z: iz });
-    }
-
-    // 3. 4 High Tree-Shrine Perches (8.0x8.0) + Tall Grapple Trees
-    var diags = [
-      { sx:  1, sz:  1, topY: 11.0 },
-      { sx: -1, sz:  1, topY: 12.0 },
-      { sx:  1, sz: -1, topY: 12.0 },
-      { sx: -1, sz: -1, topY: 11.0 }
-    ];
-
-    for (var j = 0; j < diags.length; j++) {
-      var d = diags[j];
-      var hx = d.sx * 24;
-      var hz = d.sz * 24;
-
-      addBox(d.sx * 15.8, 5.4, d.sz * 15.8, 3.0, 1.0, 3.0, 0.18, 0.38, 0.22, 0.06, 0.5, 0);
-      addBox(hx, d.topY, hz, 8.0, 2.0, 8.0, 0.13, 0.32, 0.18, 0, 0.5, 1);
-      // Cover trunk on perch
-      addBox(hx - d.sx * 2.4, d.topY + 2.6, hz - d.sz * 2.4, 1.3, 2.6, 1.3, 0.22, 0.20, 0.12, 0, 0.4, 0);
-
-      // Tall Grapple Tree behind perch
-      var mx = d.sx * 28.5;
-      var mz = d.sz * 28.5;
-      var monoTop = d.topY + 8.5;
-      addBox(mx, monoTop, mz, 2.4, 8.5, 2.4, 0.22, 0.18, 0.11, 0.06, 0.4, 0);
-      addBox(mx, monoTop + 1.5, mz, 4.4, 1.5, 4.4, 0.14, 0.52, 0.26, 0.14, 0.4, 1);
-      addBox(mx, monoTop + 2.6, mz, 1.5, 1.1, 1.5, 0.24, 0.96, 0.50, 0.80, 0, 0);
-
-      crystalSpawns.push({ x: hx, y: d.topY + 1.5, z: hz });
-      enemySpawns.push({ x: hx, y: d.topY + 5.0, z: hz });
-    }
-
-    // 4. Outer High Grapple Boughs (6.0x6.0)
-    addBox(0, 14.0, -42, 6.0, 1.5, 6.0, 0.16, 0.36, 0.20, 0.06, 0.5, 1);
-    addBox(0, 14.0,  42, 6.0, 1.5, 6.0, 0.16, 0.36, 0.20, 0.06, 0.5, 1);
-    addBox( 42, 14.0, 0, 6.0, 1.5, 6.0, 0.16, 0.36, 0.20, 0.06, 0.5, 1);
-    addBox(-42, 14.0, 0, 6.0, 1.5, 6.0, 0.16, 0.36, 0.20, 0.06, 0.5, 1);
+    // 10. Enemy Spawn Anchors (9)
+    enemySpawns.push({ x:  -5.0, y:  3.8, z:   7.5 });
+    enemySpawns.push({ x:   4.5, y:  5.8, z:  -2.0 });
+    enemySpawns.push({ x: -21.0, y: 10.0, z:   2.5 });
+    enemySpawns.push({ x: -15.0, y: 14.0, z: -22.0 });
+    enemySpawns.push({ x:   5.0, y:  8.5, z: -16.0 });
+    enemySpawns.push({ x:  23.0, y: 11.5, z:  -5.0 });
+    enemySpawns.push({ x:  18.0, y: 15.0, z: -25.5 });
+    enemySpawns.push({ x: -25.0, y: 19.0, z: -13.0 });
+    enemySpawns.push({ x:  16.0, y: 18.0, z:  12.0 });
   }
 
   function buildVolcanoStage() {
-    spawnPoint.x = 0; spawnPoint.y = 0.5; spawnPoint.z = 8.5;
+    // Asymmetric Shattered Caldera Foundry + Magma Pillars + Irregular Lifts
+    spawnPoint.x = 10; spawnPoint.y = 0.5; spawnPoint.z = 25.0;
 
-    // 1. Central Caldera Platform (22x22)
-    addBox(0, 0, 0, 22, 3.4, 22, 0.26, 0.10, 0.08, 0, 0.5, 1);
-    addBox(0, -3.4, 0, 14, 4.4, 14, 0.18, 0.07, 0.05, 0.08, 0, 0);
-    // Glowing magma rim strips under central platform
-    addBox(0, -0.8, 0, 22.8, 0.55, 22.8, 1.0, 0.38, 0.08, 0.65, 0, 0);
+    // 1. South-East Basalt Arrival Deck (clear of all magma pillars)
+    addBox(10, 0, 22, 15, 3.4, 13, 0.26, 0.10, 0.08, 0, 0.5, 1);
+    addBox(10, -3.4, 22, 10, 4.0, 9, 0.18, 0.07, 0.05, 0.08, 0, 0);
+    addBox(10, -0.8, 22, 15.8, 0.5, 13.8, 1.0, 0.38, 0.08, 0.65, 0, 0);
+    addBox( 5.2, 2.4, 19.2, 2.2, 2.4, 1.5, 0.34, 0.13, 0.09, 0.05, 0.5, 0);
+    addBox(14.5, 2.8, 19.5, 2.0, 2.8, 2.0, 0.34, 0.13, 0.09, 0.05, 0.5, 0);
+    addJumpPadWithColor(14.5, 0, 24.5, 23.0, 1.0, 0.48, 0.10);
 
-    // Central Magma Obelisk Spire
-    addBox(0, 8.8, 0, 2.5, 8.8, 2.5, 0.28, 0.11, 0.08, 0.12, 0.5, 0);
-    addBox(0, 10.2, 0, 1.5, 1.4, 1.5, 1.0, 0.44, 0.08, 0.95, 0, 0);
+    // 2. Central Shattered Smelting Floor
+    addBox(-3, -1.5, 3, 16, 3.2, 14, 0.24, 0.09, 0.07, 0, 0.5, 1);
+    addBox(-3, -2.1, 3, 16.8, 0.55, 14.8, 1.0, 0.36, 0.06, 0.68, 0, 0);
+    // Obsidian blast walls & crooked Furnace Monolith
+    addBox(-6, 12.0, 0, 2.6, 13.5, 2.6, 0.19, 0.08, 0.07, 0.12, 0.45, 0);
+    addBox(-6, 13.5, 0, 1.6, 1.5, 1.6, 1.0, 0.46, 0.10, 0.96, 0, 0);
+    addBox(-8.2, 1.2, 6.2, 1.4, 2.7, 4.4, 0.36, 0.14, 0.09, 0.06, 0.5, 0);
+    addBox( 2.4, 1.1, -1.2, 4.2, 2.6, 1.4, 0.36, 0.14, 0.09, 0.06, 0.5, 0);
+    addJumpPadWithColor(-8.0, -1.5, 0.5, 23.5, 1.0, 0.48, 0.10);
 
-    // 4 Basalt Cover Pillars
-    var pOff = 6.4;
-    addBox( pOff, 3.0,  pOff, 2.0, 3.0, 2.0, 0.34, 0.13, 0.09, 0.06, 0.5, 0);
-    addBox(-pOff, 3.0,  pOff, 2.0, 3.0, 2.0, 0.34, 0.13, 0.09, 0.06, 0.5, 0);
-    addBox( pOff, 3.0, -pOff, 2.0, 3.0, 2.0, 0.34, 0.13, 0.09, 0.06, 0.5, 0);
-    addBox(-pOff, 3.0, -pOff, 2.0, 3.0, 2.0, 0.34, 0.13, 0.09, 0.06, 0.5, 0);
+    // 3. West Slag Terraces
+    addBox(-26, 3.5, 12, 12, 2.8, 13, 0.27, 0.11, 0.08, 0, 0.5, 1);
+    addBox(-26,  0.7, 12, 12.6, 0.5, 13.6, 1.0, 0.36, 0.06, 0.60, 0, 0);
+    addBox(-22.2, 5.8, 14.5, 1.8, 2.3, 4.0, 0.36, 0.13, 0.09, 0.05, 0.5, 0);
+    addJumpPadWithColor(-29.2, 3.5, 15.2, 22.5, 1.0, 0.48, 0.10);
 
-    // 4 Fiery Orange Jump Pads
-    addJumpPadWithColor( 8.8, 0,  8.8, 22.5, 1.0, 0.48, 0.10);
-    addJumpPadWithColor(-8.8, 0,  8.8, 22.5, 1.0, 0.48, 0.10);
-    addJumpPadWithColor( 8.8, 0, -8.8, 22.5, 1.0, 0.48, 0.10);
-    addJumpPadWithColor(-8.8, 0, -8.8, 22.5, 1.0, 0.48, 0.10);
+    addBox(-30, 7.5, -12, 11, 2.8, 13, 0.28, 0.11, 0.08, 0, 0.5, 1);
+    addBox(-30, 4.7, -12, 11.6, 0.5, 13.6, 1.0, 0.36, 0.06, 0.60, 0, 0);
+    addBox(-27.0, 9.8, -14.8, 3.8, 2.3, 1.5, 0.36, 0.13, 0.09, 0.05, 0.5, 0);
+    addJumpPadWithColor(-32.2, 7.5, -8.5, 23.0, 1.0, 0.48, 0.10);
+    // Narrow slag step between west terraces
+    addBox(-28.0, 5.6, 0.0, 4.2, 1.2, 4.6, 0.30, 0.12, 0.08, 0.08, 0.5, 0);
 
-    crystalSpawns.push({ x:  5.2, y: 1.45, z: -3.5 });
-    crystalSpawns.push({ x: -5.2, y: 1.45, z: -3.5 });
+    // 4. North-West Volcanic Citadel + Twin Obsidian Grapple Towers
+    addBox(-9, 10.5, -28, 16, 3.0, 12, 0.25, 0.10, 0.08, 0, 0.5, 1);
+    addBox(-9,  7.5, -28, 16.8, 0.55, 12.8, 1.0, 0.38, 0.07, 0.65, 0, 0);
+    addBox(-15.2, 22.0, -32.2, 2.8, 11.5, 2.8, 0.15, 0.07, 0.07, 0.08, 0.4, 0);
+    addBox(-15.2, 23.4, -32.2, 1.7, 1.4, 1.7, 1.0, 0.48, 0.10, 0.96, 0, 0);
+    addBox( -2.8, 22.0, -32.2, 2.8, 11.5, 2.8, 0.15, 0.07, 0.07, 0.08, 0.4, 0);
+    addBox( -2.8, 23.4, -32.2, 1.7, 1.4, 1.7, 1.0, 0.48, 0.10, 0.96, 0, 0);
+    addBox(-11.5, 12.8, -24.0, 3.8, 2.3, 1.4, 0.36, 0.14, 0.09, 0.05, 0.5, 0);
+    addJumpPadWithColor(-13.8, 10.5, -24.8, 22.5, 1.0, 0.48, 0.10);
 
-    // 2. 4 Outer Colosseum Bastions + 4 Irregular Bridge Lifts
-    var cardinals = [
-      { dx: 0, dz: -1, topY: 5.5 },
-      { dx: 1, dz:  0, topY: 5.5 },
-      { dx: 0, dz:  1, topY: 5.5 },
-      { dx: -1, dz: 0, topY: 5.5 }
-    ];
+    // 5. East Foundry Crane Deck & Overlook + Overhead Obsidian Crane Arm
+    addBox(26, 5.8, -3, 11, 2.8, 14, 0.27, 0.11, 0.08, 0, 0.5, 1);
+    addBox(26, 3.0, -3, 11.6, 0.5, 14.6, 1.0, 0.36, 0.06, 0.60, 0, 0);
+    addBox(23.0, 8.2, 1.2, 1.5, 2.4, 4.2, 0.36, 0.14, 0.09, 0.05, 0.5, 0);
+    addJumpPadWithColor(28.5, 5.8, -6.5, 23.0, 1.0, 0.48, 0.10);
 
-    for (var i = 0; i < cardinals.length; i++) {
-      var c = cardinals[i];
-      var ix = c.dx * 34;
-      var iz = c.dz * 34;
+    addBox(19, 12.8, -26, 11, 2.8, 11, 0.26, 0.10, 0.08, 0, 0.5, 1);
+    addBox(19, 10.0, -26, 11.6, 0.5, 11.6, 1.0, 0.38, 0.07, 0.62, 0, 0);
+    // Overhead horizontal obsidian crane arm extending toward the center for high grapples
+    addBox(19.0, 21.8, -22.5, 2.6, 9.0, 2.6, 0.16, 0.08, 0.07, 0.08, 0.4, 0);
+    addBox(11.5, 22.2, -16.5, 16.5, 1.8, 2.2, 0.20, 0.09, 0.08, 0.10, 0.45, 0);
+    addBox( 4.0, 21.2, -16.5, 1.4, 2.0, 1.4, 1.0, 0.48, 0.10, 0.95, 0, 0);
+    addJumpPadWithColor(21.5, 12.8, -22.5, 21.0, 1.0, 0.48, 0.10);
 
-      // Irregular moving bridge lift between caldera & bastion
-      addLift(c.dx * 19.5, 3.0, c.dz * 19.5, 6.2, 1.4, 6.2, {
-        ampX: c.dz !== 0 ? 3.2 : 1.6,
-        ampY: 2.8,
-        ampZ: c.dx !== 0 ? 3.2 : 1.6,
-        freqA: 0.72 + i * 0.11,
-        freqB: 1.41 + i * 0.17,
-        freqC: 0.59 + i * 0.09,
-        phaseA: i * 1.3,
-        phaseB: i * 2.1,
-        phaseC: i * 0.8
-      });
+    // 6. 11 Irregularly Moving Lifts bridging asymmetric chasms
+    addLift(  4.0,  0.2,  13.5, 5.8, 1.4, 5.8, { ampX: 3.4, ampY: 2.2, ampZ: 1.8, freqA: 0.74, freqB: 1.43, freqC: 0.57, phaseA: 0.3, phaseB: 1.9, phaseC: 0.8 });
+    addLift(-14.5,  1.2,   9.5, 5.8, 1.4, 5.8, { ampX: 2.4, ampY: 3.0, ampZ: 3.2, freqA: 0.68, freqB: 1.52, freqC: 0.49, phaseA: 1.4, phaseB: 0.6, phaseC: 2.1 });
+    addLift( 12.5,  3.2,   4.5, 5.8, 1.4, 5.8, { ampX: 3.0, ampY: 3.2, ampZ: 2.6, freqA: 0.79, freqB: 1.38, freqC: 0.61, phaseA: 2.2, phaseB: 1.1, phaseC: 0.4 });
+    addLift( 21.0,  3.4,  13.0, 5.6, 1.4, 5.6, { ampX: 2.8, ampY: 3.6, ampZ: 2.8, freqA: 0.64, freqB: 1.47, freqC: 0.52, phaseA: 0.9, phaseB: 2.7, phaseC: 1.5 });
+    addLift(-17.5,  6.2,  -6.5, 6.0, 1.4, 6.0, { ampX: 2.8, ampY: 4.4, ampZ: 3.2, freqA: 0.71, freqB: 1.61, freqC: 0.46, phaseA: 1.8, phaseB: 0.2, phaseC: 2.5 });
+    addLift( -4.5,  4.8, -11.5, 6.0, 1.4, 6.0, { ampX: 3.6, ampY: 4.2, ampZ: 2.2, freqA: 0.82, freqB: 1.34, freqC: 0.58, phaseA: 0.5, phaseB: 2.3, phaseC: 1.1 });
+    addLift( 11.5,  7.5, -13.5, 5.8, 1.4, 5.8, { ampX: 3.0, ampY: 4.8, ampZ: 3.0, freqA: 0.66, freqB: 1.55, freqC: 0.44, phaseA: 2.9, phaseB: 1.3, phaseC: 0.2 });
+    addLift(-21.0,  9.2, -23.5, 5.6, 1.4, 5.6, { ampX: 2.6, ampY: 3.8, ampZ: 3.4, freqA: 0.76, freqB: 1.41, freqC: 0.53, phaseA: 1.1, phaseB: 2.9, phaseC: 1.8 });
+    addLift(  5.5, 11.2, -27.5, 6.0, 1.4, 6.0, { ampX: 3.2, ampY: 3.5, ampZ: 2.4, freqA: 0.69, freqB: 1.58, freqC: 0.51, phaseA: 2.5, phaseB: 0.8, phaseC: 2.3 });
+    addLift( 23.0,  9.6, -15.5, 5.8, 1.4, 5.8, { ampX: 2.4, ampY: 4.2, ampZ: 3.0, freqA: 0.73, freqB: 1.45, freqC: 0.48, phaseA: 0.7, phaseB: 1.6, phaseC: 2.9 });
+    addLift(-11.0,  5.5,  22.5, 5.6, 1.4, 5.6, { ampX: 3.0, ampY: 4.0, ampZ: 2.8, freqA: 0.62, freqB: 1.39, freqC: 0.55, phaseA: 2.0, phaseB: 0.4, phaseC: 1.2 });
 
-      addBox(ix, c.topY, iz, 12, 2.6, 12, 0.28, 0.11, 0.08, 0, 0.5, 1);
-      addBox(ix, c.topY - 2.6, iz, 12.6, 0.5, 12.6, 1.0, 0.36, 0.06, 0.6, 0, 0);
-      addJumpPadWithColor(ix, c.topY, iz, 23.0, 1.0, 0.48, 0.10);
+    // 7. 9 Constant-Damage Magma Pillars (15 dmg on contact)
+    addMagmaPillar( -1.0,   2.0, -4.5,  9.5, 2.1, 15);
+    addMagmaPillar(  4.5,   6.5, -4.5,  8.5, 1.9, 15);
+    addMagmaPillar(-15.0,   2.0, -6.0, 13.5, 2.2, 15);
+    addMagmaPillar( 13.0,   8.5, -5.0, 14.0, 2.1, 15);
+    addMagmaPillar(  7.0, -14.0, -4.0, 16.0, 2.2, 15);
+    addMagmaPillar(-18.0, -20.0, -3.0, 16.5, 2.2, 15);
+    addMagmaPillar(-27.0,   9.0,  3.5, 11.5, 1.8, 15);
+    addMagmaPillar( -5.0, -28.0, 10.5, 18.5, 1.9, 15);
+    addMagmaPillar( 25.0,  -6.0,  5.8, 14.0, 1.8, 15);
 
-      // Bastion cover walls
-      if (c.dx === 0) {
-        addBox(ix - 4.4, c.topY + 2.0, iz, 1.4, 2.0, 4.4, 0.38, 0.14, 0.09, 0.05, 0.5, 0);
-        addBox(ix + 4.4, c.topY + 2.0, iz, 1.4, 2.0, 4.4, 0.38, 0.14, 0.09, 0.05, 0.5, 0);
-      } else {
-        addBox(ix, c.topY + 2.0, iz - 4.4, 4.4, 2.0, 1.4, 0.38, 0.14, 0.09, 0.05, 0.5, 0);
-        addBox(ix, c.topY + 2.0, iz + 4.4, 4.4, 2.0, 1.4, 0.38, 0.14, 0.09, 0.05, 0.5, 0);
-      }
+    // 8. Energy Item Spawns (11)
+    crystalSpawns.push({ x:  10.0, y:  1.45, z:  18.5 });
+    crystalSpawns.push({ x:  -3.5, y:  0.00, z:   6.0 });
+    crystalSpawns.push({ x: -26.0, y:  5.00, z:  13.0 });
+    crystalSpawns.push({ x: -30.5, y:  9.00, z: -12.0 });
+    crystalSpawns.push({ x:  -9.0, y: 12.00, z: -27.5 });
+    crystalSpawns.push({ x:  26.0, y:  7.25, z:  -1.5 });
+    crystalSpawns.push({ x:  19.0, y: 14.25, z: -26.5 });
+    crystalSpawns.push({ x:  -4.5, y: 10.50, z: -11.5 });
+    crystalSpawns.push({ x:  11.5, y: 13.50, z: -13.5 });
+    crystalSpawns.push({ x: -17.5, y: 12.00, z:  -6.5 });
+    crystalSpawns.push({ x:   4.0, y: 23.20, z: -16.5 });
 
-      crystalSpawns.push({ x: ix + (c.dz * 3.0), y: c.topY + 1.5, z: iz + (c.dx * 3.0) });
-      enemySpawns.push({ x: ix, y: c.topY + 4.5, z: iz });
-    }
-
-    // 3. 4 Diagonal Obsidian Grapple Spires + 4 Irregular Magma-Elevator Lifts
-    var diags = [
-      { sx:  1, sz:  1 },
-      { sx: -1, sz:  1 },
-      { sx:  1, sz: -1 },
-      { sx: -1, sz: -1 }
-    ];
-
-    for (var j = 0; j < diags.length; j++) {
-      var d = diags[j];
-      // Magma elevator lift oscillating irregularly between Y=3 and Y=13 with horizontal sway
-      addLift(d.sx * 22.5, 8.0, d.sz * 22.5, 6.4, 1.4, 6.4, {
-        ampX: 2.8,
-        ampY: 5.0,
-        ampZ: 2.8,
-        freqA: 0.63 + j * 0.13,
-        freqB: 1.53 + j * 0.19,
-        freqC: 0.47 + j * 0.11,
-        phaseA: j * 1.7 + 0.4,
-        phaseB: j * 2.5 + 1.1,
-        phaseC: j * 1.2
-      });
-
-      // Tall Obsidian Grapple Spire
-      var mx = d.sx * 31;
-      var mz = d.sz * 31;
-      addBox(mx, 18.5, mz, 3.0, 21.0, 3.0, 0.16, 0.08, 0.07, 0.08, 0.4, 0);
-      addBox(mx, 20.0, mz, 1.8, 1.5, 1.8, 1.0, 0.46, 0.10, 0.95, 0, 0);
-
-      crystalSpawns.push({ x: d.sx * 22.5, y: 14.5, z: d.sz * 22.5 });
-      enemySpawns.push({ x: d.sx * 27, y: 13.5, z: d.sz * 27 });
-    }
-
-    // 4. 2 Mid-Air Flank Lifts moving in irregular 3D paths
-    addLift( 42, 10.5, 0, 6.5, 1.4, 6.5, {
-      ampX: 2.5, ampY: 4.0, ampZ: 7.5,
-      freqA: 0.58, freqB: 1.31, freqC: 0.43,
-      phaseA: 0.2, phaseB: 1.9, phaseC: 0.7
-    });
-    addLift(-42, 10.5, 0, 6.5, 1.4, 6.5, {
-      ampX: 2.5, ampY: 4.0, ampZ: 7.5,
-      freqA: 0.67, freqB: 1.49, freqC: 0.39,
-      phaseA: 2.4, phaseB: 0.6, phaseC: 2.1
-    });
+    // 9. Enemy Spawn Anchors (9)
+    enemySpawns.push({ x:  -3.0, y:  4.5, z:   3.0 });
+    enemySpawns.push({ x: -25.0, y:  9.0, z:  12.0 });
+    enemySpawns.push({ x: -29.0, y: 13.0, z: -12.0 });
+    enemySpawns.push({ x:  -9.0, y: 15.5, z: -26.0 });
+    enemySpawns.push({ x:  26.0, y: 10.8, z:  -3.0 });
+    enemySpawns.push({ x:  19.0, y: 17.5, z: -26.0 });
+    enemySpawns.push({ x:  -6.0, y: 16.0, z:   0.0 });
+    enemySpawns.push({ x:  12.5, y:  8.5, z:   4.5 });
+    enemySpawns.push({ x:   5.5, y: 16.0, z: -27.5 });
   }
 
   function buildStage(stageId) {
@@ -470,12 +516,27 @@
     crystalSpawns: crystalSpawns,
     enemySpawns: enemySpawns,
     lifts: lifts,
+    hazards: hazards,
     spawnPoint: spawnPoint,
 
     buildStage: buildStage,
 
     getCurrentStage: function () {
       return currentStage;
+    },
+
+    checkHazardHit: function (px, py, pz, radius, height) {
+      for (var i = 0; i < hazards.length; i++) {
+        var h = hazards[i];
+        if (
+          px + radius > h.minX && px - radius < h.maxX &&
+          py + height > h.minY && py < h.maxY &&
+          pz + radius > h.minZ && pz - radius < h.maxZ
+        ) {
+          return h;
+        }
+      }
+      return null;
     },
 
     update: function (timeSec, dt, playerState, radius, height) {

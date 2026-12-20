@@ -20,7 +20,7 @@
 
   var MAX_ENEMIES = 48;
   var MAX_P_PROJ = 64;
-  var MAX_E_PROJ = 128;
+  var MAX_E_PROJ = 160;
   var MAX_PARTICLES = 320;
 
   var LS_PLAYER_NAME = 'skycore_player_name_v1';
@@ -249,7 +249,8 @@
     rightRecoil: 0,
     leftRecoil: 0,
     bobPhase: 0,
-    hurtInvuln: 0
+    hurtInvuln: 0,
+    hazardCooldown: 0
   };
 
   // Fixed Object Pools
@@ -276,7 +277,8 @@
   for (i = 0; i < MAX_E_PROJ; i++) {
     eProj.push({
       active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
-      life: 0, damage: 10, scale: 0.35, r: 1.0, g: 0.22, b: 0.38
+      life: 0, damage: 10, scale: 0.35, r: 1.0, g: 0.22, b: 0.38,
+      rodLen: 0, dx: 0, dy: 0, dz: 1, kb: 0, kbUp: 0
     });
   }
 
@@ -380,7 +382,7 @@
       var e = enemies[k];
       if (!e.active) {
         e.active = true;
-        e.type = type; // 0: Scout, 1: Charger, 2: Sniper, 3: Boss, 4: Target Dummy, 5: Thorn Weaver, 6: Magma Bomber, 7: Sylvan Warden Boss
+        e.type = type; // 0: Scout, 1: Charger, 2: Sniper, 3: Overlord Boss, 4: Dummy, 5: Thorn Weaver, 6: Magma Laser Striker, 7: Sylvan Warden Boss, 8: Canopy Stalker, 9: Ignis Colossus Boss
         e.x = x; e.y = y; e.z = z;
         e.vx = 0; e.vy = 0; e.vz = 0;
         e.phase = Math.random() * 6.28;
@@ -388,7 +390,9 @@
         e.chargeTime = 0;
         e.dummyRespawn = 0;
 
-        var stageHpMult = (gameMode === 'arena' && currentArenaMap === 'volcano') ? 1.28 : 1.0;
+        var stageHpMult = (gameMode === 'arena' && currentArenaMap === 'volcano')
+          ? 1.32
+          : ((gameMode === 'arena' && currentArenaMap === 'forest') ? 1.15 : 1.0);
         var mult = (1 + (waveScale - 1) * 0.16) * stageHpMult;
         if (type === 0) { // Scout Drone
           e.maxHp = Math.round(45 * mult);
@@ -402,22 +406,30 @@
           e.maxHp = Math.round(60 * mult);
           e.radius = 1.05;
           e.fireTimer = 2.2 + Math.random();
-        } else if (type === 3) { // Overlord Boss
+        } else if (type === 3) { // Overlord Boss (Sky Stage boss / Volcano Wave 4 Mid-Boss)
           e.maxHp = Math.round(560 * mult);
           e.radius = 2.4;
-          e.fireTimer = 1.6;
+          e.fireTimer = 1.5;
         } else if (type === 5) { // Forestalis: Thorn Weaver
-          e.maxHp = Math.round(68 * mult);
+          e.maxHp = Math.round(72 * mult);
           e.radius = 1.08;
-          e.fireTimer = 1.6 + Math.random() * 0.9;
-        } else if (type === 6) { // Volcano Seum: Magma Bomber
-          e.maxHp = Math.round(82 * mult);
+          e.fireTimer = 1.45 + Math.random() * 0.8;
+        } else if (type === 6) { // Volcano Seum: Magma Laser Striker
+          e.maxHp = Math.round(86 * mult);
           e.radius = 1.25;
-          e.fireTimer = 1.8 + Math.random() * 1.0;
-        } else if (type === 7) { // Forestalis Boss: Sylvan Warden
-          e.maxHp = Math.round(640 * mult);
-          e.radius = 2.5;
-          e.fireTimer = 1.7;
+          e.fireTimer = 2.0 + Math.random() * 0.9;
+        } else if (type === 7) { // Forestalis Boss: Sylvan Warden (Knockback Gale Boss)
+          e.maxHp = Math.round(820 * mult);
+          e.radius = 2.55;
+          e.fireTimer = 1.32;
+        } else if (type === 8) { // Forestalis 2nd New Enemy: Canopy Stalker
+          e.maxHp = Math.round(76 * mult);
+          e.radius = 1.05;
+          e.fireTimer = 1.4 + Math.random() * 0.8;
+        } else if (type === 9) { // Volcano Seum Final Boss: Ignis Colossus
+          e.maxHp = Math.round(1150 * mult);
+          e.radius = 2.8;
+          e.fireTimer = 1.25;
         } else { // Target Dummy (Free mode)
           e.maxHp = 80;
           e.radius = 1.05;
@@ -431,45 +443,65 @@
 
   function startWave(w) {
     wave = w;
-    var isForestBoss = currentArenaMap === 'forest';
-    waveBanner.textContent = w === 5 && !endlessMode
-      ? (isForestBoss ? 'FINAL WAVE 5 — SYLVAN WARDEN' : 'FINAL WAVE 5 — OVERLORD CORE')
-      : 'WAVE ' + w + ' START';
+    var isForest = currentArenaMap === 'forest';
+    var isVolcano = currentArenaMap === 'volcano';
+    var isVolcanoMidBoss = isVolcano && w === 4 && !endlessMode;
+
+    if (w % 5 === 0) {
+      waveBanner.textContent = isForest
+        ? 'FINAL WAVE 5 — SYLVAN WARDEN'
+        : (isVolcano ? 'FINAL WAVE 5 — IGNIS COLOSSUS' : 'FINAL WAVE 5 — OVERLORD CORE');
+    } else if (isVolcanoMidBoss) {
+      waveBanner.textContent = 'WAVE 4 — MID-BOSS: OVERLORD CORE';
+    } else {
+      waveBanner.textContent = 'WAVE ' + w + ' START';
+    }
     waveBanner.classList.remove('hidden');
-    waveBannerTimer = 2.6;
+    waveBannerTimer = 2.8;
 
     var spawns = W.enemySpawns;
     if (w % 5 === 0) {
       // Boss wave + escorts
-      spawnEnemy(isForestBoss ? 7 : 3, 0, 12.5, -24, w);
-      var escorts = 3 + Math.floor(w / 2);
+      var bossType = isForest ? 7 : (isVolcano ? 9 : 3);
+      var bossZ = isVolcano ? -18 : -16;
+      spawnEnemy(bossType, 0, 14.5, bossZ, w);
+      var escorts = (isForest || isVolcano) ? (5 + Math.floor(w / 2)) : (3 + Math.floor(w / 2));
       for (var i = 0; i < escorts; i++) {
         var sp = spawns[i % spawns.length];
         var et;
-        if (currentArenaMap === 'forest') {
-          et = i % 3 === 0 ? 5 : (i % 2 === 0 ? 0 : 2);
-        } else if (currentArenaMap === 'volcano') {
+        if (isForest) {
+          et = i % 4 === 0 ? 8 : (i % 3 === 0 ? 5 : (i % 2 === 0 ? 2 : 0));
+        } else if (isVolcano) {
           et = i % 3 === 0 ? 6 : (i % 2 === 0 ? 1 : 2);
         } else {
           et = i % 2 === 0 ? 0 : 2;
         }
-        spawnEnemy(et, sp.x, sp.y, sp.z, w);
+        spawnEnemy(et, sp.x, sp.y + (et === 6 ? 2.5 : 0), sp.z, w);
+      }
+    } else if (isVolcanoMidBoss) {
+      // Volcano Seum Wave 4 Mid-Boss: Overlord Core (SKY STAGE boss) + 5 Volcano escorts
+      spawnEnemy(3, -3, 14.0, -18, w);
+      for (var mv = 0; mv < 5; mv++) {
+        var msp = spawns[mv % spawns.length];
+        var met = mv % 3 === 0 ? 6 : (mv % 2 === 0 ? 1 : 2);
+        spawnEnemy(met, msp.x, msp.y + (met === 6 || met === 2 ? 2.5 : 0), msp.z, w);
       }
     } else {
-      var total = 4 + w * 2;
+      var total = isForest ? (6 + w * 2) : (isVolcano ? (5 + w * 2) : (4 + w * 2));
       for (var j = 0; j < total; j++) {
         var s = spawns[j % spawns.length];
         var jitterX = (Math.random() - 0.5) * 6;
         var jitterZ = (Math.random() - 0.5) * 6;
         var t = 0;
-        if (currentArenaMap === 'forest') {
-          if (j % 3 === 1) t = 5; // Thorn Weaver
-          else if (w >= 2 && j % 4 === 2) t = 1;
-          else if (w >= 3 && j % 5 === 3) t = 2;
-        } else if (currentArenaMap === 'volcano') {
-          if (j % 3 === 1) t = 6; // Magma Bomber
+        if (isForest) {
+          if (j % 4 === 1) t = 5;      // Thorn Weaver
+          else if (j % 4 === 2) t = 8; // Canopy Stalker
+          else if (w >= 2 && j % 5 === 3) t = 1;
+          else if (w >= 3 && j % 6 === 0) t = 2;
+        } else if (isVolcano) {
+          if (j % 3 === 1) t = 6;      // Magma Laser Striker
           else if (j % 3 === 2) t = 1;
-          else if (w >= 3 && j % 4 === 0) t = 2;
+          else if (w >= 2 && j % 4 === 0) t = 2;
         } else {
           if (w >= 2 && j % 3 === 1) t = 1;
           if (w >= 3 && j % 4 === 2) t = 2;
@@ -523,6 +555,7 @@
     player.rightRecoil = 0;
     player.leftRecoil = 0;
     player.hurtInvuln = 0;
+    player.hazardCooldown = 0;
 
     for (var k = 0; k < MAX_ENEMIES; k++) enemies[k].active = false;
     for (k = 0; k < MAX_P_PROJ; k++) pProj[k].active = false;
@@ -1177,16 +1210,29 @@
       kills++;
       combo = Math.min(5.0, combo + 0.25);
       comboTimer = 5.0;
-      var basePts = (e.type === 3 || e.type === 7) ? 1200 : (e.type === 6 ? 250 : (e.type === 5 ? 190 : (e.type === 2 ? 220 : (e.type === 1 ? 160 : 120))));
+      var isBossKill = e.type === 3 || e.type === 7 || e.type === 9;
+      var basePts = e.type === 9 ? 2200 : (isBossKill ? 1200 : (e.type === 6 ? 260 : (e.type === 8 ? 210 : (e.type === 5 ? 190 : (e.type === 2 ? 220 : (e.type === 1 ? 160 : 120))))));
       score += Math.round(basePts * combo);
-      player.energy = Math.min(player.maxEnergy, player.energy + ((e.type === 3 || e.type === 7) ? 40 : 10));
+      player.energy = Math.min(player.maxEnergy, player.energy + (isBossKill ? 40 : 10));
 
-      var colR = e.type === 7 ? 0.30 : (e.type === 5 ? 0.25 : 1.0);
-      var colG = e.type === 7 ? 0.98 : (e.type === 5 ? 0.95 : (e.type === 3 ? 0.35 : 0.45));
-      var colB = e.type === 7 ? 0.50 : (e.type === 5 ? 0.42 : (e.type === 3 ? 0.85 : 0.16));
-      spawnBurst(e.x, e.y, e.z, (e.type === 3 || e.type === 7) ? 36 : 16, 10, 0.34, 0.5, colR, colG, colB, 10);
+      var colR = e.type === 7 ? 0.30 : (e.type === 5 ? 0.25 : (e.type === 8 ? 0.72 : 1.0));
+      var colG = e.type === 7 ? 0.98 : (e.type === 5 ? 0.95 : (e.type === 8 ? 0.96 : (e.type === 3 ? 0.35 : (e.type === 9 ? 0.38 : 0.45))));
+      var colB = e.type === 7 ? 0.50 : (e.type === 5 ? 0.42 : (e.type === 8 ? 0.22 : (e.type === 3 ? 0.85 : (e.type === 9 ? 0.08 : 0.16))));
+      spawnBurst(e.x, e.y, e.z, e.type === 9 ? 44 : (isBossKill ? 36 : 16), 10, 0.34, 0.5, colR, colG, colB, 10);
       A.explode();
     }
+  }
+
+  function applyPlayerKnockback(dirX, dirZ, kb, kbUp) {
+    if (gameMode === 'free' || player.hurtInvuln > 0 || gameState !== 'PLAYING') return;
+    var len = Math.hypot(dirX, dirZ) || 1;
+    var nx = dirX / len;
+    var nz = dirZ / len;
+    player.vx += nx * kb;
+    player.vz += nz * kb;
+    player.vy = Math.max(player.vy, 0) + kbUp;
+    player.grounded = false;
+    player.grappleActive = false;
   }
 
   function hurtPlayer(dmg) {
@@ -1200,6 +1246,56 @@
       player.hp = 0;
       finishGame(false);
     }
+  }
+
+  function hurtPlayerConstant(dmg, awayX, awayZ) {
+    if (gameMode === 'free' || gameState !== 'PLAYING' || player.hazardCooldown > 0) return;
+    player.hazardCooldown = 0.45;
+    player.hp -= dmg; // Exact constant damage (ignores stage multipliers)
+    var len = Math.hypot(awayX, awayZ) || 1;
+    player.vx = (awayX / len) * 8.5;
+    player.vz = (awayZ / len) * 8.5;
+    player.vy = Math.max(player.vy, 4.5);
+    player.grounded = false;
+    triggerFlash('damage');
+    A.hurt();
+    rumblePad(160, 0.45, 0.6);
+    if (player.hp <= 0) {
+      player.hp = 0;
+      finishGame(false);
+    }
+  }
+
+  // Zero-allocation minimum squared distance between 3D laser rod segment AB and player vertical axis (px, [py0..py1], pz)
+  function distSqSegmentToVerticalCapsule(ax, ay, az, bx, by, bz, px, py0, py1, pz) {
+    var abx = bx - ax, aby = by - ay, abz = bz - az;
+    var c0 = (py0 + py1) * 0.5;
+    var bestD2 = 1e12;
+    // Check 5 evenly spaced points along segment against vertical clamp (fast, accurate for <=11m rods)
+    for (var s = 0; s <= 4; s++) {
+      var t = s * 0.25;
+      var sx = ax + abx * t;
+      var sy = ay + aby * t;
+      var sz = az + abz * t;
+      var cy = sy < py0 ? py0 : (sy > py1 ? py1 : sy);
+      var dx = sx - px, dy = sy - cy, dz = sz - pz;
+      var d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 < bestD2) bestD2 = d2;
+    }
+    // Also refine closest t in XZ plane
+    var denom = abx * abx + abz * abz;
+    if (denom > 1e-6) {
+      var tXz = ((px - ax) * abx + (pz - az) * abz) / denom;
+      tXz = tXz < 0 ? 0 : (tXz > 1 ? 1 : tXz);
+      var rx = ax + abx * tXz;
+      var ry = ay + aby * tXz;
+      var rz = az + abz * tXz;
+      var rcy = ry < py0 ? py0 : (ry > py1 ? py1 : ry);
+      var rdx = rx - px, rdy = ry - rcy, rdz = rz - pz;
+      var rd2 = rdx * rdx + rdy * rdy + rdz * rdz;
+      if (rd2 < bestD2) bestD2 = rd2;
+    }
+    return bestD2;
   }
 
   // Simulation Update
@@ -1231,6 +1327,7 @@
     if (player.grappleCooldown > 0) player.grappleCooldown = Math.max(0, player.grappleCooldown - dt);
     if (player.healCooldown > 0) player.healCooldown = Math.max(0, player.healCooldown - dt);
     if (player.hurtInvuln > 0) player.hurtInvuln -= dt;
+    if (player.hazardCooldown > 0) player.hazardCooldown -= dt;
 
     // 0.5s hold-to-heal (F key or Gamepad RB/R1, Y/Triangle, D-Pad Up)
     if ((keys.KeyF || padHealHeld) && player.healCooldown <= 0 && player.energy >= 25 && player.hp < player.maxHp) {
@@ -1330,6 +1427,13 @@
 
     var prevGrounded = player.grounded;
     var hitPad = W.resolvePlayer(player, dt, PLAYER_RADIUS, PLAYER_HEIGHT);
+
+    // Constant-damage Magma Pillar hazard check (Volcano Seum)
+    var haz = W.checkHazardHit(player.x, player.y, player.z, PLAYER_RADIUS, PLAYER_HEIGHT);
+    if (haz) {
+      hurtPlayerConstant(haz.damage, player.x - haz.cx, player.z - haz.cz);
+      if (gameState !== 'PLAYING') return;
+    }
 
     if (player.grounded) {
       player.coyoteTimer = COYOTE_MAX;
@@ -1507,7 +1611,7 @@
         e.vx += ((dirX * twRad - dirZ * twStrafe) - e.vx) * Math.min(1, 4.8 * dt);
         e.vz += ((dirZ * twRad + dirX * twStrafe) - e.vz) * Math.min(1, 4.8 * dt);
         e.vy += ((player.y + 3.6 + Math.abs(Math.sin(e.phase * 1.6)) * 2.6 - e.y) * 2.8 - e.vy) * Math.min(1, 4.5 * dt);
-      } else if (e.type === 6) { // Volcano Seum: Magma Bomber (mid-high circle)
+      } else if (e.type === 6) { // Volcano Seum: Magma Laser Striker (mid-high circle)
         var mbDist = 21.0;
         var mbRad = dist > mbDist + 4 ? 4.8 : (dist < mbDist - 4 ? -3.8 : 0);
         var mbStrafe = Math.cos(e.phase * 0.7) * 5.8;
@@ -1521,6 +1625,24 @@
         e.vx += ((dirX * swRad - dirZ * swStrafe) - e.vx) * Math.min(1, 2.5 * dt);
         e.vz += ((dirZ * swRad + dirX * swStrafe) - e.vz) * Math.min(1, 2.5 * dt);
         e.vy += ((player.y + 7.2 + Math.sin(e.phase * 1.1) * 2.0 - e.y) * 2.2 - e.vy) * Math.min(1, 2.6 * dt);
+      } else if (e.type === 8) { // Forestalis 2nd New Enemy: Canopy Stalker (fast zig-zag bound & pounce)
+        var csSpd = 11.2;
+        var csZig = Math.sin(e.phase * 2.4) * 6.8;
+        e.vx += ((dirX * csSpd - dirZ * csZig) - e.vx) * Math.min(1, 5.2 * dt);
+        e.vz += ((dirZ * csSpd + dirX * csZig) - e.vz) * Math.min(1, 5.2 * dt);
+        e.vy += ((player.y + 2.4 + Math.abs(Math.sin(e.phase * 2.1)) * 2.8 - e.y) * 3.4 - e.vy) * Math.min(1, 5.0 * dt);
+        if (dist < e.radius + 0.95) {
+          hurtPlayer(Math.round(18 * (currentArenaMap === 'forest' ? 1.22 : 1.0)));
+          e.vx = -dirX * 11;
+          e.vz = -dirZ * 11;
+        }
+      } else if (e.type === 9) { // Volcano Final Boss: Ignis Colossus
+        var icDist = 22.0;
+        var icRad = dist > icDist + 4 ? 5.2 : (dist < icDist - 4 ? -3.6 : 0);
+        var icStrafe = Math.cos(e.phase * 0.48) * 5.8;
+        e.vx += ((dirX * icRad - dirZ * icStrafe) - e.vx) * Math.min(1, 2.4 * dt);
+        e.vz += ((dirZ * icRad + dirX * icStrafe) - e.vz) * Math.min(1, 2.4 * dt);
+        e.vy += ((player.y + 8.8 + Math.sin(e.phase * 0.7) * 1.8 - e.y) * 2.0 - e.vy) * Math.min(1, 2.5 * dt);
       }
 
       e.x += e.vx * dt;
@@ -1532,56 +1654,91 @@
       e.fireTimer -= dt;
       if (e.type === 2 && e.fireTimer < 0.7 && e.fireTimer > 0) {
         e.chargeTime = 1.0 - e.fireTimer / 0.7;
+      } else if (e.type === 6 && e.fireTimer < 0.45 && e.fireTimer > 0) {
+        e.chargeTime = 1.0 - e.fireTimer / 0.45;
       } else {
         e.chargeTime = 0;
       }
 
-      if (e.fireTimer <= 0 && dist < 68) {
+      if (e.fireTimer <= 0 && dist < 74) {
+        var stageDmgMult = currentArenaMap === 'volcano' ? 1.25 : (currentArenaMap === 'forest' ? 1.22 : 1.0);
         if (e.type === 0) {
-          e.fireTimer = 2.0 + Math.random() * 0.9;
-          spawnEnemyBolt(e.x, e.y, e.z, dirX, dirY, dirZ, 21, 10, 0.34);
+          e.fireTimer = (currentArenaMap === 'forest' ? 1.75 : 2.0) + Math.random() * 0.9;
+          spawnEnemyBolt(e.x, e.y, e.z, dirX, dirY, dirZ, 22, Math.round(10 * stageDmgMult), 0.34);
         } else if (e.type === 1) {
           e.fireTimer = 2.4;
         } else if (e.type === 2) {
-          e.fireTimer = 3.1 + Math.random() * 0.8;
-          spawnEnemyBolt(e.x, e.y, e.z, dirX, dirY, dirZ, 36, 16, 0.42);
+          e.fireTimer = 3.0 + Math.random() * 0.8;
+          spawnEnemyBolt(e.x, e.y, e.z, dirX, dirY, dirZ, 36, Math.round(16 * stageDmgMult), 0.42);
         } else if (e.type === 3) {
-          e.fireTimer = 1.45;
+          e.fireTimer = currentArenaMap === 'volcano' ? 1.32 : 1.45;
           // Boss fires 5-bolt spread fan
           for (var bIdx = -2; bIdx <= 2; bIdx++) {
             var spread = bIdx * 0.14;
             var csA = Math.cos(spread), snA = Math.sin(spread);
             var rx = dirX * csA - dirZ * snA;
             var rz = dirX * snA + dirZ * csA;
-            spawnEnemyBolt(e.x, e.y, e.z, rx, dirY, rz, 23, 14, 0.46);
+            spawnEnemyBolt(e.x, e.y, e.z, rx, dirY, rz, 23, Math.round(14 * stageDmgMult), 0.46);
           }
         } else if (e.type === 5) { // Thorn Weaver: 3-way horizontal emerald thorn burst
-          e.fireTimer = 1.9 + Math.random() * 0.7;
+          e.fireTimer = 1.65 + Math.random() * 0.65;
           for (var twIdx = -1; twIdx <= 1; twIdx++) {
             var twAng = twIdx * 0.18;
             var tCos = Math.cos(twAng), tSin = Math.sin(twAng);
-            spawnEnemyBolt(e.x, e.y, e.z, dirX * tCos - dirZ * tSin, dirY, dirX * tSin + dirZ * tCos, 24, 11, 0.34, 0.32, 1.0, 0.45);
+            spawnEnemyBolt(e.x, e.y, e.z, dirX * tCos - dirZ * tSin, dirY, dirX * tSin + dirZ * tCos, 25, Math.round(12 * stageDmgMult), 0.36, 0.32, 1.0, 0.45);
           }
-        } else if (e.type === 6) { // Magma Bomber: twin heavy molten magma orbs
-          e.fireTimer = 2.15 + Math.random() * 0.6;
-          for (var mbIdx = -1; mbIdx <= 1; mbIdx += 2) {
-            var mbAng = mbIdx * 0.10;
-            var mCos = Math.cos(mbAng), mSin = Math.sin(mbAng);
-            spawnEnemyBolt(e.x, e.y, e.z, dirX * mCos - dirZ * mSin, dirY, dirX * mSin + dirZ * mCos, 19, 17, 0.50, 1.0, 0.48, 0.08);
-          }
-        } else if (e.type === 7) { // Sylvan Warden Boss: 8-way radial spore ring + aimed lance
-          e.fireTimer = 1.55;
-          var ringBurst = Math.floor(e.phase * 0.6) % 2 === 0;
+        } else if (e.type === 6) { // Magma Laser Striker: 8.5m collision-enabled 3D laser rod
+          e.fireTimer = 2.2 + Math.random() * 0.7;
+          spawnEnemyBolt(e.x, e.y, e.z, dirX, dirY, dirZ, 29, Math.round(18 * stageDmgMult), 0.24, 1.0, 0.34, 0.06, 8.5, 0, 0);
+        } else if (e.type === 7) { // Sylvan Warden Boss: knockback gale ring + gale-lance
+          e.fireTimer = 1.32;
+          var ringBurst = Math.floor(e.phase * 0.65) % 2 === 0;
           if (ringBurst) {
             for (var spIdx = 0; spIdx < 8; spIdx++) {
-              var sAng = spIdx * (Math.PI * 0.25) + e.phase * 0.2;
-              spawnEnemyBolt(e.x, e.y, e.z, Math.cos(sAng), dirY * 0.45, Math.sin(sAng), 20, 13, 0.46, 0.28, 1.0, 0.46);
+              var sAng = spIdx * (Math.PI * 0.25) + e.phase * 0.22;
+              spawnEnemyBolt(e.x, e.y, e.z, Math.cos(sAng), dirY * 0.45, Math.sin(sAng), 22, Math.round(14 * stageDmgMult), 0.48, 0.28, 1.0, 0.46, 0, 18.5, 7.8);
             }
           } else {
             for (var lIdx = -1; lIdx <= 1; lIdx++) {
               var lAng = lIdx * 0.09;
               var lCos = Math.cos(lAng), lSin = Math.sin(lAng);
-              spawnEnemyBolt(e.x, e.y, e.z, dirX * lCos - dirZ * lSin, dirY, dirX * lSin + dirZ * lCos, 29, 15, 0.44, 0.58, 1.0, 0.32);
+              spawnEnemyBolt(e.x, e.y, e.z, dirX * lCos - dirZ * lSin, dirY, dirX * lSin + dirZ * lCos, 30, Math.round(16 * stageDmgMult), 0.46, 0.58, 1.0, 0.32, 0, 24.0, 9.5);
+            }
+          }
+        } else if (e.type === 8) { // Canopy Stalker: twin rapid amber-green venom darts
+          e.fireTimer = 1.55 + Math.random() * 0.55;
+          for (var csIdx = -1; csIdx <= 1; csIdx += 2) {
+            var csAng = csIdx * 0.07;
+            var csCos = Math.cos(csAng), csSin = Math.sin(csAng);
+            spawnEnemyBolt(e.x, e.y, e.z, dirX * csCos - dirZ * csSin, dirY, dirX * csSin + dirZ * csCos, 27, Math.round(12 * stageDmgMult), 0.32, 0.78, 0.96, 0.22);
+          }
+        } else if (e.type === 9) { // Ignis Colossus Final Boss: 3-pattern high-firepower cycle
+          e.fireTimer = 1.25;
+          var pat = Math.floor(e.phase * 0.55) % 3;
+          if (pat === 0) {
+            // 5-Way Giant 9.5m Magma Laser Rod Fan
+            for (var lfIdx = -2; lfIdx <= 2; lfIdx++) {
+              var lfAng = lfIdx * 0.16;
+              var lfCos = Math.cos(lfAng), lfSin = Math.sin(lfAng);
+              spawnEnemyBolt(e.x, e.y, e.z, dirX * lfCos - dirZ * lfSin, dirY, dirX * lfSin + dirZ * lfCos, 29, 24, 0.30, 1.0, 0.30, 0.05, 9.5, 14.0, 5.5);
+            }
+          } else if (pat === 1) {
+            // 3-Bolt High-Velocity Piercing Laser Lance
+            for (var plIdx = -1; plIdx <= 1; plIdx++) {
+              var plAng = plIdx * 0.065;
+              var plCos = Math.cos(plAng), plSin = Math.sin(plAng);
+              spawnEnemyBolt(e.x, e.y, e.z, dirX * plCos - dirZ * plSin, dirY, dirX * plSin + dirZ * plCos, 35, 26, 0.28, 1.0, 0.54, 0.08, 10.5, 18.0, 7.0);
+            }
+          } else {
+            // 10-Way Volcanic Eruption Nova + Twin Aimed Laser Rods
+            for (var nvIdx = 0; nvIdx < 10; nvIdx++) {
+              var nAng = nvIdx * (Math.PI * 0.2) + e.phase * 0.18;
+              spawnEnemyBolt(e.x, e.y, e.z, Math.cos(nAng), dirY * 0.35, Math.sin(nAng), 22, 22, 0.48, 1.0, 0.42, 0.08, 0, 11.0, 4.5);
+            }
+            for (var tlIdx = -1; tlIdx <= 1; tlIdx += 2) {
+              var tlAng = tlIdx * 0.08;
+              var tlCos = Math.cos(tlAng), tlSin = Math.sin(tlAng);
+              spawnEnemyBolt(e.x, e.y, e.z, dirX * tlCos - dirZ * tlSin, dirY, dirX * tlSin + dirZ * tlCos, 31, 22, 0.26, 1.0, 0.26, 0.04, 8.5, 13.0, 5.0);
             }
           }
         }
@@ -1601,12 +1758,25 @@
       ep.y += ep.vy * dt;
       ep.z += ep.vz * dt;
 
-      var pdx2 = ep.x - player.x;
-      var closestY = Math.max(player.y + 0.35, Math.min(player.y + PLAYER_HEIGHT - 0.15, ep.y));
-      var pdy2 = ep.y - closestY;
-      var pdz2 = ep.z - player.z;
-      if (pdx2 * pdx2 + pdy2 * pdy2 + pdz2 * pdz2 < 0.45) {
+      var hitPlayer = false;
+      if (ep.rodLen > 0) {
+        var halfLen = ep.rodLen * 0.5;
+        var ax = ep.x - ep.dx * halfLen, ay = ep.y - ep.dy * halfLen, az = ep.z - ep.dz * halfLen;
+        var bx = ep.x + ep.dx * halfLen, by = ep.y + ep.dy * halfLen, bz = ep.z + ep.dz * halfLen;
+        var hitRadRod = PLAYER_RADIUS + ep.scale * 0.55;
+        var d2 = distSqSegmentToVerticalCapsule(ax, ay, az, bx, by, bz, player.x, player.y + 0.2, player.y + PLAYER_HEIGHT - 0.1, player.z);
+        if (d2 <= hitRadRod * hitRadRod) hitPlayer = true;
+      } else {
+        var pdx2 = ep.x - player.x;
+        var closestY = Math.max(player.y + 0.35, Math.min(player.y + PLAYER_HEIGHT - 0.15, ep.y));
+        var pdy2 = ep.y - closestY;
+        var pdz2 = ep.z - player.z;
+        if (pdx2 * pdx2 + pdy2 * pdy2 + pdz2 * pdz2 < 0.45) hitPlayer = true;
+      }
+
+      if (hitPlayer) {
         ep.active = false;
+        if (ep.kb > 0) applyPlayerKnockback(ep.dx, ep.dz, ep.kb, ep.kbUp);
         hurtPlayer(ep.damage);
         continue;
       }
@@ -1664,19 +1834,25 @@
     updateHud(activeEnemyCount);
   }
 
-  function spawnEnemyBolt(x, y, z, dx, dy, dz, speed, dmg, scale, r, g, b) {
+  function spawnEnemyBolt(x, y, z, dx, dy, dz, speed, dmg, scale, r, g, b, rodLen, kb, kbUp) {
+    var dLen = Math.hypot(dx, dy, dz) || 1;
+    var ndx = dx / dLen, ndy = dy / dLen, ndz = dz / dLen;
     for (var i = 0; i < MAX_E_PROJ; i++) {
       var ep = eProj[i];
       if (!ep.active) {
         ep.active = true;
         ep.x = x; ep.y = y; ep.z = z;
-        ep.vx = dx * speed; ep.vy = dy * speed; ep.vz = dz * speed;
+        ep.dx = ndx; ep.dy = ndy; ep.dz = ndz;
+        ep.vx = ndx * speed; ep.vy = ndy * speed; ep.vz = ndz * speed;
         ep.life = 3.2;
         ep.damage = dmg;
         ep.scale = scale;
         ep.r = r !== undefined ? r : 1.0;
         ep.g = g !== undefined ? g : 0.22;
         ep.b = b !== undefined ? b : 0.38;
+        ep.rodLen = rodLen || 0;
+        ep.kb = kb || 0;
+        ep.kbUp = kbUp || 0;
         return;
       }
     }
@@ -1886,22 +2062,33 @@
           flash ? 1 : 0.56, flash ? 1 : 1.0, flash ? 1 : 0.36, 1.0,
           0.60 + flash * 0.40, 0, 0
         );
-      } else if (e.type === 6) { // Magma Bomber (Molten core inside obsidian counter-rotating rings)
+      } else if (e.type === 6) { // Magma Laser Striker (Molten core + obsidian ring + charge-glow turret barrel)
+        var ch6 = e.chargeTime;
+        var aimYaw6 = Math.atan2(-(player.x - e.x), -(player.z - e.z));
+        var aimPitch6 = Math.atan2((player.y + EYE_HEIGHT * 0.76) - e.y, Math.hypot(player.x - e.x, player.z - e.z) || 0.001);
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_OCTA,
           e.x, e.y, e.z,
           1.9, 1.9, 1.9,
           totalTime * 1.9 + e.phase, totalTime * 1.2, 0,
-          flash ? 1 : 1.0, flash ? 1 : 0.44, flash ? 1 : 0.08, 1.0,
-          0.75 + flash * 0.25, 0, 0
+          flash ? 1 : 1.0, flash ? 1 : 0.38 + ch6 * 0.45, flash ? 1 : 0.08 + ch6 * 0.25, 1.0,
+          0.75 + ch6 * 0.25 + flash * 0.25, 0, 0
         );
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_CUBE,
           e.x, e.y, e.z,
-          2.7, 0.32, 2.7,
+          2.7, 0.34, 2.7,
           -totalTime * 1.6, 0.45, 0,
           0.18, 0.08, 0.07, 1.0,
-          0.12, 0.6, 0
+          0.14 + ch6 * 0.3, 0.6, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y, e.z,
+          0.42 + ch6 * 0.16, 0.42 + ch6 * 0.16, 2.6,
+          aimYaw6, aimPitch6, 0,
+          1.0, 0.42 + ch6 * 0.45, 0.08 + ch6 * 0.3, 1.0,
+          0.55 + ch6 * 0.45, 0, 0
         );
       } else if (e.type === 7) { // Sylvan Warden Boss (Emerald-jade guardian + cross-wings + 6 orbiting crystals)
         R.pushInstance(
@@ -1939,6 +2126,87 @@
             0.80, 0, 0
           );
         }
+      } else if (e.type === 8) { // Canopy Stalker (forward-tilted olive-emerald prism + flapping wings + amber head)
+        var flap = Math.sin(totalTime * 14.0 + e.phase) * 0.55;
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_PRISM,
+          e.x, e.y, e.z,
+          1.2, 1.85, 1.2,
+          yaw, 0.45, 0,
+          flash ? 1 : 0.24, flash ? 1 : 0.68, flash ? 1 : 0.22, 1.0,
+          0.35 + flash * 0.65, 0, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y + 0.25, e.z,
+          2.6, 0.16, 0.72,
+          yaw, 0.15, flap,
+          flash ? 1 : 0.68, flash ? 1 : 0.94, flash ? 1 : 0.24, 1.0,
+          0.48 + flash * 0.52, 0, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_OCTA,
+          e.x + Math.sin(yaw) * 0.75, e.y + 0.45, e.z + Math.cos(yaw) * 0.75,
+          0.75, 0.75, 0.75,
+          yaw, 0, 0,
+          1.0, 0.74, 0.16, 1.0,
+          0.85, 0, 0
+        );
+      } else if (e.type === 9) { // Ignis Colossus Final Boss (4.8m obsidian armor + molten heart + twin horns + halo + 6 emitters)
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y, e.z,
+          4.8, 4.8, 4.8,
+          totalTime * 0.55, 0.18, 0,
+          flash ? 1 : 0.16, flash ? 1 : 0.06, flash ? 1 : 0.05, 1.0,
+          0.20 + flash * 0.80, 0.7, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_OCTA,
+          e.x, e.y, e.z,
+          5.6, 5.6, 5.6,
+          -totalTime * 1.1, 0.35, 0,
+          flash ? 1 : 1.0, flash ? 1 : 0.42, flash ? 1 : 0.08, 1.0,
+          0.88, 0, 0
+        );
+        // Twin angled crimson-obsidian horn pylons
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_PRISM,
+          e.x - 2.6, e.y + 3.2, e.z,
+          1.3, 3.6, 1.3,
+          totalTime * 0.55, 0, 0.42,
+          0.88, 0.18, 0.06, 1.0,
+          0.65, 0, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_PRISM,
+          e.x + 2.6, e.y + 3.2, e.z,
+          1.3, 3.6, 1.3,
+          totalTime * 0.55, 0, -0.42,
+          0.88, 0.18, 0.06, 1.0,
+          0.65, 0, 0
+        );
+        // Tilted magma halo ring
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y, e.z,
+          7.6, 0.38, 7.6,
+          totalTime * 0.9, 0.45, 0.3,
+          1.0, 0.46, 0.08, 1.0,
+          0.80, 0.5, 0
+        );
+        // 6 orbiting laser-emitter pylons
+        for (var ic = 0; ic < 6; ic++) {
+          var ica = totalTime * 1.8 + ic * (Math.PI / 3);
+          R.pushInstance(
+            R.PASS_OPAQUE, R.MESH_PRISM,
+            e.x + Math.cos(ica) * 4.5, e.y + Math.sin(ica * 2.0) * 1.1, e.z + Math.sin(ica) * 4.5,
+            0.95, 2.0, 0.95,
+            -ica, 0.25, 0,
+            1.0, 0.62, 0.14, 1.0,
+            0.92, 0, 0
+          );
+        }
       } else { // Target Dummy
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_OCTA,
@@ -1952,9 +2220,9 @@
 
       // 3D Overhead HP Gauge (camera-billboarded, unlit style=3)
       if (e.maxHp > 0) {
-        var isBoss = e.type === 3 || e.type === 7;
+        var isBoss = e.type === 3 || e.type === 7 || e.type === 9;
         var hpRatio = Math.max(0, Math.min(1, e.hp / e.maxHp));
-        var topOffset = isBoss ? 3.3 : (e.type === 2 ? 1.85 : (e.type === 6 ? 1.80 : 1.48));
+        var topOffset = e.type === 9 ? 3.6 : (isBoss ? 3.3 : (e.type === 2 ? 1.85 : (e.type === 6 ? 1.80 : 1.48)));
         var distToCam = Math.hypot(e.x - camX, e.y - camY, e.z - camZ);
         var sBoost = Math.max(1.0, Math.min(1.85, distToCam * 0.04));
         var barW = (isBoss ? 3.6 : 1.65) * sBoost;
@@ -2052,14 +2320,38 @@
     for (i = 0; i < MAX_E_PROJ; i++) {
       var ep = eProj[i];
       if (!ep.active) continue;
-      R.pushInstance(
-        R.PASS_OPAQUE, R.MESH_OCTA,
-        ep.x, ep.y, ep.z,
-        ep.scale, ep.scale, ep.scale,
-        totalTime * 5, 0, 0,
-        ep.r, ep.g, ep.b, 1.0,
-        1.0, 0, 0
-      );
+      if (ep.rodLen > 0) {
+        var rYaw = Math.atan2(-ep.dx, -ep.dz);
+        var rHoriz = Math.hypot(ep.dx, ep.dz) || 0.0001;
+        var rPitch = Math.atan2(ep.dy, rHoriz);
+        // Outer glowing laser rod
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          ep.x, ep.y, ep.z,
+          ep.scale, ep.scale, ep.rodLen,
+          rYaw, rPitch, 0,
+          ep.r, ep.g, ep.b, 1.0,
+          1.0, 0, 3
+        );
+        // White-hot inner core rod
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          ep.x, ep.y, ep.z,
+          ep.scale * 0.48, ep.scale * 0.48, ep.rodLen * 1.02,
+          rYaw, rPitch, 0,
+          1.0, 0.95, 0.78, 1.0,
+          1.0, 0, 3
+        );
+      } else {
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_OCTA,
+          ep.x, ep.y, ep.z,
+          ep.scale, ep.scale, ep.scale,
+          totalTime * 5, 0, 0,
+          ep.r, ep.g, ep.b, 1.0,
+          1.0, 0, 0
+        );
+      }
     }
 
     // 5. Grapple Tether Beam
