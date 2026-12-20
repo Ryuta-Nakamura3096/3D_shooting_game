@@ -41,24 +41,24 @@
     </div>
   </section>
 
-  <!-- Screen 1: Player Name & Mode Setup Screen (shown after Title Page) -->
-  <section id="startScreen" class="start-screen hidden" aria-label="プレイヤー名入力・設定画面">
+  <!-- Screen 1: Player Name Entry Screen (separate from Stage Select) -->
+  <section id="nameScreen" class="start-screen hidden" aria-label="プレイヤー名入力画面">
     <div class="start-bg-grid" aria-hidden="true"></div>
-    <div class="start-shell">
+    <div class="start-shell name-shell">
       <header class="start-topbar">
         <div class="start-topbar-left">
           <button type="button" id="backToTitleBtn" class="home-back-link back-title-btn">← タイトルへ</button>
-          <div id="gamepadBadge" class="gamepad-badge">PAD: 未検出</div>
+          <div id="nameGamepadBadge" class="gamepad-badge">PAD: 未検出</div>
         </div>
         <div class="start-topbar-right">
-          <div class="best-score-badge">HIGH SCORE: <span id="setupBestScore">0</span> <small class="best-holder-inline">(<span id="setupBestName">---</span>)</small></div>
+          <div class="best-score-badge">HIGH SCORE: <span id="nameBestScore">0</span> <small class="best-holder-inline">(<span id="nameBestName">---</span>)</small></div>
           <a href="https://rum-nakamura.pages.dev/" class="home-back-link">← ホーム</a>
         </div>
       </header>
 
-      <div class="start-hero">
+      <div class="start-hero name-hero">
         <h2 class="setup-heading">PLAYER ENTRY</h2>
-        <p class="game-subtitle">ニックネーム（5文字以内）とモードを選んで出撃してください</p>
+        <p class="game-subtitle">プレイヤー名（5文字以内）を入力して次へ進んでください</p>
 
         <div class="player-name-box">
           <div class="player-name-head">
@@ -76,22 +76,58 @@
           >
         </div>
 
-        <div class="mode-selector" role="radiogroup" aria-label="ゲームモード選択">
-          <button type="button" class="mode-btn active" data-mode="arena">
-            <span class="mode-btn-title">ウェーブ攻略 (ARENA)</span>
-            <span class="mode-btn-desc">全5ウェーブのドローン＆ボスを撃破。コンボとクリスタルでハイスコアを狙え。</span>
+        <button type="button" id="confirmNameBtn" class="primary-btn confirm-name-btn">ステージ選択へ →</button>
+        <p class="title-press-hint">Enter / A・× ボタンで次へ</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screen 2: Stage Select Screen (3 choices: Arena / Multi [disabled] / Practice) -->
+  <section id="stageScreen" class="start-screen hidden" aria-label="ステージ選択画面">
+    <div class="start-bg-grid" aria-hidden="true"></div>
+    <div class="start-shell stage-shell">
+      <header class="start-topbar">
+        <div class="start-topbar-left">
+          <button type="button" id="backToNameBtn" class="home-back-link back-title-btn">← 名前入力へ</button>
+          <div id="stageGamepadBadge" class="gamepad-badge">PAD: 未検出</div>
+          <div class="stage-player-badge">PLAYER: <b id="stagePlayerName">GUEST</b></div>
+        </div>
+        <div class="start-topbar-right">
+          <div class="best-score-badge">HIGH SCORE: <span id="stageBestScore">0</span> <small class="best-holder-inline">(<span id="stageBestName">---</span>)</small></div>
+          <a href="https://rum-nakamura.pages.dev/" class="home-back-link">← ホーム</a>
+        </div>
+      </header>
+
+      <div class="start-hero stage-hero">
+        <h2 class="setup-heading">STAGE SELECT</h2>
+        <p class="game-subtitle">プレイするステージ・モードを選択してください</p>
+
+        <div class="stage-grid" role="group" aria-label="ステージ選択">
+          <button type="button" id="stageArenaBtn" class="stage-btn stage-arena selected" data-stage="arena">
+            <span class="stage-badge">1人モード / SOLO</span>
+            <span class="stage-title">アリーナ</span>
+            <span class="stage-players">ARENA — 1人用</span>
+            <span class="stage-desc">全5ウェーブのドローン＆ボスを撃破。ハイスコアを狙うシングルプレイ。</span>
           </button>
-          <button type="button" class="mode-btn" data-mode="free">
-            <span class="mode-btn-title">フリー探索・練習 (PARKOUR)</span>
-            <span class="mode-btn-desc">敵の攻撃なし。2段ジャンプ・グラップル・ロケットジャンプを自由に練習。</span>
+
+          <button type="button" id="stageMultiBtn" class="stage-btn stage-multi" data-stage="multi" disabled aria-disabled="true">
+            <span class="stage-badge stage-badge-multi">今後実装予定 / 2・3・4人</span>
+            <span class="stage-title">マルチ</span>
+            <span class="stage-players">MULTI — 2・3・4人モード</span>
+            <span class="stage-desc">2〜4人で遊ぶマルチプレイモード（今後のアップデートで実装予定）。</span>
+          </button>
+
+          <button type="button" id="stagePracticeBtn" class="stage-btn stage-practice" data-stage="free">
+            <span class="stage-badge">1人モード / FREE PLAY</span>
+            <span class="stage-title">練習場</span>
+            <span class="stage-players">PRACTICE — フリープレイ</span>
+            <span class="stage-desc">敵が動かないフリープレイ1人モード。射撃・2段ジャンプ・グラップルを自由に練習。</span>
           </button>
         </div>
 
-        <button type="button" id="startBtn" class="primary-btn game-start-btn">出撃する / START</button>
-
         <div class="start-sub-actions">
-          <button type="button" id="toggleControlsBtn" class="secondary-btn" aria-expanded="false">操作方法</button>
-          <button type="button" id="toggleSettingsBtn" class="secondary-btn" aria-expanded="false">設定</button>
+          <button type="button" id="toggleControlsBtn" class="secondary-btn sub-action-btn" aria-expanded="false">操作方法</button>
+          <button type="button" id="toggleSettingsBtn" class="secondary-btn sub-action-btn" aria-expanded="false">設定</button>
         </div>
 
         <div id="startControlsPanel" class="start-drawer hidden">
@@ -149,7 +185,7 @@
     </div>
   </section>
 
-  <!-- Screen 2: Dedicated Game Screen (shown upon GAME START) -->
+  <!-- Screen 3: Dedicated Game Screen (shown upon selecting a stage) -->
   <main id="gameScreen" class="game-screen hidden" aria-label="ゲーム画面">
     <canvas id="gameCanvas" aria-label="SKY CORE 3Dゲーム画面"></canvas>
 
@@ -331,6 +367,7 @@
       <div class="modal-actions">
         <button type="button" id="resumeBtn" class="primary-btn">ゲーム再開</button>
         <button type="button" id="restartBtn" class="secondary-btn">リスタート</button>
+        <button type="button" id="pauseStageBtn" class="secondary-btn">ステージ選択へ</button>
         <button type="button" id="backTitleBtn" class="secondary-btn">タイトルへ戻る</button>
       </div>
     </div>
@@ -356,6 +393,7 @@
       <div class="modal-actions">
         <button type="button" id="endlessBtn" class="primary-btn hidden">エンドレスモード続行</button>
         <button type="button" id="retryBtn" class="primary-btn">もう一度プレイ</button>
+        <button type="button" id="resultStageBtn" class="secondary-btn">ステージ選択へ</button>
         <button type="button" id="resultTitleBtn" class="secondary-btn">タイトルへ戻る</button>
       </div>
     </div>

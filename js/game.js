@@ -36,12 +36,23 @@
   var titleBestScoreEl = document.getElementById('titleBestScore');
   var titleBestHolderEl = document.getElementById('titleBestHolder');
 
-  var startScreen = document.getElementById('startScreen');
+  var nameScreen = document.getElementById('nameScreen');
   var backToTitleBtn = document.getElementById('backToTitleBtn');
-  var setupBestScoreEl = document.getElementById('setupBestScore');
-  var setupBestNameEl = document.getElementById('setupBestName');
+  var nameGamepadBadge = document.getElementById('nameGamepadBadge');
+  var nameBestScoreEl = document.getElementById('nameBestScore');
+  var nameBestNameEl = document.getElementById('nameBestName');
   var playerNameInput = document.getElementById('playerNameInput');
   var playerNameCount = document.getElementById('playerNameCount');
+  var confirmNameBtn = document.getElementById('confirmNameBtn');
+
+  var stageScreen = document.getElementById('stageScreen');
+  var backToNameBtn = document.getElementById('backToNameBtn');
+  var stageGamepadBadge = document.getElementById('stageGamepadBadge');
+  var stagePlayerNameEl = document.getElementById('stagePlayerName');
+  var stageBestScoreEl = document.getElementById('stageBestScore');
+  var stageBestNameEl = document.getElementById('stageBestName');
+  var stageArenaBtn = document.getElementById('stageArenaBtn');
+  var stagePracticeBtn = document.getElementById('stagePracticeBtn');
 
   var gameScreen = document.getElementById('gameScreen');
   var canvas = document.getElementById('gameCanvas');
@@ -52,7 +63,6 @@
   var toggleSettingsBtn = document.getElementById('toggleSettingsBtn');
   var startControlsPanel = document.getElementById('startControlsPanel');
   var startSettingsPanel = document.getElementById('startSettingsPanel');
-  var gamepadBadge = document.getElementById('gamepadBadge');
 
   var pauseModal = document.getElementById('pauseModal');
   var resultModal = document.getElementById('resultModal');
@@ -193,8 +203,11 @@
     var inlineStr = formatBestInline(rec);
     if (titleBestScoreEl) titleBestScoreEl.textContent = scoreStr;
     if (titleBestHolderEl) titleBestHolderEl.textContent = rec.name;
-    if (setupBestScoreEl) setupBestScoreEl.textContent = scoreStr;
-    if (setupBestNameEl) setupBestNameEl.textContent = rec.name;
+    if (nameBestScoreEl) nameBestScoreEl.textContent = scoreStr;
+    if (nameBestNameEl) nameBestNameEl.textContent = rec.name;
+    if (stageBestScoreEl) stageBestScoreEl.textContent = scoreStr;
+    if (stageBestNameEl) stageBestNameEl.textContent = rec.name;
+    if (stagePlayerNameEl) stagePlayerNameEl.textContent = currentPlayerName;
     if (hudPlayerName) hudPlayerName.textContent = currentPlayerName;
     if (hudBestVal) hudBestVal.textContent = inlineStr;
     var resBestEl = document.getElementById('resBestRecord');
@@ -204,9 +217,10 @@
   }
 
   // Game State
-  var gameState = 'TITLE'; // TITLE | SETUP | PLAYING | PAUSED | RESULT
+  var gameState = 'TITLE'; // TITLE | NAME_ENTRY | STAGE_SELECT | PLAYING | PAUSED | RESULT
   var rafId = 0;
-  var gameMode = 'arena';  // arena | free
+  var gameMode = 'arena';      // arena | free
+  var selectedStage = 'arena'; // arena | free (multi is disabled)
   var currentPlayerName = 'GUEST';
   var endlessMode = false;
   var totalTime = 0;
@@ -468,6 +482,9 @@
   }
 
   function setupFreeModeDummies() {
+    // 2 stationary targets right in front of the central island spawn
+    spawnEnemy(4, -4.5, 2.5, -9.5, 1);
+    spawnEnemy(4,  4.5, 2.5, -9.5, 1);
     var spawns = W.enemySpawns;
     for (var i = 0; i < spawns.length; i++) {
       spawnEnemy(4, spawns[i].x, spawns[i].y, spawns[i].z, 1);
@@ -525,10 +542,10 @@
       enemiesPill.classList.remove('hidden');
     } else {
       setupFreeModeDummies();
-      hudMode.textContent = 'PARKOUR';
+      hudMode.textContent = '練習場';
       wavePill.classList.add('hidden');
       enemiesPill.classList.add('hidden');
-      waveBanner.textContent = 'FREE PARKOUR — 立体機動練習モード';
+      waveBanner.textContent = '練習場 — 敵が動かないフリープレイ';
       waveBanner.classList.remove('hidden');
       waveBannerTimer = 2.4;
     }
@@ -554,6 +571,20 @@
     }
   }
 
+  function highlightStageButton(stage) {
+    selectedStage = stage === 'free' ? 'free' : 'arena';
+    if (stageArenaBtn) stageArenaBtn.classList.toggle('selected', selectedStage === 'arena');
+    if (stagePracticeBtn) stagePracticeBtn.classList.toggle('selected', selectedStage === 'free');
+  }
+
+  function startStage(stage) {
+    if (stage === 'multi') return;
+    var mode = stage === 'free' ? 'free' : 'arena';
+    highlightStageButton(mode);
+    resetRun(mode, false);
+    enterPlaying();
+  }
+
   function enterPlaying() {
     A.unlock();
     var entered = savePlayerName(playerNameInput ? playerNameInput.value : currentPlayerName);
@@ -561,7 +592,8 @@
     syncBestRecordUI();
 
     titlePage.classList.add('hidden');
-    startScreen.classList.add('hidden');
+    nameScreen.classList.add('hidden');
+    stageScreen.classList.add('hidden');
     gameScreen.classList.remove('hidden');
     stopPadMenuPoll();
     R.resize();
@@ -576,7 +608,7 @@
     startLoop();
   }
 
-  function goToSetupScreen() {
+  function goToNameScreen() {
     mouseLeft = false;
     mouseRight = false;
     player.healHoldTimer = 0;
@@ -592,12 +624,38 @@
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
     titlePage.classList.add('hidden');
-    startScreen.classList.remove('hidden');
-    gameState = 'SETUP';
+    stageScreen.classList.add('hidden');
+    nameScreen.classList.remove('hidden');
+    gameState = 'NAME_ENTRY';
     syncPadButtonsSnapshot();
     if (playerNameInput && lastInputSource !== 'pad') {
       playerNameInput.focus();
     }
+    if (padConnected) startPadMenuPoll();
+  }
+
+  function goToStageScreen() {
+    var entered = savePlayerName(playerNameInput ? playerNameInput.value : currentPlayerName);
+    currentPlayerName = entered || 'GUEST';
+    mouseLeft = false;
+    mouseRight = false;
+    player.healHoldTimer = 0;
+    for (var k in keys) keys[k] = false;
+    if (document.pointerLockElement === canvas && document.exitPointerLock) {
+      document.exitPointerLock();
+    }
+    stopLoop();
+    syncBestRecordUI();
+    highlightStageButton(selectedStage);
+    pauseModal.classList.add('hidden');
+    resultModal.classList.add('hidden');
+    hudEl.classList.add('hidden');
+    gameScreen.classList.add('hidden');
+    titlePage.classList.add('hidden');
+    nameScreen.classList.add('hidden');
+    stageScreen.classList.remove('hidden');
+    gameState = 'STAGE_SELECT';
+    syncPadButtonsSnapshot();
     if (padConnected) startPadMenuPoll();
   }
 
@@ -615,7 +673,8 @@
     resultModal.classList.add('hidden');
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
-    startScreen.classList.add('hidden');
+    nameScreen.classList.add('hidden');
+    stageScreen.classList.add('hidden');
     titlePage.classList.remove('hidden');
     gameState = 'TITLE';
     syncPadButtonsSnapshot();
@@ -884,7 +943,7 @@
         e.hp = 0;
         e.active = false;
         setTimeout(function () {
-          if (gameMode === 'free' && gameState !== 'TITLE' && gameState !== 'SETUP') {
+          if (gameMode === 'free' && gameState === 'PLAYING') {
             e.hp = e.maxHp;
             e.active = true;
           }
@@ -1173,8 +1232,7 @@
       e.phase += dt * 2.2;
 
       if (e.type === 4) {
-        // Gentle bobbing target dummy
-        e.y += Math.sin(e.phase) * 0.35 * dt;
+        // Stationary practice target dummy
         continue;
       }
 
@@ -1686,7 +1744,7 @@
     }
 
     // 7. First-Person Dual Weapons (View-Model Pass)
-    if (gameState !== 'TITLE' && gameState !== 'SETUP') {
+    if (gameState !== 'TITLE' && gameState !== 'NAME_ENTRY' && gameState !== 'STAGE_SELECT') {
       var bobX = player.grounded ? Math.cos(player.bobPhase) * 0.012 : 0;
       var bobY = player.grounded ? Math.abs(Math.sin(player.bobPhase)) * 0.016 : 0;
       var reloadDrop = player.reloadTimer > 0 ? Math.sin((player.reloadTimer / 0.72) * Math.PI) * 0.24 : 0;
@@ -1812,11 +1870,7 @@
   }
 
   function selectGameMode(mode) {
-    gameMode = mode;
-    var modeBtns = document.querySelectorAll('.mode-btn');
-    for (var i = 0; i < modeBtns.length; i++) {
-      modeBtns[i].classList.toggle('active', modeBtns[i].getAttribute('data-mode') === mode);
-    }
+    highlightStageButton(mode);
   }
 
   function pollGamepad(dt) {
@@ -1894,22 +1948,27 @@
       }
     } else if (gameState === 'TITLE') {
       if (justPressed(0) || justPressed(9)) {
-        goToSetupScreen();
+        goToNameScreen();
       }
-    } else if (gameState === 'SETUP') {
+    } else if (gameState === 'NAME_ENTRY') {
+      if (justPressed(0) || justPressed(9)) {
+        goToStageScreen();
+      } else if (justPressed(1)) {
+        goToTitleScreen();
+      }
+    } else if (gameState === 'STAGE_SELECT') {
       var sx = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
       var stickHoriz = Math.abs(sx) > 0.55;
       var stickSwitch = stickHoriz && !padMenuStickLatch;
       padMenuStickLatch = stickHoriz;
 
       if (justPressed(14) || justPressed(15) || stickSwitch) {
-        selectGameMode(gameMode === 'arena' ? 'free' : 'arena');
+        highlightStageButton(selectedStage === 'arena' ? 'free' : 'arena');
       }
       if (justPressed(0) || justPressed(9)) {
-        resetRun(gameMode, false);
-        enterPlaying();
+        startStage(selectedStage);
       } else if (justPressed(1)) {
-        goToTitleScreen();
+        goToNameScreen();
       }
     } else if (gameState === 'PAUSED') {
       if (justPressed(0) || justPressed(9)) {
@@ -1943,7 +2002,7 @@
   }
 
   function isMenuPadState() {
-    return gameState === 'TITLE' || gameState === 'SETUP';
+    return gameState === 'TITLE' || gameState === 'NAME_ENTRY' || gameState === 'STAGE_SELECT';
   }
 
   function updateGamepadBadge() {
@@ -1959,13 +2018,17 @@
     }
     padConnected = found;
     var badgeTxt = found ? 'PAD: 接続中' : 'PAD: 未検出';
-    if (gamepadBadge) {
-      gamepadBadge.textContent = badgeTxt;
-      gamepadBadge.classList.toggle('connected', found);
-    }
     if (titleGamepadBadge) {
       titleGamepadBadge.textContent = badgeTxt;
       titleGamepadBadge.classList.toggle('connected', found);
+    }
+    if (nameGamepadBadge) {
+      nameGamepadBadge.textContent = badgeTxt;
+      nameGamepadBadge.classList.toggle('connected', found);
+    }
+    if (stageGamepadBadge) {
+      stageGamepadBadge.textContent = badgeTxt;
+      stageGamepadBadge.classList.toggle('connected', found);
     }
     if (found && isMenuPadState()) {
       startPadMenuPoll();
@@ -2133,18 +2196,36 @@
         if ((code === 'Enter' || code === 'Space') && !e.repeat) {
           e.preventDefault();
           lastInputSource = 'kb';
-          goToSetupScreen();
+          goToNameScreen();
         }
         return;
       }
 
-      if (gameState === 'SETUP') {
+      if (gameState === 'NAME_ENTRY') {
         if (code === 'Escape' && !e.repeat) {
           e.preventDefault();
           goToTitleScreen();
           return;
         }
         if (inNameInput) return;
+      }
+
+      if (gameState === 'STAGE_SELECT') {
+        if (code === 'Escape' && !e.repeat) {
+          e.preventDefault();
+          goToNameScreen();
+          return;
+        }
+        if (code === 'ArrowLeft' || code === 'ArrowRight') {
+          e.preventDefault();
+          highlightStageButton(selectedStage === 'arena' ? 'free' : 'arena');
+          return;
+        }
+        if ((code === 'Enter' || code === 'Space') && !e.repeat) {
+          e.preventDefault();
+          startStage(selectedStage);
+          return;
+        }
       }
 
       if (code === 'Tab' && gameState === 'PLAYING') {
@@ -2288,35 +2369,53 @@
       setDrawer('settings');
     });
 
-    // Title Page & Player Name Input
+    // Title Page, Player Name Entry & Stage Select Buttons
     titleStartBtn.addEventListener('click', function () {
       lastInputSource = 'kb';
-      goToSetupScreen();
+      goToNameScreen();
     });
 
     backToTitleBtn.addEventListener('click', function () {
       goToTitleScreen();
     });
 
+    if (confirmNameBtn) {
+      confirmNameBtn.addEventListener('click', function () {
+        lastInputSource = 'kb';
+        goToStageScreen();
+      });
+    }
+
+    if (backToNameBtn) {
+      backToNameBtn.addEventListener('click', function () {
+        goToNameScreen();
+      });
+    }
+
     if (playerNameInput) {
       playerNameInput.addEventListener('input', function () {
         updateNameCounter();
       });
       playerNameInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && !e.isComposing && gameState === 'SETUP') {
+        if (e.key === 'Enter' && !e.isComposing && gameState === 'NAME_ENTRY') {
           e.preventDefault();
-          resetRun(gameMode, false);
-          enterPlaying();
+          goToStageScreen();
         }
       });
     }
 
-    // Modal Buttons
-    document.getElementById('startBtn').addEventListener('click', function () {
-      resetRun(gameMode, false);
-      enterPlaying();
-    });
+    if (stageArenaBtn) {
+      stageArenaBtn.addEventListener('click', function () {
+        startStage('arena');
+      });
+    }
+    if (stagePracticeBtn) {
+      stagePracticeBtn.addEventListener('click', function () {
+        startStage('free');
+      });
+    }
 
+    // Modal Buttons
     document.getElementById('resumeBtn').addEventListener('click', function () {
       enterPlaying();
     });
@@ -2324,6 +2423,10 @@
     document.getElementById('restartBtn').addEventListener('click', function () {
       resetRun(gameMode, false);
       enterPlaying();
+    });
+
+    document.getElementById('pauseStageBtn').addEventListener('click', function () {
+      goToStageScreen();
     });
 
     document.getElementById('backTitleBtn').addEventListener('click', function () {
@@ -2341,6 +2444,10 @@
       waveClearTimer = 0;
       startWave(wave + 1);
       enterPlaying();
+    });
+
+    document.getElementById('resultStageBtn').addEventListener('click', function () {
+      goToStageScreen();
     });
 
     document.getElementById('resultTitleBtn').addEventListener('click', function () {
@@ -2369,7 +2476,8 @@
       document.getElementById('guardMessage').textContent = res.reason;
       guardModal.classList.remove('hidden');
       titlePage.classList.add('hidden');
-      startScreen.classList.add('hidden');
+      nameScreen.classList.add('hidden');
+      stageScreen.classList.add('hidden');
       return;
     }
 
