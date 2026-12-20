@@ -43,6 +43,52 @@
   var lastDrawCalls = 0;
   var lastInstanceCount = 0;
 
+  var THEMES = {
+    sky: {
+      skyZenith: [0.06, 0.17, 0.36],
+      skyHorizon: [0.42, 0.72, 0.92],
+      skyAbyss: [0.03, 0.06, 0.13],
+      skyBand: [0.32, 0.68, 0.88],
+      skyCloud: [0.55, 0.85, 1.0],
+      gridTint: [0.04, 0.14, 0.22],
+      trimCol: [0.22, 0.85, 1.0],
+      ambBot: [0.16, 0.22, 0.34],
+      ambTop: [0.46, 0.62, 0.80],
+      rimCol: [0.30, 0.75, 1.0],
+      fogCol: [0.36, 0.64, 0.84],
+      sunDir: [0.48, 0.78, 0.39]
+    },
+    forest: {
+      skyZenith: [0.04, 0.20, 0.12],
+      skyHorizon: [0.30, 0.66, 0.44],
+      skyAbyss: [0.02, 0.08, 0.05],
+      skyBand: [0.24, 0.64, 0.38],
+      skyCloud: [0.50, 0.92, 0.62],
+      gridTint: [0.04, 0.16, 0.08],
+      trimCol: [0.28, 0.96, 0.54],
+      ambBot: [0.12, 0.24, 0.15],
+      ambTop: [0.42, 0.68, 0.48],
+      rimCol: [0.28, 0.94, 0.52],
+      fogCol: [0.24, 0.54, 0.35],
+      sunDir: [0.42, 0.82, 0.38]
+    },
+    volcano: {
+      skyZenith: [0.22, 0.05, 0.04],
+      skyHorizon: [0.88, 0.36, 0.12],
+      skyAbyss: [0.32, 0.06, 0.02],
+      skyBand: [1.0, 0.42, 0.14],
+      skyCloud: [1.0, 0.56, 0.24],
+      gridTint: [0.22, 0.07, 0.02],
+      trimCol: [1.0, 0.48, 0.14],
+      ambBot: [0.30, 0.12, 0.08],
+      ambTop: [0.76, 0.44, 0.30],
+      rimCol: [1.0, 0.46, 0.16],
+      fogCol: [0.72, 0.28, 0.10],
+      sunDir: [0.54, 0.72, 0.44]
+    }
+  };
+  var activeTheme = THEMES.sky;
+
   var SKY_VS = [
     '#version 300 es',
     'precision highp float;',
@@ -66,19 +112,21 @@
     'uniform float uAspect;',
     'uniform vec3 uSunDir;',
     'uniform float uTime;',
+    'uniform vec3 uSkyZenith;',
+    'uniform vec3 uSkyHorizon;',
+    'uniform vec3 uSkyAbyss;',
+    'uniform vec3 uSkyBand;',
+    'uniform vec3 uSkyCloud;',
     'out vec4 outColor;',
     'void main() {',
     '  vec3 rd = normalize(uCamForward + uCamRight * (vNdc.x * uAspect * uTanHalfFov) + uCamUp * (vNdc.y * uTanHalfFov));',
     '  float y = rd.y;',
-    '  vec3 zenith = vec3(0.06, 0.17, 0.36);',
-    '  vec3 horizon = vec3(0.42, 0.72, 0.92);',
-    '  vec3 abyss = vec3(0.03, 0.06, 0.13);',
     '  vec3 col = y >= 0.0',
-    '    ? mix(horizon, zenith, pow(clamp(y, 0.0, 1.0), 0.58))',
-    '    : mix(horizon * 0.62, abyss, pow(clamp(-y * 1.4, 0.0, 1.0), 0.55));',
+    '    ? mix(uSkyHorizon, uSkyZenith, pow(clamp(y, 0.0, 1.0), 0.58))',
+    '    : mix(uSkyHorizon * 0.62, uSkyAbyss, pow(clamp(-y * 1.4, 0.0, 1.0), 0.55));',
     '  // Subtle drifting horizon band',
     '  float band = exp(-abs(y - 0.04) * 14.0) * 0.18;',
-    '  col += vec3(0.32, 0.68, 0.88) * band;',
+    '  col += uSkyBand * band;',
     '  // Sun disk & warm halo',
     '  float sunDot = max(dot(rd, normalize(uSunDir)), 0.0);',
     '  col += vec3(1.0, 0.78, 0.45) * pow(sunDot, 12.0) * 0.35;',
@@ -88,7 +136,7 @@
     '    vec2 skyUv = rd.xz / (y + 0.15) * 1.6 + vec2(uTime * 0.015, 0.0);',
     '    vec2 g = abs(fract(skyUv) - 0.5);',
     '    float cloud = smoothstep(0.35, 0.05, length(g)) * smoothstep(0.08, 0.45, y) * 0.08;',
-    '    col += vec3(0.55, 0.85, 1.0) * cloud;',
+    '    col += uSkyCloud * cloud;',
     '  }',
     '  outColor = vec4(col, 1.0);',
     '}'
@@ -153,6 +201,12 @@
     'uniform vec3 uCamPos;',
     'uniform vec3 uSunDir;',
     'uniform float uFogEnabled;',
+    'uniform vec3 uGridTint;',
+    'uniform vec3 uTrimCol;',
+    'uniform vec3 uAmbBot;',
+    'uniform vec3 uAmbTop;',
+    'uniform vec3 uRimCol;',
+    'uniform vec3 uFogCol;',
     'out vec4 outColor;',
     'void main() {',
     '  vec3 N = normalize(vNormal);',
@@ -172,13 +226,13 @@
     '    vec2 uv = coord * gridScale;',
     '    vec2 grid = abs(fract(uv - 0.5) - 0.5) / max(fwidth(uv), vec2(0.0005));',
     '    float line = 1.0 - min(min(grid.x, grid.y), 1.0);',
-    '    baseCol = mix(baseCol, baseCol * 1.32 + vec3(0.04, 0.14, 0.22), line * 0.65);',
+    '    baseCol = mix(baseCol, baseCol * 1.32 + uGridTint, line * 0.65);',
     '    // Subtle edge trim on platform tops',
     '    if (abs(N.y) > 0.5) {',
     '      vec2 edgeDist = (vScale.xz * 0.5) - abs(vLocalPos.xz);',
     '      float minEdge = min(edgeDist.x, edgeDist.y);',
     '      float trim = 1.0 - smoothstep(0.12, 0.28, minEdge);',
-    '      baseCol = mix(baseCol, vec3(0.22, 0.85, 1.0), trim * 0.45);',
+    '      baseCol = mix(baseCol, uTrimCol, trim * 0.45);',
     '    }',
     '  }',
     '  // Jump pad concentric rings',
@@ -190,16 +244,15 @@
     '  // Lighting: Hemisphere ambient + Sun diffuse + subtle Fresnel rim',
     '  float ndl = max(dot(N, L), 0.0);',
     '  float hemi = N.y * 0.5 + 0.5;',
-    '  vec3 ambient = mix(vec3(0.16, 0.22, 0.34), vec3(0.46, 0.62, 0.80), hemi);',
+    '  vec3 ambient = mix(uAmbBot, uAmbTop, hemi);',
     '  vec3 sunLight = vec3(1.05, 0.98, 0.88) * ndl * 0.85;',
     '  float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.22;',
-    '  vec3 lit = baseCol * (ambient + sunLight) + vec3(0.3, 0.75, 1.0) * rim;',
+    '  vec3 lit = baseCol * (ambient + sunLight) + uRimCol * rim;',
     '  vec3 finalCol = mix(lit, baseCol * (1.15 + emissive * 0.6), clamp(emissive, 0.0, 1.0));',
     '  // Aerial distance fog matching horizon',
     '  if (uFogEnabled > 0.5) {',
     '    float fog = smoothstep(55.0, 195.0, vDist);',
-    '    vec3 fogCol = vec3(0.36, 0.64, 0.84);',
-    '    finalCol = mix(finalCol, fogCol, fog * 0.88);',
+    '    finalCol = mix(finalCol, uFogCol, fog * 0.88);',
     '  }',
     '  outColor = vec4(finalCol, vColor.a);',
     '}'
@@ -487,14 +540,25 @@
         uTanHalfFov: gl.getUniformLocation(skyProgram, 'uTanHalfFov'),
         uAspect: gl.getUniformLocation(skyProgram, 'uAspect'),
         uSunDir: gl.getUniformLocation(skyProgram, 'uSunDir'),
-        uTime: gl.getUniformLocation(skyProgram, 'uTime')
+        uTime: gl.getUniformLocation(skyProgram, 'uTime'),
+        uSkyZenith: gl.getUniformLocation(skyProgram, 'uSkyZenith'),
+        uSkyHorizon: gl.getUniformLocation(skyProgram, 'uSkyHorizon'),
+        uSkyAbyss: gl.getUniformLocation(skyProgram, 'uSkyAbyss'),
+        uSkyBand: gl.getUniformLocation(skyProgram, 'uSkyBand'),
+        uSkyCloud: gl.getUniformLocation(skyProgram, 'uSkyCloud')
       };
 
       instUniforms = {
         uViewProj: gl.getUniformLocation(instProgram, 'uViewProj'),
         uCamPos: gl.getUniformLocation(instProgram, 'uCamPos'),
         uSunDir: gl.getUniformLocation(instProgram, 'uSunDir'),
-        uFogEnabled: gl.getUniformLocation(instProgram, 'uFogEnabled')
+        uFogEnabled: gl.getUniformLocation(instProgram, 'uFogEnabled'),
+        uGridTint: gl.getUniformLocation(instProgram, 'uGridTint'),
+        uTrimCol: gl.getUniformLocation(instProgram, 'uTrimCol'),
+        uAmbBot: gl.getUniformLocation(instProgram, 'uAmbBot'),
+        uAmbTop: gl.getUniformLocation(instProgram, 'uAmbTop'),
+        uRimCol: gl.getUniformLocation(instProgram, 'uRimCol'),
+        uFogCol: gl.getUniformLocation(instProgram, 'uFogCol')
       };
 
       meshes = [
@@ -522,6 +586,10 @@
 
       this.resize();
       return { ok: true };
+    },
+
+    setTheme: function (themeId) {
+      activeTheme = THEMES[themeId] || THEMES.sky;
     },
 
     setQuality: function (scale) {
@@ -575,7 +643,8 @@
     render: function (px, py, pz, yaw, pitch, fovDeg, timeSec) {
       if (!gl) return;
       var camInfo = updateCameraMatrices(px, py, pz, yaw, pitch, fovDeg);
-      var sunX = 0.48, sunY = 0.78, sunZ = 0.39;
+      var th = activeTheme;
+      var sunX = th.sunDir[0], sunY = th.sunDir[1], sunZ = th.sunDir[2];
 
       // 1. Procedural Sky Pass (1 draw call)
       gl.disable(gl.DEPTH_TEST);
@@ -590,6 +659,11 @@
       gl.uniform1f(skyUniforms.uAspect, camInfo.aspect);
       gl.uniform3f(skyUniforms.uSunDir, sunX, sunY, sunZ);
       gl.uniform1f(skyUniforms.uTime, timeSec);
+      gl.uniform3fv(skyUniforms.uSkyZenith, th.skyZenith);
+      gl.uniform3fv(skyUniforms.uSkyHorizon, th.skyHorizon);
+      gl.uniform3fv(skyUniforms.uSkyAbyss, th.skyAbyss);
+      gl.uniform3fv(skyUniforms.uSkyBand, th.skyBand);
+      gl.uniform3fv(skyUniforms.uSkyCloud, th.skyCloud);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       lastDrawCalls++;
 
@@ -601,6 +675,12 @@
       gl.uniform3fv(instUniforms.uCamPos, camPos);
       gl.uniform3f(instUniforms.uSunDir, sunX, sunY, sunZ);
       gl.uniform1f(instUniforms.uFogEnabled, 1.0);
+      gl.uniform3fv(instUniforms.uGridTint, th.gridTint);
+      gl.uniform3fv(instUniforms.uTrimCol, th.trimCol);
+      gl.uniform3fv(instUniforms.uAmbBot, th.ambBot);
+      gl.uniform3fv(instUniforms.uAmbTop, th.ambTop);
+      gl.uniform3fv(instUniforms.uRimCol, th.rimCol);
+      gl.uniform3fv(instUniforms.uFogCol, th.fogCol);
 
       for (var m = 0; m < MESH_COUNT; m++) {
         flushBucket(PASS_OPAQUE, m);

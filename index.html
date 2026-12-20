@@ -126,6 +126,53 @@
     </div>
   </section>
 
+  <!-- Screen 2B: Arena Stage Select Screen (SKY STAGE / FORESTALIS / VOLCANO SEUM) -->
+  <section id="arenaStageScreen" class="start-screen hidden" aria-label="ステージ選択画面">
+    <div class="start-shell arena-stage-shell">
+      <header class="start-topbar">
+        <div class="start-topbar-left">
+          <button type="button" id="backToModeBtn" class="home-back-link back-title-btn">← モード選択へ</button>
+          <div class="stage-player-badge">PLAYER: <b id="arenaStagePlayerName">GUEST</b></div>
+        </div>
+        <div class="start-topbar-right">
+          <a href="https://rum-nakamura.pages.dev/" class="home-back-link">← ホーム</a>
+        </div>
+      </header>
+
+      <div class="start-hero arena-stage-hero">
+        <div class="card-content">
+          <h2 class="setup-heading">SELECT STAGE</h2>
+          <p class="game-subtitle">プレイするステージを選択してください</p>
+
+          <div class="stage-grid" role="group" aria-label="ステージ選択">
+            <button type="button" id="arenaSkyBtn" class="stage-btn arena-map-sky" data-map="sky">
+              <span class="stage-badge">STAGE 01 / STANDARD</span>
+              <span class="stage-title">SKY STAGE</span>
+              <span class="stage-players">FLOATING RUINS — 浮遊遺跡</span>
+              <span class="stage-desc">青空に浮かぶ標準バランスの空中遺跡。ジャンプパッドと高台で立体機動。</span>
+            </button>
+
+            <button type="button" id="arenaForestBtn" class="stage-btn arena-map-forest" data-map="forest">
+              <span class="stage-badge">STAGE 02 / TECHNICAL</span>
+              <span class="stage-title">FORESTALIS</span>
+              <span class="stage-players">ANCIENT GROVE — 密林遺跡</span>
+              <span class="stage-desc">緑に覆われた狭小足場＆多障害物ステージ。新敵と森の守護ボスが出現。</span>
+            </button>
+
+            <button type="button" id="arenaVolcanoBtn" class="stage-btn arena-map-volcano" data-map="volcano">
+              <span class="stage-badge">STAGE 03 / HARD</span>
+              <span class="stage-title">VOLCANO SEUM</span>
+              <span class="stage-players">MAGMA ARENA — 灼熱闘技場</span>
+              <span class="stage-desc">不規則に動くリフト足場が連なる灼熱ステージ。新敵に加え敵HP倍率も上昇。</span>
+            </button>
+          </div>
+
+          <p class="title-press-hint">クリック / ←→・Enter・A ボタンで出撃（Esc・B でモード選択へ）</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Stage Select Popups (Shared Modal Design with Pause) -->
   <div id="controlsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="操作方法">
     <div class="modal-card controls-modal-card">

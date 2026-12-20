@@ -46,6 +46,13 @@
   var stageArenaBtn = document.getElementById('stageArenaBtn');
   var stagePracticeBtn = document.getElementById('stagePracticeBtn');
 
+  var arenaStageScreen = document.getElementById('arenaStageScreen');
+  var backToModeBtn = document.getElementById('backToModeBtn');
+  var arenaStagePlayerNameEl = document.getElementById('arenaStagePlayerName');
+  var arenaSkyBtn = document.getElementById('arenaSkyBtn');
+  var arenaForestBtn = document.getElementById('arenaForestBtn');
+  var arenaVolcanoBtn = document.getElementById('arenaVolcanoBtn');
+
   var gameScreen = document.getElementById('gameScreen');
   var canvas = document.getElementById('gameCanvas');
   var hudEl = document.getElementById('hud');
@@ -160,17 +167,22 @@
 
   function syncPlayerNameUI() {
     if (stagePlayerNameEl) stagePlayerNameEl.textContent = currentPlayerName;
+    if (arenaStagePlayerNameEl) arenaStagePlayerNameEl.textContent = currentPlayerName;
     if (hudPlayerName) hudPlayerName.textContent = currentPlayerName;
     var resNameEl = document.getElementById('resPlayerName');
     if (resNameEl) resNameEl.textContent = currentPlayerName;
   }
 
   // Game State
-  var gameState = 'TITLE'; // TITLE | NAME_ENTRY | STAGE_SELECT | PLAYING | PAUSED | RESULT
+  var gameState = 'TITLE'; // TITLE | NAME_ENTRY | STAGE_SELECT | ARENA_STAGE_SELECT | PLAYING | PAUSED | RESULT
   var menuTransitionTimer = 0;
   var rafId = 0;
   var gameMode = 'arena';      // arena | free
   var selectedStage = 'arena'; // arena | free (multi is disabled)
+  var ARENA_MAPS = ['sky', 'forest', 'volcano'];
+  var ARENA_MAP_LABELS = { sky: 'SKY STAGE', forest: 'FORESTALIS', volcano: 'VOLCANO SEUM' };
+  var currentArenaMap = 'sky';
+  var selectedArenaMap = 'sky';
   var currentPlayerName = 'GUEST';
   var endlessMode = false;
   var totalTime = 0;
@@ -264,7 +276,7 @@
   for (i = 0; i < MAX_E_PROJ; i++) {
     eProj.push({
       active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
-      life: 0, damage: 10, scale: 0.35
+      life: 0, damage: 10, scale: 0.35, r: 1.0, g: 0.22, b: 0.38
     });
   }
 
@@ -279,14 +291,18 @@
   }
 
   var crystals = [];
-  for (i = 0; i < W.crystalSpawns.length; i++) {
-    var cs = W.crystalSpawns[i];
-    crystals.push({
-      active: true, respawnTimer: 0,
-      x: cs.x, y: cs.y, z: cs.z,
-      phase: i * 0.7
-    });
+  function rebuildCrystals() {
+    crystals.length = 0;
+    for (var ci = 0; ci < W.crystalSpawns.length; ci++) {
+      var cs = W.crystalSpawns[ci];
+      crystals.push({
+        active: true, respawnTimer: 0,
+        x: cs.x, y: cs.y, z: cs.z,
+        phase: ci * 0.7
+      });
+    }
   }
+  rebuildCrystals();
 
   // Dirty-check HUD cache
   var hudCache = {};
@@ -364,7 +380,7 @@
       var e = enemies[k];
       if (!e.active) {
         e.active = true;
-        e.type = type; // 0: Scout, 1: Charger, 2: Sniper, 3: Boss, 4: Target Dummy
+        e.type = type; // 0: Scout, 1: Charger, 2: Sniper, 3: Boss, 4: Target Dummy, 5: Thorn Weaver, 6: Magma Bomber, 7: Sylvan Warden Boss
         e.x = x; e.y = y; e.z = z;
         e.vx = 0; e.vy = 0; e.vz = 0;
         e.phase = Math.random() * 6.28;
@@ -372,7 +388,8 @@
         e.chargeTime = 0;
         e.dummyRespawn = 0;
 
-        var mult = 1 + (waveScale - 1) * 0.16;
+        var stageHpMult = (gameMode === 'arena' && currentArenaMap === 'volcano') ? 1.28 : 1.0;
+        var mult = (1 + (waveScale - 1) * 0.16) * stageHpMult;
         if (type === 0) { // Scout Drone
           e.maxHp = Math.round(45 * mult);
           e.radius = 0.95;
@@ -389,6 +406,18 @@
           e.maxHp = Math.round(560 * mult);
           e.radius = 2.4;
           e.fireTimer = 1.6;
+        } else if (type === 5) { // Forestalis: Thorn Weaver
+          e.maxHp = Math.round(68 * mult);
+          e.radius = 1.08;
+          e.fireTimer = 1.6 + Math.random() * 0.9;
+        } else if (type === 6) { // Volcano Seum: Magma Bomber
+          e.maxHp = Math.round(82 * mult);
+          e.radius = 1.25;
+          e.fireTimer = 1.8 + Math.random() * 1.0;
+        } else if (type === 7) { // Forestalis Boss: Sylvan Warden
+          e.maxHp = Math.round(640 * mult);
+          e.radius = 2.5;
+          e.fireTimer = 1.7;
         } else { // Target Dummy (Free mode)
           e.maxHp = 80;
           e.radius = 1.05;
@@ -402,8 +431,9 @@
 
   function startWave(w) {
     wave = w;
+    var isForestBoss = currentArenaMap === 'forest';
     waveBanner.textContent = w === 5 && !endlessMode
-      ? 'FINAL WAVE 5 — OVERLORD CORE'
+      ? (isForestBoss ? 'FINAL WAVE 5 — SYLVAN WARDEN' : 'FINAL WAVE 5 — OVERLORD CORE')
       : 'WAVE ' + w + ' START';
     waveBanner.classList.remove('hidden');
     waveBannerTimer = 2.6;
@@ -411,11 +441,19 @@
     var spawns = W.enemySpawns;
     if (w % 5 === 0) {
       // Boss wave + escorts
-      spawnEnemy(3, 0, 12.5, -24, w);
+      spawnEnemy(isForestBoss ? 7 : 3, 0, 12.5, -24, w);
       var escorts = 3 + Math.floor(w / 2);
       for (var i = 0; i < escorts; i++) {
         var sp = spawns[i % spawns.length];
-        spawnEnemy(i % 2 === 0 ? 0 : 2, sp.x, sp.y, sp.z, w);
+        var et;
+        if (currentArenaMap === 'forest') {
+          et = i % 3 === 0 ? 5 : (i % 2 === 0 ? 0 : 2);
+        } else if (currentArenaMap === 'volcano') {
+          et = i % 3 === 0 ? 6 : (i % 2 === 0 ? 1 : 2);
+        } else {
+          et = i % 2 === 0 ? 0 : 2;
+        }
+        spawnEnemy(et, sp.x, sp.y, sp.z, w);
       }
     } else {
       var total = 4 + w * 2;
@@ -424,9 +462,19 @@
         var jitterX = (Math.random() - 0.5) * 6;
         var jitterZ = (Math.random() - 0.5) * 6;
         var t = 0;
-        if (w >= 2 && j % 3 === 1) t = 1;
-        if (w >= 3 && j % 4 === 2) t = 2;
-        spawnEnemy(t, s.x + jitterX, s.y + (t === 2 ? 3.5 : 0), s.z + jitterZ, w);
+        if (currentArenaMap === 'forest') {
+          if (j % 3 === 1) t = 5; // Thorn Weaver
+          else if (w >= 2 && j % 4 === 2) t = 1;
+          else if (w >= 3 && j % 5 === 3) t = 2;
+        } else if (currentArenaMap === 'volcano') {
+          if (j % 3 === 1) t = 6; // Magma Bomber
+          else if (j % 3 === 2) t = 1;
+          else if (w >= 3 && j % 4 === 0) t = 2;
+        } else {
+          if (w >= 2 && j % 3 === 1) t = 1;
+          if (w >= 3 && j % 4 === 2) t = 2;
+        }
+        spawnEnemy(t, s.x + jitterX, s.y + (t === 2 || t === 6 ? 3.5 : 0), s.z + jitterZ, w);
       }
     }
   }
@@ -453,7 +501,7 @@
     waveClearTimer = 0;
     waveBannerTimer = 0;
 
-    player.x = 0; player.y = 0.5; player.z = 10.5;
+    player.x = W.spawnPoint.x; player.y = W.spawnPoint.y; player.z = W.spawnPoint.z;
     player.vx = 0; player.vy = 0; player.vz = 0;
     player.yaw = 0; player.pitch = -0.02;
     player.fov = 76;
@@ -480,14 +528,11 @@
     for (k = 0; k < MAX_P_PROJ; k++) pProj[k].active = false;
     for (k = 0; k < MAX_E_PROJ; k++) eProj[k].active = false;
     for (k = 0; k < MAX_PARTICLES; k++) particles[k].active = false;
-    for (k = 0; k < crystals.length; k++) {
-      crystals[k].active = true;
-      crystals[k].respawnTimer = 0;
-    }
+    rebuildCrystals();
 
     if (gameMode === 'arena') {
       startWave(1);
-      hudMode.textContent = 'ARENA';
+      hudMode.textContent = ARENA_MAP_LABELS[currentArenaMap] || 'SKY STAGE';
       wavePill.classList.remove('hidden');
       enemiesPill.classList.remove('hidden');
     } else {
@@ -526,7 +571,7 @@
       clearTimeout(menuTransitionTimer);
       menuTransitionTimer = 0;
     }
-    var screens = [titlePage, nameScreen, stageScreen];
+    var screens = [titlePage, nameScreen, stageScreen, arenaStageScreen];
     for (var i = 0; i < screens.length; i++) {
       var content = screens[i] ? screens[i].querySelector('.card-content') : null;
       if (content) {
@@ -547,6 +592,7 @@
       titlePage.classList.add('hidden');
       nameScreen.classList.add('hidden');
       stageScreen.classList.add('hidden');
+      if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
       toEl.classList.remove('hidden');
       if (toContent) {
         toContent.classList.remove('menu-fade-out', 'menu-fade-in');
@@ -594,11 +640,49 @@
     }
   }
 
+  function clearArenaMapFocusRing() {
+    if (arenaSkyBtn) arenaSkyBtn.classList.remove('pad-selected');
+    if (arenaForestBtn) arenaForestBtn.classList.remove('pad-selected');
+    if (arenaVolcanoBtn) arenaVolcanoBtn.classList.remove('pad-selected');
+  }
+
+  function highlightArenaMapButton(mapId, showFocusRing) {
+    selectedArenaMap = (mapId === 'forest' || mapId === 'volcano') ? mapId : 'sky';
+    if (arenaSkyBtn) arenaSkyBtn.classList.toggle('pad-selected', !!showFocusRing && selectedArenaMap === 'sky');
+    if (arenaForestBtn) arenaForestBtn.classList.toggle('pad-selected', !!showFocusRing && selectedArenaMap === 'forest');
+    if (arenaVolcanoBtn) arenaVolcanoBtn.classList.toggle('pad-selected', !!showFocusRing && selectedArenaMap === 'volcano');
+  }
+
+  function cycleArenaMap(dir) {
+    var idx = ARENA_MAPS.indexOf(selectedArenaMap);
+    if (idx < 0) idx = 0;
+    var nextIdx = (idx + dir + ARENA_MAPS.length) % ARENA_MAPS.length;
+    highlightArenaMapButton(ARENA_MAPS[nextIdx], true);
+  }
+
+  function startArenaMap(mapId) {
+    var safeMap = (mapId === 'forest' || mapId === 'volcano') ? mapId : 'sky';
+    currentArenaMap = safeMap;
+    selectedArenaMap = safeMap;
+    highlightArenaMapButton(safeMap, false);
+    W.buildStage(safeMap);
+    R.setTheme(safeMap);
+    resetRun('arena', false);
+    enterPlaying();
+  }
+
   function startStage(stage) {
     if (stage === 'multi') return;
-    var mode = stage === 'free' ? 'free' : 'arena';
-    highlightStageButton(mode, false);
-    resetRun(mode, false);
+    if (stage === 'arena') {
+      highlightStageButton('arena', false);
+      goToArenaStageScreen();
+      return;
+    }
+    currentArenaMap = 'sky';
+    W.buildStage('sky');
+    R.setTheme('sky');
+    highlightStageButton('free', false);
+    resetRun('free', false);
     enterPlaying();
   }
 
@@ -628,6 +712,7 @@
     titlePage.classList.add('hidden');
     nameScreen.classList.add('hidden');
     stageScreen.classList.add('hidden');
+    if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
     gameScreen.classList.remove('hidden');
     stopPadMenuPoll();
     R.resize();
@@ -682,6 +767,7 @@
       if (menuBackdrop) menuBackdrop.classList.remove('hidden');
       titlePage.classList.add('hidden');
       stageScreen.classList.add('hidden');
+      if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
       nameScreen.classList.remove('hidden');
       gameState = 'NAME_ENTRY';
       syncPadButtonsSnapshot();
@@ -694,6 +780,8 @@
     var fromEl = null;
     if (gameState === 'NAME_ENTRY' && !nameScreen.classList.contains('hidden')) {
       fromEl = nameScreen;
+    } else if (gameState === 'ARENA_STAGE_SELECT' && arenaStageScreen && !arenaStageScreen.classList.contains('hidden')) {
+      fromEl = arenaStageScreen;
     }
 
     var entered = savePlayerName(playerNameInput ? playerNameInput.value : currentPlayerName);
@@ -726,8 +814,52 @@
       if (menuBackdrop) menuBackdrop.classList.remove('hidden');
       titlePage.classList.add('hidden');
       nameScreen.classList.add('hidden');
+      if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
       stageScreen.classList.remove('hidden');
       gameState = 'STAGE_SELECT';
+      syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  function goToArenaStageScreen() {
+    if (menuTransitionTimer || !arenaStageScreen) return;
+    var fromEl = null;
+    if (gameState === 'STAGE_SELECT' && !stageScreen.classList.contains('hidden')) {
+      fromEl = stageScreen;
+    }
+
+    mouseLeft = false;
+    mouseRight = false;
+    player.healHoldTimer = 0;
+    for (var k in keys) keys[k] = false;
+    if (document.pointerLockElement === canvas && document.exitPointerLock) {
+      document.exitPointerLock();
+    }
+    stopLoop();
+    closeStageModals();
+    syncPlayerNameUI();
+    highlightArenaMapButton(selectedArenaMap, false);
+    pauseModal.classList.add('hidden');
+    resultModal.classList.add('hidden');
+    hudEl.classList.add('hidden');
+    gameScreen.classList.add('hidden');
+    if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
+
+    var afterShow = function () {
+      if (padConnected) startPadMenuPoll();
+    };
+
+    if (fromEl) {
+      transitionMenuScreen(fromEl, arenaStageScreen, 'ARENA_STAGE_SELECT', afterShow);
+    } else {
+      clearMenuTransition();
+      if (menuBackdrop) menuBackdrop.classList.remove('hidden');
+      titlePage.classList.add('hidden');
+      nameScreen.classList.add('hidden');
+      stageScreen.classList.add('hidden');
+      arenaStageScreen.classList.remove('hidden');
+      gameState = 'ARENA_STAGE_SELECT';
       syncPadButtonsSnapshot();
       afterShow();
     }
@@ -767,6 +899,7 @@
       if (menuBackdrop) menuBackdrop.classList.remove('hidden');
       nameScreen.classList.add('hidden');
       stageScreen.classList.add('hidden');
+      if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
       titlePage.classList.remove('hidden');
       gameState = 'TITLE';
       syncPadButtonsSnapshot();
@@ -1044,14 +1177,14 @@
       kills++;
       combo = Math.min(5.0, combo + 0.25);
       comboTimer = 5.0;
-      var basePts = e.type === 3 ? 1200 : (e.type === 2 ? 220 : (e.type === 1 ? 160 : 120));
+      var basePts = (e.type === 3 || e.type === 7) ? 1200 : (e.type === 6 ? 250 : (e.type === 5 ? 190 : (e.type === 2 ? 220 : (e.type === 1 ? 160 : 120))));
       score += Math.round(basePts * combo);
-      player.energy = Math.min(player.maxEnergy, player.energy + (e.type === 3 ? 40 : 10));
+      player.energy = Math.min(player.maxEnergy, player.energy + ((e.type === 3 || e.type === 7) ? 40 : 10));
 
-      var colR = e.type === 3 ? 1.0 : 1.0;
-      var colG = e.type === 3 ? 0.35 : 0.45;
-      var colB = e.type === 3 ? 0.85 : 0.25;
-      spawnBurst(e.x, e.y, e.z, e.type === 3 ? 36 : 16, 10, 0.34, 0.5, colR, colG, colB, 10);
+      var colR = e.type === 7 ? 0.30 : (e.type === 5 ? 0.25 : 1.0);
+      var colG = e.type === 7 ? 0.98 : (e.type === 5 ? 0.95 : (e.type === 3 ? 0.35 : 0.45));
+      var colB = e.type === 7 ? 0.50 : (e.type === 5 ? 0.42 : (e.type === 3 ? 0.85 : 0.16));
+      spawnBurst(e.x, e.y, e.z, (e.type === 3 || e.type === 7) ? 36 : 16, 10, 0.34, 0.5, colR, colG, colB, 10);
       A.explode();
     }
   }
@@ -1124,6 +1257,9 @@
     if ((mouseLeft || padFireHeld) && player.fireCooldown <= 0) {
       firePulseRifle();
     }
+
+    // Update moving lifts before player movement/collision
+    W.update(totalTime, dt, player, PLAYER_RADIUS, PLAYER_HEIGHT);
 
     // Grapple range check for crosshair indicator
     getForwardVec(player.yaw, player.pitch, tmpFwd);
@@ -1364,6 +1500,27 @@
         e.vx += ((dirX * bRad - dirZ * bStrafe) - e.vx) * Math.min(1, 2.2 * dt);
         e.vz += ((dirZ * bRad + dirX * bStrafe) - e.vz) * Math.min(1, 2.2 * dt);
         e.vy += ((player.y + 7.5 + Math.sin(e.phase * 0.8) * 1.6 - e.y) * 2.0 - e.vy) * Math.min(1, 2.5 * dt);
+      } else if (e.type === 5) { // Forestalis: Thorn Weaver (agile weave & hop)
+        var twDist = 14.5;
+        var twRad = dist > twDist + 3 ? 7.2 : (dist < twDist - 3 ? -5.5 : 0);
+        var twStrafe = Math.sin(e.phase * 1.45) * 7.8;
+        e.vx += ((dirX * twRad - dirZ * twStrafe) - e.vx) * Math.min(1, 4.8 * dt);
+        e.vz += ((dirZ * twRad + dirX * twStrafe) - e.vz) * Math.min(1, 4.8 * dt);
+        e.vy += ((player.y + 3.6 + Math.abs(Math.sin(e.phase * 1.6)) * 2.6 - e.y) * 2.8 - e.vy) * Math.min(1, 4.5 * dt);
+      } else if (e.type === 6) { // Volcano Seum: Magma Bomber (mid-high circle)
+        var mbDist = 21.0;
+        var mbRad = dist > mbDist + 4 ? 4.8 : (dist < mbDist - 4 ? -3.8 : 0);
+        var mbStrafe = Math.cos(e.phase * 0.7) * 5.8;
+        e.vx += ((dirX * mbRad - dirZ * mbStrafe) - e.vx) * Math.min(1, 2.8 * dt);
+        e.vz += ((dirZ * mbRad + dirX * mbStrafe) - e.vz) * Math.min(1, 2.8 * dt);
+        e.vy += ((player.y + 7.6 + Math.sin(e.phase * 0.9) * 1.4 - e.y) * 2.2 - e.vy) * Math.min(1, 2.8 * dt);
+      } else if (e.type === 7) { // Forestalis Boss: Sylvan Warden
+        var swDist = 19.0;
+        var swRad = dist > swDist + 4 ? 4.8 : (dist < swDist - 4 ? -3.5 : 0);
+        var swStrafe = Math.sin(e.phase * 0.55) * 5.6;
+        e.vx += ((dirX * swRad - dirZ * swStrafe) - e.vx) * Math.min(1, 2.5 * dt);
+        e.vz += ((dirZ * swRad + dirX * swStrafe) - e.vz) * Math.min(1, 2.5 * dt);
+        e.vy += ((player.y + 7.2 + Math.sin(e.phase * 1.1) * 2.0 - e.y) * 2.2 - e.vy) * Math.min(1, 2.6 * dt);
       }
 
       e.x += e.vx * dt;
@@ -1397,6 +1554,35 @@
             var rx = dirX * csA - dirZ * snA;
             var rz = dirX * snA + dirZ * csA;
             spawnEnemyBolt(e.x, e.y, e.z, rx, dirY, rz, 23, 14, 0.46);
+          }
+        } else if (e.type === 5) { // Thorn Weaver: 3-way horizontal emerald thorn burst
+          e.fireTimer = 1.9 + Math.random() * 0.7;
+          for (var twIdx = -1; twIdx <= 1; twIdx++) {
+            var twAng = twIdx * 0.18;
+            var tCos = Math.cos(twAng), tSin = Math.sin(twAng);
+            spawnEnemyBolt(e.x, e.y, e.z, dirX * tCos - dirZ * tSin, dirY, dirX * tSin + dirZ * tCos, 24, 11, 0.34, 0.32, 1.0, 0.45);
+          }
+        } else if (e.type === 6) { // Magma Bomber: twin heavy molten magma orbs
+          e.fireTimer = 2.15 + Math.random() * 0.6;
+          for (var mbIdx = -1; mbIdx <= 1; mbIdx += 2) {
+            var mbAng = mbIdx * 0.10;
+            var mCos = Math.cos(mbAng), mSin = Math.sin(mbAng);
+            spawnEnemyBolt(e.x, e.y, e.z, dirX * mCos - dirZ * mSin, dirY, dirX * mSin + dirZ * mCos, 19, 17, 0.50, 1.0, 0.48, 0.08);
+          }
+        } else if (e.type === 7) { // Sylvan Warden Boss: 8-way radial spore ring + aimed lance
+          e.fireTimer = 1.55;
+          var ringBurst = Math.floor(e.phase * 0.6) % 2 === 0;
+          if (ringBurst) {
+            for (var spIdx = 0; spIdx < 8; spIdx++) {
+              var sAng = spIdx * (Math.PI * 0.25) + e.phase * 0.2;
+              spawnEnemyBolt(e.x, e.y, e.z, Math.cos(sAng), dirY * 0.45, Math.sin(sAng), 20, 13, 0.46, 0.28, 1.0, 0.46);
+            }
+          } else {
+            for (var lIdx = -1; lIdx <= 1; lIdx++) {
+              var lAng = lIdx * 0.09;
+              var lCos = Math.cos(lAng), lSin = Math.sin(lAng);
+              spawnEnemyBolt(e.x, e.y, e.z, dirX * lCos - dirZ * lSin, dirY, dirX * lSin + dirZ * lCos, 29, 15, 0.44, 0.58, 1.0, 0.32);
+            }
           }
         }
       }
@@ -1478,7 +1664,7 @@
     updateHud(activeEnemyCount);
   }
 
-  function spawnEnemyBolt(x, y, z, dx, dy, dz, speed, dmg, scale) {
+  function spawnEnemyBolt(x, y, z, dx, dy, dz, speed, dmg, scale, r, g, b) {
     for (var i = 0; i < MAX_E_PROJ; i++) {
       var ep = eProj[i];
       if (!ep.active) {
@@ -1488,6 +1674,9 @@
         ep.life = 3.2;
         ep.damage = dmg;
         ep.scale = scale;
+        ep.r = r !== undefined ? r : 1.0;
+        ep.g = g !== undefined ? g : 0.22;
+        ep.b = b !== undefined ? b : 0.38;
         return;
       }
     }
@@ -1672,6 +1861,84 @@
             0.7, 0, 0
           );
         }
+      } else if (e.type === 5) { // Thorn Weaver (Emerald prism core + spinning thorn blades)
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_PRISM,
+          e.x, e.y, e.z,
+          1.3, 1.9, 1.3,
+          yaw + totalTime * 2.6, 0, 0,
+          flash ? 1 : 0.20, flash ? 1 : 0.92, flash ? 1 : 0.44, 1.0,
+          0.40 + flash * 0.60, 0, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y, e.z,
+          2.5, 0.24, 0.36,
+          -totalTime * 4.2 + e.phase, 0, 0.22,
+          flash ? 1 : 0.56, flash ? 1 : 1.0, flash ? 1 : 0.36, 1.0,
+          0.60 + flash * 0.40, 0, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y, e.z,
+          0.36, 0.24, 2.5,
+          -totalTime * 4.2 + e.phase, 0, -0.22,
+          flash ? 1 : 0.56, flash ? 1 : 1.0, flash ? 1 : 0.36, 1.0,
+          0.60 + flash * 0.40, 0, 0
+        );
+      } else if (e.type === 6) { // Magma Bomber (Molten core inside obsidian counter-rotating rings)
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_OCTA,
+          e.x, e.y, e.z,
+          1.9, 1.9, 1.9,
+          totalTime * 1.9 + e.phase, totalTime * 1.2, 0,
+          flash ? 1 : 1.0, flash ? 1 : 0.44, flash ? 1 : 0.08, 1.0,
+          0.75 + flash * 0.25, 0, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y, e.z,
+          2.7, 0.32, 2.7,
+          -totalTime * 1.6, 0.45, 0,
+          0.18, 0.08, 0.07, 1.0,
+          0.12, 0.6, 0
+        );
+      } else if (e.type === 7) { // Sylvan Warden Boss (Emerald-jade guardian + cross-wings + 6 orbiting crystals)
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_PRISM,
+          e.x, e.y, e.z,
+          3.4, 5.2, 3.4,
+          totalTime * 0.9, 0.12, 0,
+          flash ? 1 : 0.18, flash ? 1 : 0.88, flash ? 1 : 0.42, 1.0,
+          0.45 + flash * 0.55, 0, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y + 0.4, e.z,
+          6.2, 0.55, 1.0,
+          -totalTime * 1.1, 0, 0.28,
+          flash ? 1 : 0.42, flash ? 1 : 0.98, flash ? 1 : 0.52, 1.0,
+          0.62, 0, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y + 0.4, e.z,
+          1.0, 0.55, 6.2,
+          -totalTime * 1.1, 0, -0.28,
+          flash ? 1 : 0.42, flash ? 1 : 0.98, flash ? 1 : 0.52, 1.0,
+          0.62, 0, 0
+        );
+        for (var sw = 0; sw < 6; sw++) {
+          var swa = totalTime * 2.0 + sw * (Math.PI / 3);
+          R.pushInstance(
+            R.PASS_OPAQUE, R.MESH_OCTA,
+            e.x + Math.cos(swa) * 3.9, e.y + Math.sin(swa * 2.5) * 0.9, e.z + Math.sin(swa) * 3.9,
+            0.9, 1.4, 0.9,
+            -swa, 0, 0,
+            0.78, 1.0, 0.36, 1.0,
+            0.80, 0, 0
+          );
+        }
       } else { // Target Dummy
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_OCTA,
@@ -1685,12 +1952,13 @@
 
       // 3D Overhead HP Gauge (camera-billboarded, unlit style=3)
       if (e.maxHp > 0) {
+        var isBoss = e.type === 3 || e.type === 7;
         var hpRatio = Math.max(0, Math.min(1, e.hp / e.maxHp));
-        var topOffset = e.type === 3 ? 3.1 : (e.type === 2 ? 1.85 : 1.48);
+        var topOffset = isBoss ? 3.3 : (e.type === 2 ? 1.85 : (e.type === 6 ? 1.80 : 1.48));
         var distToCam = Math.hypot(e.x - camX, e.y - camY, e.z - camZ);
         var sBoost = Math.max(1.0, Math.min(1.85, distToCam * 0.04));
-        var barW = (e.type === 3 ? 3.6 : 1.65) * sBoost;
-        var barH = (e.type === 3 ? 0.30 : 0.19) * sBoost;
+        var barW = (isBoss ? 3.6 : 1.65) * sBoost;
+        var barH = (isBoss ? 0.30 : 0.19) * sBoost;
         var barY = e.y + topOffset + (sBoost - 1.0) * 0.22;
 
         // 1. Dark outer frame
@@ -1789,7 +2057,7 @@
         ep.x, ep.y, ep.z,
         ep.scale, ep.scale, ep.scale,
         totalTime * 5, 0, 0,
-        1.0, 0.22, 0.38, 1.0,
+        ep.r, ep.g, ep.b, 1.0,
         1.0, 0, 0
       );
     }
@@ -2063,6 +2331,22 @@
       } else if (justPressed(1)) {
         goToNameScreen();
       }
+    } else if (gameState === 'ARENA_STAGE_SELECT') {
+      var ax = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
+      var aHoriz = Math.abs(ax) > 0.55;
+      var aSwitch = aHoriz && !padMenuStickLatch;
+      padMenuStickLatch = aHoriz;
+
+      if (justPressed(14) || (aSwitch && ax < 0)) {
+        cycleArenaMap(-1);
+      } else if (justPressed(15) || (aSwitch && ax > 0)) {
+        cycleArenaMap(1);
+      }
+      if (justPressed(0) || justPressed(9)) {
+        startArenaMap(selectedArenaMap);
+      } else if (justPressed(1)) {
+        goToStageScreen();
+      }
     } else if (gameState === 'PAUSED') {
       if (justPressed(0) || justPressed(9)) {
         enterPlaying();
@@ -2095,7 +2379,7 @@
   }
 
   function isMenuPadState() {
-    return gameState === 'TITLE' || gameState === 'NAME_ENTRY' || gameState === 'STAGE_SELECT';
+    return gameState === 'TITLE' || gameState === 'NAME_ENTRY' || gameState === 'STAGE_SELECT' || gameState === 'ARENA_STAGE_SELECT';
   }
 
   function updateGamepadBadge() {
@@ -2316,6 +2600,29 @@
         if ((code === 'Enter' || code === 'Space') && !e.repeat) {
           e.preventDefault();
           startStage(selectedStage);
+          return;
+        }
+      }
+
+      if (gameState === 'ARENA_STAGE_SELECT') {
+        if (code === 'Escape' && !e.repeat) {
+          e.preventDefault();
+          goToStageScreen();
+          return;
+        }
+        if (code === 'ArrowLeft') {
+          e.preventDefault();
+          cycleArenaMap(-1);
+          return;
+        }
+        if (code === 'ArrowRight') {
+          e.preventDefault();
+          cycleArenaMap(1);
+          return;
+        }
+        if ((code === 'Enter' || code === 'Space') && !e.repeat) {
+          e.preventDefault();
+          startArenaMap(selectedArenaMap);
           return;
         }
       }
@@ -2546,6 +2853,30 @@
       });
     }
 
+    if (backToModeBtn) {
+      backToModeBtn.addEventListener('click', function () {
+        goToStageScreen();
+      });
+    }
+    if (arenaSkyBtn) {
+      arenaSkyBtn.addEventListener('mouseenter', clearArenaMapFocusRing);
+      arenaSkyBtn.addEventListener('click', function () {
+        startArenaMap('sky');
+      });
+    }
+    if (arenaForestBtn) {
+      arenaForestBtn.addEventListener('mouseenter', clearArenaMapFocusRing);
+      arenaForestBtn.addEventListener('click', function () {
+        startArenaMap('forest');
+      });
+    }
+    if (arenaVolcanoBtn) {
+      arenaVolcanoBtn.addEventListener('mouseenter', clearArenaMapFocusRing);
+      arenaVolcanoBtn.addEventListener('click', function () {
+        startArenaMap('volcano');
+      });
+    }
+
     // Modal Buttons
     document.getElementById('resumeBtn').addEventListener('click', function () {
       enterPlaying();
@@ -2557,7 +2888,8 @@
     });
 
     document.getElementById('pauseStageBtn').addEventListener('click', function () {
-      goToStageScreen();
+      if (gameMode === 'arena') goToArenaStageScreen();
+      else goToStageScreen();
     });
 
     document.getElementById('backTitleBtn').addEventListener('click', function () {
@@ -2578,7 +2910,8 @@
     });
 
     document.getElementById('resultStageBtn').addEventListener('click', function () {
-      goToStageScreen();
+      if (gameMode === 'arena') goToArenaStageScreen();
+      else goToStageScreen();
     });
 
     document.getElementById('resultTitleBtn').addEventListener('click', function () {
@@ -2611,6 +2944,7 @@
       titlePage.classList.add('hidden');
       nameScreen.classList.add('hidden');
       stageScreen.classList.add('hidden');
+      if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
       return;
     }
 

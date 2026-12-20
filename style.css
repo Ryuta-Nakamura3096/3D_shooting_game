@@ -733,7 +733,7 @@ input[type="text"] {
 }
 
 .back-title-btn {
-  min-width: 144px;
+  min-width: 160px;
   justify-content: center;
   cursor: pointer;
   font-family: inherit;
@@ -922,6 +922,57 @@ input[type="text"] {
 .stage-practice.pad-selected {
   border-color: #7effc6;
   box-shadow: 0 0 0 3px rgba(56, 242, 158, 0.35), 0 12px 28px rgba(16, 110, 88, 0.4);
+}
+
+.arena-map-sky {
+  background: linear-gradient(160deg, #1654b2 0%, #0b2c6c 100%);
+  border-color: rgba(56, 182, 255, 0.72);
+  box-shadow: 0 12px 28px rgba(18, 92, 204, 0.34);
+}
+
+.arena-map-sky:hover,
+.arena-map-sky:focus-visible {
+  border-color: #70d4ff;
+  box-shadow: 0 0 0 3px rgba(56, 182, 255, 0.3), 0 16px 34px rgba(18, 92, 204, 0.48);
+}
+
+.arena-map-sky.pad-selected {
+  border-color: #70d4ff;
+  box-shadow: 0 0 0 3px rgba(56, 182, 255, 0.35), 0 12px 28px rgba(18, 92, 204, 0.4);
+}
+
+.arena-map-forest {
+  background: linear-gradient(160deg, #176b3a 0%, #0a361d 100%);
+  border-color: rgba(72, 238, 136, 0.68);
+  box-shadow: 0 12px 28px rgba(20, 118, 60, 0.34);
+}
+
+.arena-map-forest:hover,
+.arena-map-forest:focus-visible {
+  border-color: #7effaa;
+  box-shadow: 0 0 0 3px rgba(72, 238, 136, 0.3), 0 16px 34px rgba(20, 118, 60, 0.48);
+}
+
+.arena-map-forest.pad-selected {
+  border-color: #7effaa;
+  box-shadow: 0 0 0 3px rgba(72, 238, 136, 0.35), 0 12px 28px rgba(20, 118, 60, 0.4);
+}
+
+.arena-map-volcano {
+  background: linear-gradient(160deg, #a82e14 0%, #521107 100%);
+  border-color: rgba(255, 122, 56, 0.72);
+  box-shadow: 0 12px 28px rgba(168, 46, 20, 0.36);
+}
+
+.arena-map-volcano:hover,
+.arena-map-volcano:focus-visible {
+  border-color: #ff9c5c;
+  box-shadow: 0 0 0 3px rgba(255, 122, 56, 0.32), 0 16px 34px rgba(168, 46, 20, 0.52);
+}
+
+.arena-map-volcano.pad-selected {
+  border-color: #ff9c5c;
+  box-shadow: 0 0 0 3px rgba(255, 122, 56, 0.38), 0 12px 28px rgba(168, 46, 20, 0.44);
 }
 
 .stage-badge {
