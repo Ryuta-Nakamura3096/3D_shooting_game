@@ -667,12 +667,25 @@ input[type="text"] {
   justify-content: center;
 }
 
-.title-logo {
-  font-size: clamp(64px, 13.5vw, 176px);
-  line-height: 1.02;
-  letter-spacing: 0.05em;
-  margin: 0 0 46px;
+.title-hero .title-logo {
+  --title-mx: 18%;
+  --title-my: 50%;
+  font-size: clamp(56px, 7.5vw, 88px);
+  line-height: 1.08;
+  letter-spacing: 0.12em;
+  margin: 0 0 18px;
   white-space: nowrap;
+  background: radial-gradient(
+    circle 320px at var(--title-mx) var(--title-my),
+    #ffffff 0%,
+    #dcfaff 28%,
+    #4ae8ff 64%,
+    #159cff 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
 }
 
 @keyframes startPulseFade {
