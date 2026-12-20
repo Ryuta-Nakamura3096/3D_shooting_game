@@ -716,6 +716,29 @@
       gl.bindVertexArray(null);
     },
 
+    capturePreview: function (w, h, drawFn) {
+      if (!gl || !canvas) return '';
+      var prevW = canvas.width;
+      var prevH = canvas.height;
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+      lastAspect = -1;
+      var dataUrl = '';
+      try {
+        drawFn();
+        gl.finish();
+        dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      } catch (e) {
+        dataUrl = '';
+      }
+      canvas.width = prevW;
+      canvas.height = prevH;
+      gl.viewport(0, 0, prevW, prevH);
+      lastAspect = -1;
+      return dataUrl;
+    },
+
     getStats: function () {
       return {
         drawCalls: lastDrawCalls,
