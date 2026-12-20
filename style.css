@@ -550,40 +550,44 @@ input[type="text"] {
   gap: 20px;
 }
 
-@keyframes menuOutDown {
+@keyframes cardContentFadeOut {
   from {
     opacity: 1;
-    transform: translateY(0);
   }
   to {
     opacity: 0;
-    transform: translateY(28px);
   }
 }
 
-@keyframes menuInReveal {
+@keyframes cardContentFadeIn {
   from {
     opacity: 0;
-    transform: translateY(-10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
-.start-shell.menu-out-down {
-  will-change: opacity, transform;
-  animation: menuOutDown 0.19s cubic-bezier(0.4, 0, 1, 1) forwards;
+.card-content {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.card-content.menu-fade-out {
+  will-change: opacity;
+  animation: cardContentFadeOut 0.16s ease-out forwards;
   pointer-events: none;
 }
 
-.start-shell.menu-in-reveal {
-  will-change: opacity, transform;
-  animation: menuInReveal 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.card-content.menu-fade-in {
+  will-change: opacity;
+  animation: cardContentFadeIn 0.18s ease-out forwards;
 }
 
 .start-topbar {
+  min-height: 40px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -642,7 +646,7 @@ input[type="text"] {
 .title-hero,
 .start-hero {
   width: 100%;
-  min-height: 500px;
+  min-height: 540px;
   background: rgba(9, 17, 33, 0.9);
   border: 1px solid var(--panel-border);
   border-radius: 18px;

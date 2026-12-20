@@ -580,10 +580,10 @@
     }
     var screens = [titlePage, nameScreen, stageScreen];
     for (var i = 0; i < screens.length; i++) {
-      var sh = screens[i] ? screens[i].querySelector('.start-shell') : null;
-      if (sh) {
-        sh.classList.remove('menu-out-down');
-        sh.classList.remove('menu-in-reveal');
+      var content = screens[i] ? screens[i].querySelector('.card-content') : null;
+      if (content) {
+        content.classList.remove('menu-fade-out');
+        content.classList.remove('menu-fade-in');
       }
     }
   }
@@ -592,18 +592,18 @@
     if (menuTransitionTimer) return;
     if (menuBackdrop) menuBackdrop.classList.remove('hidden');
 
-    var fromShell = fromEl ? fromEl.querySelector('.start-shell') : null;
-    var toShell = toEl ? toEl.querySelector('.start-shell') : null;
-    if (!fromEl || fromEl.classList.contains('hidden') || !fromShell) {
+    var fromContent = fromEl ? fromEl.querySelector('.card-content') : null;
+    var toContent = toEl ? toEl.querySelector('.card-content') : null;
+    if (!fromEl || fromEl.classList.contains('hidden') || !fromContent) {
       clearMenuTransition();
       titlePage.classList.add('hidden');
       nameScreen.classList.add('hidden');
       stageScreen.classList.add('hidden');
       toEl.classList.remove('hidden');
-      if (toShell) {
-        toShell.classList.remove('menu-out-down', 'menu-in-reveal');
-        void toShell.offsetWidth;
-        toShell.classList.add('menu-in-reveal');
+      if (toContent) {
+        toContent.classList.remove('menu-fade-out', 'menu-fade-in');
+        void toContent.offsetWidth;
+        toContent.classList.add('menu-fade-in');
       }
       gameState = nextState;
       syncPadButtonsSnapshot();
@@ -611,24 +611,24 @@
       return;
     }
 
-    fromShell.classList.remove('menu-in-reveal');
-    fromShell.classList.add('menu-out-down');
+    fromContent.classList.remove('menu-fade-in');
+    fromContent.classList.add('menu-fade-out');
 
     menuTransitionTimer = setTimeout(function () {
       menuTransitionTimer = 0;
       fromEl.classList.add('hidden');
-      fromShell.classList.remove('menu-out-down');
+      fromContent.classList.remove('menu-fade-out');
       if (menuBackdrop) menuBackdrop.classList.remove('hidden');
       toEl.classList.remove('hidden');
-      if (toShell) {
-        toShell.classList.remove('menu-out-down', 'menu-in-reveal');
-        void toShell.offsetWidth;
-        toShell.classList.add('menu-in-reveal');
+      if (toContent) {
+        toContent.classList.remove('menu-fade-out', 'menu-fade-in');
+        void toContent.offsetWidth;
+        toContent.classList.add('menu-fade-in');
       }
       gameState = nextState;
       syncPadButtonsSnapshot();
       if (onShown) onShown();
-    }, 190);
+    }, 160);
   }
 
   function clearStageFocusRing() {

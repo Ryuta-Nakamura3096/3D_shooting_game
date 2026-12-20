@@ -27,17 +27,19 @@
       </header>
 
       <div class="title-hero">
-        <h1 class="game-title title-logo">SKY CORE</h1>
-        <p class="game-subtitle">浮遊遺跡の立体機動アリーナ — 超軽量WebGL2・60fps+最優先設計</p>
+        <div class="card-content">
+          <h1 class="game-title title-logo">SKY CORE</h1>
+          <p class="game-subtitle">浮遊遺跡の立体機動アリーナ — 超軽量WebGL2・60fps+最優先設計</p>
 
-        <div id="titleBestRecord" class="title-record-card" aria-label="ハイスコア記録">
-          <span class="record-label">HIGH SCORE</span>
-          <strong id="titleBestScore" class="record-score">0</strong>
-          <span class="record-holder">PLAYER: <b id="titleBestHolder">---</b></span>
+          <div id="titleBestRecord" class="title-record-card" aria-label="ハイスコア記録">
+            <span class="record-label">HIGH SCORE</span>
+            <strong id="titleBestScore" class="record-score">0</strong>
+            <span class="record-holder">PLAYER: <b id="titleBestHolder">---</b></span>
+          </div>
+
+          <button type="button" id="titleStartBtn" class="primary-btn title-start-btn">GAME START</button>
+          <p class="title-press-hint">クリック / Enter / Space / A・× ボタン</p>
         </div>
-
-        <button type="button" id="titleStartBtn" class="primary-btn title-start-btn">GAME START</button>
-        <p class="title-press-hint">クリック / Enter / Space / A・× ボタン</p>
       </div>
     </div>
   </section>
@@ -57,27 +59,29 @@
       </header>
 
       <div class="start-hero name-hero">
-        <h2 class="setup-heading">PLAYER ENTRY</h2>
-        <p class="game-subtitle">プレイヤー名（5文字以内）を入力して次へ進んでください</p>
+        <div class="card-content">
+          <h2 class="setup-heading">PLAYER ENTRY</h2>
+          <p class="game-subtitle">プレイヤー名（5文字以内）を入力して次へ進んでください</p>
 
-        <div class="player-name-box">
-          <div class="player-name-head">
-            <label for="playerNameInput">プレイヤー名（ニックネーム）</label>
-            <span id="playerNameCount" class="char-count">0 / 5</span>
+          <div class="player-name-box">
+            <div class="player-name-head">
+              <label for="playerNameInput">プレイヤー名（ニックネーム）</label>
+              <span id="playerNameCount" class="char-count">0 / 5</span>
+            </div>
+            <input
+              type="text"
+              id="playerNameInput"
+              class="player-name-input"
+              maxlength="5"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="例: RYU (未入力: GUEST)"
+            >
           </div>
-          <input
-            type="text"
-            id="playerNameInput"
-            class="player-name-input"
-            maxlength="5"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="例: RYU (未入力: GUEST)"
-          >
-        </div>
 
-        <button type="button" id="confirmNameBtn" class="primary-btn confirm-name-btn">ステージ選択へ →</button>
-        <p class="title-press-hint">Enter / A・× ボタンで次へ</p>
+          <button type="button" id="confirmNameBtn" class="primary-btn confirm-name-btn">ステージ選択へ →</button>
+          <p class="title-press-hint">Enter / A・× ボタンで次へ</p>
+        </div>
       </div>
     </div>
   </section>
@@ -98,86 +102,88 @@
       </header>
 
       <div class="start-hero stage-hero">
-        <h2 class="setup-heading">STAGE SELECT</h2>
-        <p class="game-subtitle">プレイするステージ・モードを選択してください</p>
+        <div class="card-content">
+          <h2 class="setup-heading">STAGE SELECT</h2>
+          <p class="game-subtitle">プレイするステージ・モードを選択してください</p>
 
-        <div class="stage-grid" role="group" aria-label="ステージ選択">
-          <button type="button" id="stageArenaBtn" class="stage-btn stage-arena" data-stage="arena">
-            <span class="stage-badge">1人モード / SOLO</span>
-            <span class="stage-title">アリーナ</span>
-            <span class="stage-players">ARENA — 1人用</span>
-            <span class="stage-desc">全5ウェーブのドローン＆ボスを撃破。ハイスコアを狙うシングルプレイ。</span>
-          </button>
+          <div class="stage-grid" role="group" aria-label="ステージ選択">
+            <button type="button" id="stageArenaBtn" class="stage-btn stage-arena" data-stage="arena">
+              <span class="stage-badge">1人モード / SOLO</span>
+              <span class="stage-title">アリーナ</span>
+              <span class="stage-players">ARENA — 1人用</span>
+              <span class="stage-desc">全5ウェーブのドローン＆ボスを撃破。ハイスコアを狙うシングルプレイ。</span>
+            </button>
 
-          <button type="button" id="stageMultiBtn" class="stage-btn stage-multi" data-stage="multi" disabled aria-disabled="true">
-            <span class="stage-badge stage-badge-multi">今後実装予定 / 2・3・4人</span>
-            <span class="stage-title">マルチ</span>
-            <span class="stage-players">MULTI — 2・3・4人モード</span>
-            <span class="stage-desc">2〜4人で遊ぶマルチプレイモード（今後のアップデートで実装予定）。</span>
-          </button>
+            <button type="button" id="stageMultiBtn" class="stage-btn stage-multi" data-stage="multi" disabled aria-disabled="true">
+              <span class="stage-badge stage-badge-multi">今後実装予定 / 2・3・4人</span>
+              <span class="stage-title">マルチ</span>
+              <span class="stage-players">MULTI — 2・3・4人モード</span>
+              <span class="stage-desc">2〜4人で遊ぶマルチプレイモード（今後のアップデートで実装予定）。</span>
+            </button>
 
-          <button type="button" id="stagePracticeBtn" class="stage-btn stage-practice" data-stage="free">
-            <span class="stage-badge">1人モード / FREE PLAY</span>
-            <span class="stage-title">練習場</span>
-            <span class="stage-players">PRACTICE — フリープレイ</span>
-            <span class="stage-desc">敵が動かないフリープレイ1人モード。射撃・2段ジャンプ・グラップルを自由に練習。</span>
-          </button>
-        </div>
+            <button type="button" id="stagePracticeBtn" class="stage-btn stage-practice" data-stage="free">
+              <span class="stage-badge">1人モード / FREE PLAY</span>
+              <span class="stage-title">練習場</span>
+              <span class="stage-players">PRACTICE — フリープレイ</span>
+              <span class="stage-desc">敵が動かないフリープレイ1人モード。射撃・2段ジャンプ・グラップルを自由に練習。</span>
+            </button>
+          </div>
 
-        <div class="start-sub-actions">
-          <button type="button" id="toggleControlsBtn" class="secondary-btn sub-action-btn" aria-expanded="false">操作方法</button>
-          <button type="button" id="toggleSettingsBtn" class="secondary-btn sub-action-btn" aria-expanded="false">設定</button>
-        </div>
+          <div class="start-sub-actions">
+            <button type="button" id="toggleControlsBtn" class="secondary-btn sub-action-btn" aria-expanded="false">操作方法</button>
+            <button type="button" id="toggleSettingsBtn" class="secondary-btn sub-action-btn" aria-expanded="false">設定</button>
+          </div>
 
-        <div id="startControlsPanel" class="start-drawer hidden">
-          <div class="controls-summary">
-            <div class="cs-col">
-              <h3>キーボード / マウス操作</h3>
-              <ul>
-                <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動 / <kbd>Space</kbd> ジャンプ (<b>2段</b>)</li>
-                <li><kbd>マウス</kbd> 視点移動 / <kbd>Esc</kbd> ポーズ</li>
-                <li><kbd>左クリック</kbd> パルスライフル連射</li>
-                <li><kbd>右クリック</kbd> プラズマボム (足元で跳躍)</li>
-                <li><kbd>E</kbd> グラップル / <kbd>R</kbd> リロード</li>
-                <li><kbd>F</kbd> 回復(0.5秒長押し) / <kbd>H</kbd> FPS計測</li>
-              </ul>
-            </div>
-            <div class="cs-col">
-              <h3>ゲームパッド (標準FPS配置)</h3>
-              <ul>
-                <li><kbd>Lスティック</kbd> 移動 / <kbd>Rスティック</kbd> 視点</li>
-                <li><kbd>RT/R2</kbd> 連射 / <kbd>LT/L2</kbd> プラズマボム</li>
-                <li><kbd>A/×</kbd> or <kbd>L3</kbd> ジャンプ (<b>2段</b>)</li>
-                <li><kbd>LB/L1</kbd> グラップル / <kbd>X/□</kbd> リロード</li>
-                <li><kbd>RB/R1</kbd>・<kbd>Y/△</kbd>・<kbd>↑</kbd> (0.5秒長押し) 回復</li>
-                <li><kbd>Menu/Options</kbd> ポーズ / <kbd>View/Share</kbd> 操作ガイド</li>
-              </ul>
+          <div id="startControlsPanel" class="start-drawer hidden">
+            <div class="controls-summary">
+              <div class="cs-col">
+                <h3>キーボード / マウス操作</h3>
+                <ul>
+                  <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動 / <kbd>Space</kbd> ジャンプ (<b>2段</b>)</li>
+                  <li><kbd>マウス</kbd> 視点移動 / <kbd>Esc</kbd> ポーズ</li>
+                  <li><kbd>左クリック</kbd> パルスライフル連射</li>
+                  <li><kbd>右クリック</kbd> プラズマボム (足元で跳躍)</li>
+                  <li><kbd>E</kbd> グラップル / <kbd>R</kbd> リロード</li>
+                  <li><kbd>F</kbd> 回復(0.5秒長押し) / <kbd>H</kbd> FPS計測</li>
+                </ul>
+              </div>
+              <div class="cs-col">
+                <h3>ゲームパッド (標準FPS配置)</h3>
+                <ul>
+                  <li><kbd>Lスティック</kbd> 移動 / <kbd>Rスティック</kbd> 視点</li>
+                  <li><kbd>RT/R2</kbd> 連射 / <kbd>LT/L2</kbd> プラズマボム</li>
+                  <li><kbd>A/×</kbd> or <kbd>L3</kbd> ジャンプ (<b>2段</b>)</li>
+                  <li><kbd>LB/L1</kbd> グラップル / <kbd>X/□</kbd> リロード</li>
+                  <li><kbd>RB/R1</kbd>・<kbd>Y/△</kbd>・<kbd>↑</kbd> (0.5秒長押し) 回復</li>
+                  <li><kbd>Menu/Options</kbd> ポーズ / <kbd>View/Share</kbd> 操作ガイド</li>
+                </ul>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div id="startSettingsPanel" class="start-drawer hidden">
-          <div class="settings-inline">
-            <label class="setting-item">
-              <span>描画品質 (軽量設定)</span>
-              <select id="titleQualitySelect">
-                <option value="0.75">超軽量 (0.75x)</option>
-                <option value="1" selected>標準・推奨 (1.0x)</option>
-                <option value="1.5">高精細 (1.5x)</option>
-              </select>
-            </label>
-            <label class="setting-item">
-              <span>マウス感度: <b id="titleSensVal">1.0</b></span>
-              <input type="range" id="titleSensRange" min="0.2" max="2.5" step="0.1" value="1.0">
-            </label>
-            <label class="setting-item">
-              <span>スティック感度: <b id="titlePadSensVal">1.0</b></span>
-              <input type="range" id="titlePadSensRange" min="0.3" max="2.5" step="0.1" value="1.0">
-            </label>
-            <label class="setting-item">
-              <span>音量: <b id="titleVolVal">50%</b></span>
-              <input type="range" id="titleVolRange" min="0" max="100" step="5" value="50">
-            </label>
+          <div id="startSettingsPanel" class="start-drawer hidden">
+            <div class="settings-inline">
+              <label class="setting-item">
+                <span>描画品質 (軽量設定)</span>
+                <select id="titleQualitySelect">
+                  <option value="0.75">超軽量 (0.75x)</option>
+                  <option value="1" selected>標準・推奨 (1.0x)</option>
+                  <option value="1.5">高精細 (1.5x)</option>
+                </select>
+              </label>
+              <label class="setting-item">
+                <span>マウス感度: <b id="titleSensVal">1.0</b></span>
+                <input type="range" id="titleSensRange" min="0.2" max="2.5" step="0.1" value="1.0">
+              </label>
+              <label class="setting-item">
+                <span>スティック感度: <b id="titlePadSensVal">1.0</b></span>
+                <input type="range" id="titlePadSensRange" min="0.3" max="2.5" step="0.1" value="1.0">
+              </label>
+              <label class="setting-item">
+                <span>音量: <b id="titleVolVal">50%</b></span>
+                <input type="range" id="titleVolRange" min="0" max="100" step="5" value="50">
+              </label>
+            </div>
           </div>
         </div>
       </div>
