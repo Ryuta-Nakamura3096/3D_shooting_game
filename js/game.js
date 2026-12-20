@@ -31,6 +31,7 @@
   var menuBackdrop = document.getElementById('menuBackdrop');
   var menuGamepadBadge = document.getElementById('menuGamepadBadge');
   var titlePage = document.getElementById('titlePage');
+  var titleLogoEl = document.querySelector('.title-logo');
   var titleStartBtn = document.getElementById('titleStartBtn');
 
   var nameScreen = document.getElementById('nameScreen');
@@ -2476,6 +2477,28 @@
     }
 
     // Title Page, Player Name Entry & Stage Select Buttons
+    if (titleLogoEl) {
+      var titleGlowRaf = 0;
+      var titleGlowX = 0;
+      var titleGlowY = 0;
+      window.addEventListener('mousemove', function (e) {
+        if (gameState !== 'TITLE') return;
+        titleGlowX = e.clientX;
+        titleGlowY = e.clientY;
+        if (titleGlowRaf) return;
+        titleGlowRaf = requestAnimationFrame(function () {
+          titleGlowRaf = 0;
+          if (gameState !== 'TITLE' || !titleLogoEl) return;
+          var rect = titleLogoEl.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          var xPct = Math.max(0, Math.min(100, ((titleGlowX - rect.left) / rect.width) * 100));
+          var yPct = Math.max(0, Math.min(100, ((titleGlowY - rect.top) / rect.height) * 100));
+          titleLogoEl.style.setProperty('--title-mx', xPct.toFixed(1) + '%');
+          titleLogoEl.style.setProperty('--title-my', yPct.toFixed(1) + '%');
+        });
+      });
+    }
+
     titleStartBtn.addEventListener('click', function () {
       lastInputSource = 'kb';
       goToNameScreen();
