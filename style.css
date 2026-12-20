@@ -667,6 +667,10 @@ input[type="text"] {
   justify-content: center;
 }
 
+.start-hero {
+  justify-content: flex-start;
+}
+
 .title-hero .title-logo {
   --title-mx: 18%;
   --title-my: 50%;
@@ -730,22 +734,18 @@ input[type="text"] {
 }
 
 .setup-heading {
-  margin: 0 0 6px;
-  font-size: 28px;
+  margin: 0 0 10px;
+  font-size: 40px;
+  line-height: 1.15;
   font-weight: 900;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   color: var(--accent-cyan);
 }
 
-.start-hero.name-hero .setup-heading {
-  font-size: 46px;
-  margin: 0 0 12px;
-  letter-spacing: 0.12em;
-}
-
-.start-hero.name-hero .game-subtitle {
-  font-size: 19px;
-  margin: 0 0 34px;
+.start-hero .game-subtitle {
+  font-size: 17px;
+  line-height: 1.5;
+  margin: 0 0 28px;
 }
 
 .player-name-box {
@@ -968,10 +968,6 @@ input[type="text"] {
 .start-hero .game-title {
   font-size: 54px;
   margin: 0 0 6px;
-}
-
-.start-hero .game-subtitle {
-  margin-bottom: 24px;
 }
 
 .start-hero .mode-selector {
