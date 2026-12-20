@@ -68,11 +68,9 @@
   }
 
   function addLift(cx, baseY, cz, sx, sy, sz, opts) {
-    var mainBox = addBox(cx, baseY, cz, sx, sy, sz, 0.30, 0.12, 0.09, 0.05, 0.6, 1);
-    var trimBox = addBox(cx, baseY - sy, cz, sx + 0.3, 0.35, sz + 0.3, 1.0, 0.40, 0.08, 0.85, 0, 0);
+    var mainBox = addBox(cx, baseY, cz, sx, sy, sz, 0.30, 0.14, 0.11, 0.04, 0.6, 1);
     lifts.push({
       box: mainBox,
-      trimBox: trimBox,
       baseX: cx, baseY: baseY, baseZ: cz,
       curX: cx, curY: baseY, curZ: cz,
       sy: sy,
@@ -106,34 +104,6 @@
     addBox(cx - 0.4 * crownScale, topY + 4.7 * crownScale, cz + 0.4 * crownScale, cw * 0.50, 1.4 * crownScale, cw * 0.50, 0.20, 0.60, 0.27, 0.14, 0, 0);
     // Bioluminescent vine node hanging under the canopy
     addBox(cx + cw * 0.34, topY + 0.1, cz, 0.65, 2.4, 0.65, 0.30, 0.96, 0.52, 0.75, 0, 0);
-  }
-
-  function addMagmaPillar(cx, cz, baseY, topY, width, dmg) {
-    var height = topY - baseY;
-    var pad = 0.26;
-    // Dark basalt base collar
-    addBox(cx, baseY + 1.1, cz, width + 1.0, 1.1, width + 1.0, 0.16, 0.07, 0.06, 0.06, 0.5, 0);
-    // Core solid glowing molten lava column
-    addBox(cx, topY, cz, width, height, width, 1.0, 0.32, 0.04, 0.96, 0, 0);
-    // Glowing magma crust bands along height
-    var bandCount = Math.max(2, Math.floor(height / 3.8));
-    for (var bi = 1; bi < bandCount; bi++) {
-      var by = baseY + (height * bi) / bandCount;
-      addBox(cx, by + 0.45, cz, width + 0.28, 0.5, width + 0.28, 1.0, 0.58, 0.10, 0.85, 0, 0);
-    }
-    // Scorched obsidian cap crest
-    addBox(cx, topY + 0.45, cz, width + 0.45, 0.45, width + 0.45, 1.0, 0.72, 0.18, 1.0, 0, 0);
-    hazards.push({
-      minX: cx - width * 0.5 - pad,
-      maxX: cx + width * 0.5 + pad,
-      minY: baseY,
-      maxY: topY + 0.24,
-      minZ: cz - width * 0.5 - pad,
-      maxZ: cz + width * 0.5 + pad,
-      cx: cx,
-      cz: cz,
-      damage: dmg || 15
-    });
   }
 
   function clearWorld() {
@@ -349,35 +319,28 @@
   }
 
   function buildVolcanoStage() {
-    // Asymmetric Shattered Caldera Foundry + Magma Pillars + Irregular Lifts
+    // Asymmetric Shattered Caldera Foundry + Irregular Lifts (open sightlines, clean basalt undersides)
     spawnPoint.x = 10; spawnPoint.y = 0.5; spawnPoint.z = 25.0;
 
-    // 1. South-East Basalt Arrival Deck (clear of all magma pillars)
+    // 1. South-East Basalt Arrival Deck
     addBox(10, 0, 22, 15, 3.4, 13, 0.26, 0.10, 0.08, 0, 0.5, 1);
     addBox(10, -3.4, 22, 10, 4.0, 9, 0.18, 0.07, 0.05, 0.08, 0, 0);
-    addBox(10, -0.8, 22, 15.8, 0.5, 13.8, 1.0, 0.38, 0.08, 0.65, 0, 0);
     addBox( 5.2, 2.4, 19.2, 2.2, 2.4, 1.5, 0.34, 0.13, 0.09, 0.05, 0.5, 0);
     addBox(14.5, 2.8, 19.5, 2.0, 2.8, 2.0, 0.34, 0.13, 0.09, 0.05, 0.5, 0);
     addJumpPadWithColor(14.5, 0, 24.5, 23.0, 1.0, 0.48, 0.10);
 
-    // 2. Central Shattered Smelting Floor
+    // 2. Central Shattered Smelting Floor (open center for clear combat sightlines)
     addBox(-3, -1.5, 3, 16, 3.2, 14, 0.24, 0.09, 0.07, 0, 0.5, 1);
-    addBox(-3, -2.1, 3, 16.8, 0.55, 14.8, 1.0, 0.36, 0.06, 0.68, 0, 0);
-    // Obsidian blast walls & crooked Furnace Monolith
-    addBox(-6, 12.0, 0, 2.6, 13.5, 2.6, 0.19, 0.08, 0.07, 0.12, 0.45, 0);
-    addBox(-6, 13.5, 0, 1.6, 1.5, 1.6, 1.0, 0.46, 0.10, 0.96, 0, 0);
     addBox(-8.2, 1.2, 6.2, 1.4, 2.7, 4.4, 0.36, 0.14, 0.09, 0.06, 0.5, 0);
     addBox( 2.4, 1.1, -1.2, 4.2, 2.6, 1.4, 0.36, 0.14, 0.09, 0.06, 0.5, 0);
     addJumpPadWithColor(-8.0, -1.5, 0.5, 23.5, 1.0, 0.48, 0.10);
 
     // 3. West Slag Terraces
     addBox(-26, 3.5, 12, 12, 2.8, 13, 0.27, 0.11, 0.08, 0, 0.5, 1);
-    addBox(-26,  0.7, 12, 12.6, 0.5, 13.6, 1.0, 0.36, 0.06, 0.60, 0, 0);
     addBox(-22.2, 5.8, 14.5, 1.8, 2.3, 4.0, 0.36, 0.13, 0.09, 0.05, 0.5, 0);
     addJumpPadWithColor(-29.2, 3.5, 15.2, 22.5, 1.0, 0.48, 0.10);
 
     addBox(-30, 7.5, -12, 11, 2.8, 13, 0.28, 0.11, 0.08, 0, 0.5, 1);
-    addBox(-30, 4.7, -12, 11.6, 0.5, 13.6, 1.0, 0.36, 0.06, 0.60, 0, 0);
     addBox(-27.0, 9.8, -14.8, 3.8, 2.3, 1.5, 0.36, 0.13, 0.09, 0.05, 0.5, 0);
     addJumpPadWithColor(-32.2, 7.5, -8.5, 23.0, 1.0, 0.48, 0.10);
     // Narrow slag step between west terraces
@@ -385,7 +348,6 @@
 
     // 4. North-West Volcanic Citadel + Twin Obsidian Grapple Towers
     addBox(-9, 10.5, -28, 16, 3.0, 12, 0.25, 0.10, 0.08, 0, 0.5, 1);
-    addBox(-9,  7.5, -28, 16.8, 0.55, 12.8, 1.0, 0.38, 0.07, 0.65, 0, 0);
     addBox(-15.2, 22.0, -32.2, 2.8, 11.5, 2.8, 0.15, 0.07, 0.07, 0.08, 0.4, 0);
     addBox(-15.2, 23.4, -32.2, 1.7, 1.4, 1.7, 1.0, 0.48, 0.10, 0.96, 0, 0);
     addBox( -2.8, 22.0, -32.2, 2.8, 11.5, 2.8, 0.15, 0.07, 0.07, 0.08, 0.4, 0);
@@ -395,16 +357,13 @@
 
     // 5. East Foundry Crane Deck & Overlook + Overhead Obsidian Crane Arm
     addBox(26, 5.8, -3, 11, 2.8, 14, 0.27, 0.11, 0.08, 0, 0.5, 1);
-    addBox(26, 3.0, -3, 11.6, 0.5, 14.6, 1.0, 0.36, 0.06, 0.60, 0, 0);
     addBox(23.0, 8.2, 1.2, 1.5, 2.4, 4.2, 0.36, 0.14, 0.09, 0.05, 0.5, 0);
     addJumpPadWithColor(28.5, 5.8, -6.5, 23.0, 1.0, 0.48, 0.10);
 
     addBox(19, 12.8, -26, 11, 2.8, 11, 0.26, 0.10, 0.08, 0, 0.5, 1);
-    addBox(19, 10.0, -26, 11.6, 0.5, 11.6, 1.0, 0.38, 0.07, 0.62, 0, 0);
     // Overhead horizontal obsidian crane arm extending toward the center for high grapples
     addBox(19.0, 21.8, -22.5, 2.6, 9.0, 2.6, 0.16, 0.08, 0.07, 0.08, 0.4, 0);
     addBox(11.5, 22.2, -16.5, 16.5, 1.8, 2.2, 0.20, 0.09, 0.08, 0.10, 0.45, 0);
-    addBox( 4.0, 21.2, -16.5, 1.4, 2.0, 1.4, 1.0, 0.48, 0.10, 0.95, 0, 0);
     addJumpPadWithColor(21.5, 12.8, -22.5, 21.0, 1.0, 0.48, 0.10);
 
     // 6. 11 Irregularly Moving Lifts bridging asymmetric chasms
@@ -547,7 +506,6 @@
 
         lf.curX = newX; lf.curY = newY; lf.curZ = newZ;
         setBoxPos(lf.box, newX, newY, newZ);
-        setBoxPos(lf.trimBox, newX, newY - lf.sy, newZ);
 
         if (!playerState) continue;
         var b = lf.box;

@@ -1632,7 +1632,7 @@
         e.vz += ((dirZ * csSpd + dirX * csZig) - e.vz) * Math.min(1, 5.2 * dt);
         e.vy += ((player.y + 2.4 + Math.abs(Math.sin(e.phase * 2.1)) * 2.8 - e.y) * 3.4 - e.vy) * Math.min(1, 5.0 * dt);
         if (dist < e.radius + 0.95) {
-          hurtPlayer(Math.round(18 * (currentArenaMap === 'forest' ? 1.22 : 1.0)));
+          hurtPlayer(Math.round(21 * (currentArenaMap === 'forest' ? 1.22 : 1.0)));
           e.vx = -dirX * 11;
           e.vz = -dirZ * 11;
         }
@@ -1685,11 +1685,11 @@
           for (var twIdx = -1; twIdx <= 1; twIdx++) {
             var twAng = twIdx * 0.18;
             var tCos = Math.cos(twAng), tSin = Math.sin(twAng);
-            spawnEnemyBolt(e.x, e.y, e.z, dirX * tCos - dirZ * tSin, dirY, dirX * tSin + dirZ * tCos, 25, Math.round(12 * stageDmgMult), 0.36, 0.32, 1.0, 0.45);
+            spawnEnemyBolt(e.x, e.y, e.z, dirX * tCos - dirZ * tSin, dirY, dirX * tSin + dirZ * tCos, 25, Math.round(15 * stageDmgMult), 0.36, 0.32, 1.0, 0.45);
           }
         } else if (e.type === 6) { // Magma Laser Striker: 8.5m collision-enabled 3D laser rod
-          e.fireTimer = 2.2 + Math.random() * 0.7;
-          spawnEnemyBolt(e.x, e.y, e.z, dirX, dirY, dirZ, 29, Math.round(18 * stageDmgMult), 0.24, 1.0, 0.34, 0.06, 8.5, 0, 0);
+          e.fireTimer = 1.95 + Math.random() * 0.65;
+          spawnEnemyBolt(e.x, e.y, e.z, dirX, dirY, dirZ, 29, Math.round(25 * stageDmgMult), 0.24, 1.0, 0.34, 0.06, 8.5, 0, 0);
         } else if (e.type === 7) { // Sylvan Warden Boss: knockback gale ring + gale-lance
           e.fireTimer = 1.32;
           var ringBurst = Math.floor(e.phase * 0.65) % 2 === 0;
@@ -1710,7 +1710,7 @@
           for (var csIdx = -1; csIdx <= 1; csIdx += 2) {
             var csAng = csIdx * 0.07;
             var csCos = Math.cos(csAng), csSin = Math.sin(csAng);
-            spawnEnemyBolt(e.x, e.y, e.z, dirX * csCos - dirZ * csSin, dirY, dirX * csSin + dirZ * csCos, 27, Math.round(12 * stageDmgMult), 0.32, 0.78, 0.96, 0.22);
+            spawnEnemyBolt(e.x, e.y, e.z, dirX * csCos - dirZ * csSin, dirY, dirX * csSin + dirZ * csCos, 27, Math.round(15 * stageDmgMult), 0.32, 0.78, 0.96, 0.22);
           }
         } else if (e.type === 9) { // Ignis Colossus Final Boss: 3-pattern high-firepower cycle
           e.fireTimer = 1.25;
