@@ -180,7 +180,7 @@
   var gameMode = 'arena';      // arena | free
   var selectedStage = 'arena'; // arena | free (multi is disabled)
   var ARENA_MAPS = ['sky', 'forest', 'volcano'];
-  var ARENA_MAP_LABELS = { sky: 'SKY STAGE', forest: 'FORESTALIS', volcano: 'VOLCANO SEUM' };
+  var ARENA_MAP_LABELS = { sky: 'SKY STADIUM', forest: 'FORESTALIS', volcano: 'VOLCANO SEUM' };
   var currentArenaMap = 'sky';
   var selectedArenaMap = 'sky';
   var currentPlayerName = 'GUEST';
@@ -565,7 +565,7 @@
 
     if (gameMode === 'arena') {
       startWave(1);
-      hudMode.textContent = ARENA_MAP_LABELS[currentArenaMap] || 'SKY STAGE';
+      hudMode.textContent = ARENA_MAP_LABELS[currentArenaMap] || 'SKY STADIUM';
       wavePill.classList.remove('hidden');
       enemiesPill.classList.remove('hidden');
     } else {
