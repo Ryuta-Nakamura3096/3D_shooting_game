@@ -603,13 +603,21 @@ input[type="text"] {
 
 .gamepad-badge {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 8px 16px;
+  border-radius: 5px;
+  letter-spacing: 0.04em;
+  background: rgba(9, 17, 33, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   color: var(--text-muted);
+}
+
+.menu-gamepad-badge {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 28;
 }
 
 .gamepad-badge.connected {
@@ -660,17 +668,11 @@ input[type="text"] {
 }
 
 .title-logo {
-  font-size: clamp(64px, 9vw, 108px);
-  line-height: 1.05;
-  letter-spacing: 0.14em;
-  margin: 0 0 18px;
-}
-
-.title-hero .game-subtitle {
-  font-size: 20px;
-  line-height: 1.6;
-  max-width: 780px;
+  font-size: clamp(64px, 13.5vw, 176px);
+  line-height: 1.02;
+  letter-spacing: 0.05em;
   margin: 0 0 46px;
+  white-space: nowrap;
 }
 
 @keyframes startPulseFade {
@@ -708,6 +710,8 @@ input[type="text"] {
 }
 
 .back-title-btn {
+  min-width: 144px;
+  justify-content: center;
   cursor: pointer;
   font-family: inherit;
 }
@@ -985,17 +989,6 @@ input[type="text"] {
   background: rgba(56, 232, 255, 0.12);
 }
 
-.start-drawer {
-  width: 100%;
-  margin-top: 16px;
-  text-align: left;
-}
-
-.start-drawer .controls-summary,
-.start-drawer .settings-inline {
-  margin-bottom: 0;
-}
-
 /* Screen 2: Dedicated Game Screen */
 .game-screen {
   position: fixed;
@@ -1008,12 +1001,12 @@ input[type="text"] {
   to { opacity: 1; }
 }
 
-/* Modals (Pause / Result / Guard) */
+/* Modals (Pause / Result / Guard / Stage Controls & Settings) */
 .modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 30;
-  background: rgba(5, 11, 22, 0.72);
+  background: rgba(4, 9, 18, 0.78);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1031,20 +1024,25 @@ input[type="text"] {
 }
 
 .compact-card {
-  max-width: 560px;
+  max-width: 440px;
+  padding: 26px 28px;
   text-align: center;
 }
 
-.title-badge {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--accent-cyan);
-  background: rgba(56, 232, 255, 0.12);
-  border: 1px solid rgba(56, 232, 255, 0.35);
-  border-radius: 999px;
-  padding: 3px 12px;
+.controls-modal-card {
+  max-width: 680px;
+  text-align: center;
+}
+
+.controls-modal-card .controls-summary {
+  text-align: left;
+  margin: 16px 0 22px;
+}
+
+.modal-card .modal-actions .primary-btn,
+.modal-card .modal-actions .secondary-btn {
+  padding: 12px 22px;
+  font-size: 15px;
 }
 
 .game-title {
@@ -1133,26 +1131,21 @@ input[type="text"] {
   color: var(--text-main);
 }
 
-.settings-inline {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
 .settings-stack {
+  width: 100%;
+  max-width: 320px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin: 16px 0 20px;
+  gap: 16px;
+  margin: 18px auto 24px;
   text-align: left;
 }
 
 .setting-item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
+  gap: 8px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -1170,9 +1163,49 @@ input[type="text"] {
   background: rgba(15, 26, 48, 0.95);
   color: var(--text-main);
   border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+
+.setting-item input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(56, 232, 255, 0.35);
+  outline: none;
+  cursor: pointer;
+}
+
+.setting-item input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
   border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 12px;
+  background: linear-gradient(135deg, #27c8ff, #38f29e);
+  border: 2px solid #081326;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.setting-item input[type="range"]::-moz-range-track {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(56, 232, 255, 0.35);
+}
+
+.setting-item input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #27c8ff, #38f29e);
+  border: 2px solid #081326;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
 }
 
 .title-footer {

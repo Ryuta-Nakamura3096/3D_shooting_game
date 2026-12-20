@@ -12,15 +12,13 @@
 </head>
 <body>
   <div id="menuBackdrop" class="menu-backdrop" aria-hidden="true"><div class="start-bg-grid"></div></div>
+  <div id="menuGamepadBadge" class="gamepad-badge menu-gamepad-badge">PAD: 未検出</div>
 
   <!-- Screen 0: Title Page with Pulsing Fade-In/Out GAME START Button -->
   <section id="titlePage" class="title-page" aria-label="タイトル画面">
     <div class="start-shell title-shell">
       <header class="start-topbar">
-        <div class="start-topbar-left">
-          <div class="title-badge">PC EXCLUSIVE 3D ACTION</div>
-          <div id="titleGamepadBadge" class="gamepad-badge">PAD: 未検出</div>
-        </div>
+        <div class="start-topbar-left"></div>
         <div class="start-topbar-right">
           <a href="https://rum-nakamura.pages.dev/" class="home-back-link">← ホーム</a>
         </div>
@@ -29,7 +27,6 @@
       <div class="title-hero">
         <div class="card-content">
           <h1 class="game-title title-logo">SKY CORE</h1>
-          <p class="game-subtitle">浮遊遺跡の立体機動アリーナ — 超軽量WebGL2・60fps+最優先設計</p>
 
           <button type="button" id="titleStartBtn" class="primary-btn title-start-btn">GAME START</button>
           <p class="title-press-hint">クリック / Enter / Space / A・× ボタン</p>
@@ -44,7 +41,7 @@
       <header class="start-topbar">
         <div class="start-topbar-left">
           <button type="button" id="backToTitleBtn" class="home-back-link back-title-btn">← タイトルへ</button>
-          <div id="nameGamepadBadge" class="gamepad-badge">PAD: 未検出</div>
+          <div class="stage-player-badge">PLAYER: <b id="namePlayerName">---</b></div>
         </div>
         <div class="start-topbar-right">
           <a href="https://rum-nakamura.pages.dev/" class="home-back-link">← ホーム</a>
@@ -85,7 +82,6 @@
       <header class="start-topbar">
         <div class="start-topbar-left">
           <button type="button" id="backToNameBtn" class="home-back-link back-title-btn">← 名前入力へ</button>
-          <div id="stageGamepadBadge" class="gamepad-badge">PAD: 未検出</div>
           <div class="stage-player-badge">PLAYER: <b id="stagePlayerName">GUEST</b></div>
         </div>
         <div class="start-topbar-right">
@@ -125,62 +121,77 @@
             <button type="button" id="toggleControlsBtn" class="secondary-btn sub-action-btn" aria-expanded="false">操作方法</button>
             <button type="button" id="toggleSettingsBtn" class="secondary-btn sub-action-btn" aria-expanded="false">設定</button>
           </div>
-
-          <div id="startControlsPanel" class="start-drawer hidden">
-            <div class="controls-summary">
-              <div class="cs-col">
-                <h3>キーボード / マウス操作</h3>
-                <ul>
-                  <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動 / <kbd>Space</kbd> ジャンプ (<b>2段</b>)</li>
-                  <li><kbd>マウス</kbd> 視点移動 / <kbd>Esc</kbd> ポーズ</li>
-                  <li><kbd>左クリック</kbd> パルスライフル連射</li>
-                  <li><kbd>右クリック</kbd> プラズマボム (足元で跳躍)</li>
-                  <li><kbd>E</kbd> グラップル / <kbd>R</kbd> リロード</li>
-                  <li><kbd>F</kbd> 回復(0.5秒長押し) / <kbd>H</kbd> FPS計測</li>
-                </ul>
-              </div>
-              <div class="cs-col">
-                <h3>ゲームパッド (標準FPS配置)</h3>
-                <ul>
-                  <li><kbd>Lスティック</kbd> 移動 / <kbd>Rスティック</kbd> 視点</li>
-                  <li><kbd>RT/R2</kbd> 連射 / <kbd>LT/L2</kbd> プラズマボム</li>
-                  <li><kbd>A/×</kbd> or <kbd>L3</kbd> ジャンプ (<b>2段</b>)</li>
-                  <li><kbd>LB/L1</kbd> グラップル / <kbd>X/□</kbd> リロード</li>
-                  <li><kbd>RB/R1</kbd>・<kbd>Y/△</kbd>・<kbd>↑</kbd> (0.5秒長押し) 回復</li>
-                  <li><kbd>Menu/Options</kbd> ポーズ / <kbd>View/Share</kbd> 操作ガイド</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <div id="startSettingsPanel" class="start-drawer hidden">
-            <div class="settings-inline">
-              <label class="setting-item">
-                <span>描画品質 (軽量設定)</span>
-                <select id="titleQualitySelect">
-                  <option value="0.75">超軽量 (0.75x)</option>
-                  <option value="1" selected>標準・推奨 (1.0x)</option>
-                  <option value="1.5">高精細 (1.5x)</option>
-                </select>
-              </label>
-              <label class="setting-item">
-                <span>マウス感度: <b id="titleSensVal">1.0</b></span>
-                <input type="range" id="titleSensRange" min="0.2" max="2.5" step="0.1" value="1.0">
-              </label>
-              <label class="setting-item">
-                <span>スティック感度: <b id="titlePadSensVal">1.0</b></span>
-                <input type="range" id="titlePadSensRange" min="0.3" max="2.5" step="0.1" value="1.0">
-              </label>
-              <label class="setting-item">
-                <span>音量: <b id="titleVolVal">50%</b></span>
-                <input type="range" id="titleVolRange" min="0" max="100" step="5" value="50">
-              </label>
-            </div>
-          </div>
         </div>
       </div>
     </div>
   </section>
+
+  <!-- Stage Select Popups (Shared Modal Design with Pause) -->
+  <div id="controlsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="操作方法">
+    <div class="modal-card controls-modal-card">
+      <h2>CONTROLS — 操作方法</h2>
+      <p class="pause-notice">キーボード＆マウス、またはPC接続ゲームパッドで操作できます。</p>
+      <div class="controls-summary">
+        <div class="cs-col">
+          <h3>キーボード / マウス操作</h3>
+          <ul>
+            <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動 / <kbd>Space</kbd> ジャンプ (<b>2段</b>)</li>
+            <li><kbd>マウス</kbd> 視点移動 / <kbd>Esc</kbd> ポーズ</li>
+            <li><kbd>左クリック</kbd> パルスライフル連射</li>
+            <li><kbd>右クリック</kbd> プラズマボム (足元で跳躍)</li>
+            <li><kbd>E</kbd> グラップル / <kbd>R</kbd> リロード</li>
+            <li><kbd>F</kbd> 回復(0.5秒長押し) / <kbd>H</kbd> FPS計測</li>
+          </ul>
+        </div>
+        <div class="cs-col">
+          <h3>ゲームパッド (標準FPS配置)</h3>
+          <ul>
+            <li><kbd>Lスティック</kbd> 移動 / <kbd>Rスティック</kbd> 視点</li>
+            <li><kbd>RT/R2</kbd> 連射 / <kbd>LT/L2</kbd> プラズマボム</li>
+            <li><kbd>A/×</kbd> or <kbd>L3</kbd> ジャンプ (<b>2段</b>)</li>
+            <li><kbd>LB/L1</kbd> グラップル / <kbd>X/□</kbd> リロード</li>
+            <li><kbd>RB/R1</kbd>・<kbd>Y/△</kbd>・<kbd>↑</kbd> (0.5秒長押し) 回復</li>
+            <li><kbd>Menu/Options</kbd> ポーズ / <kbd>View/Share</kbd> 操作ガイド</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="closeControlsModalBtn" class="primary-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="設定">
+    <div class="modal-card compact-card">
+      <h2>SETTINGS — 設定</h2>
+      <p class="pause-notice">描画品質・マウス感度・スティック感度・音量を調整できます。</p>
+      <div class="settings-stack">
+        <label class="setting-item">
+          <span>描画品質 (軽量設定)</span>
+          <select id="titleQualitySelect">
+            <option value="0.75">超軽量 (0.75x)</option>
+            <option value="1" selected>標準・推奨 (1.0x)</option>
+            <option value="1.5">高精細 (1.5x)</option>
+          </select>
+        </label>
+        <label class="setting-item">
+          <span>マウス感度: <b id="titleSensVal">1.0</b></span>
+          <input type="range" id="titleSensRange" min="0.2" max="2.5" step="0.1" value="1.0">
+        </label>
+        <label class="setting-item">
+          <span>スティック感度: <b id="titlePadSensVal">1.0</b></span>
+          <input type="range" id="titlePadSensRange" min="0.3" max="2.5" step="0.1" value="1.0">
+        </label>
+        <label class="setting-item">
+          <span>音量: <b id="titleVolVal">50%</b></span>
+          <input type="range" id="titleVolRange" min="0" max="100" step="5" value="50">
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="closeSettingsModalBtn" class="primary-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Screen 3: Dedicated Game Screen (shown upon selecting a stage) -->
   <main id="gameScreen" class="game-screen hidden" aria-label="ゲーム画面">
