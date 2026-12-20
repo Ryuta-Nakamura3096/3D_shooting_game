@@ -379,7 +379,15 @@
     addLift( 23.0,  9.6, -15.5, 5.8, 1.4, 5.8, { ampX: 2.4, ampY: 4.2, ampZ: 3.0, freqA: 0.73, freqB: 1.45, freqC: 0.48, phaseA: 0.7, phaseB: 1.6, phaseC: 2.9 });
     addLift(-11.0,  5.5,  22.5, 5.6, 1.4, 5.6, { ampX: 3.0, ampY: 4.0, ampZ: 2.8, freqA: 0.62, freqB: 1.39, freqC: 0.55, phaseA: 2.0, phaseB: 0.4, phaseC: 1.2 });
 
-    // 7. Energy Item Spawns (11)
+    // 7. 6 Static High-Altitude Bar Platforms (safe aerial perches & grapple beams)
+    addBox( -2.0, 16.5,   4.0, 16.0, 1.1, 2.0, 0.28, 0.14, 0.11, 0.03, 0.6, 1);
+    addBox(-19.5, 18.0,   1.0,  2.0, 1.1, 15.0, 0.28, 0.14, 0.11, 0.03, 0.6, 1);
+    addBox( 18.0, 17.5,   6.0,  2.0, 1.1, 14.0, 0.28, 0.14, 0.11, 0.03, 0.6, 1);
+    addBox( -9.5, 20.5, -13.5, 17.0, 1.1, 2.0, 0.26, 0.13, 0.10, 0.03, 0.6, 1);
+    addBox(  8.0, 19.0,  15.5, 13.0, 1.1, 2.0, 0.28, 0.14, 0.11, 0.03, 0.6, 1);
+    addBox(-24.0, 21.5, -20.0,  2.0, 1.1, 14.0, 0.26, 0.13, 0.10, 0.03, 0.6, 1);
+
+    // 8. Energy Item Spawns (11)
     crystalSpawns.push({ x:  10.0, y:  1.45, z:  18.5 });
     crystalSpawns.push({ x:  -3.5, y:  0.00, z:   6.0 });
     crystalSpawns.push({ x: -26.0, y:  5.00, z:  13.0 });
