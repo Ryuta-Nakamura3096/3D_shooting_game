@@ -11,9 +11,10 @@
   <script src="./js/game.js" defer></script>
 </head>
 <body>
+  <div id="menuBackdrop" class="menu-backdrop" aria-hidden="true"><div class="start-bg-grid"></div></div>
+
   <!-- Screen 0: Title Page with Pulsing Fade-In/Out GAME START Button -->
   <section id="titlePage" class="title-page" aria-label="タイトル画面">
-    <div class="start-bg-grid" aria-hidden="true"></div>
     <div class="start-shell title-shell">
       <header class="start-topbar">
         <div class="start-topbar-left">
@@ -43,7 +44,6 @@
 
   <!-- Screen 1: Player Name Entry Screen (separate from Stage Select) -->
   <section id="nameScreen" class="start-screen hidden" aria-label="プレイヤー名入力画面">
-    <div class="start-bg-grid" aria-hidden="true"></div>
     <div class="start-shell name-shell">
       <header class="start-topbar">
         <div class="start-topbar-left">
@@ -84,7 +84,6 @@
 
   <!-- Screen 2: Stage Select Screen (3 choices: Arena / Multi [disabled] / Practice) -->
   <section id="stageScreen" class="start-screen hidden" aria-label="ステージ選択画面">
-    <div class="start-bg-grid" aria-hidden="true"></div>
     <div class="start-shell stage-shell">
       <header class="start-topbar">
         <div class="start-topbar-left">
@@ -103,7 +102,7 @@
         <p class="game-subtitle">プレイするステージ・モードを選択してください</p>
 
         <div class="stage-grid" role="group" aria-label="ステージ選択">
-          <button type="button" id="stageArenaBtn" class="stage-btn stage-arena selected" data-stage="arena">
+          <button type="button" id="stageArenaBtn" class="stage-btn stage-arena" data-stage="arena">
             <span class="stage-badge">1人モード / SOLO</span>
             <span class="stage-title">アリーナ</span>
             <span class="stage-players">ARENA — 1人用</span>
