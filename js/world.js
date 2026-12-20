@@ -420,18 +420,7 @@
     addLift( 23.0,  9.6, -15.5, 5.8, 1.4, 5.8, { ampX: 2.4, ampY: 4.2, ampZ: 3.0, freqA: 0.73, freqB: 1.45, freqC: 0.48, phaseA: 0.7, phaseB: 1.6, phaseC: 2.9 });
     addLift(-11.0,  5.5,  22.5, 5.6, 1.4, 5.6, { ampX: 3.0, ampY: 4.0, ampZ: 2.8, freqA: 0.62, freqB: 1.39, freqC: 0.55, phaseA: 2.0, phaseB: 0.4, phaseC: 1.2 });
 
-    // 7. 9 Constant-Damage Magma Pillars (15 dmg on contact)
-    addMagmaPillar( -1.0,   2.0, -4.5,  9.5, 2.1, 15);
-    addMagmaPillar(  4.5,   6.5, -4.5,  8.5, 1.9, 15);
-    addMagmaPillar(-15.0,   2.0, -6.0, 13.5, 2.2, 15);
-    addMagmaPillar( 13.0,   8.5, -5.0, 14.0, 2.1, 15);
-    addMagmaPillar(  7.0, -14.0, -4.0, 16.0, 2.2, 15);
-    addMagmaPillar(-18.0, -20.0, -3.0, 16.5, 2.2, 15);
-    addMagmaPillar(-27.0,   9.0,  3.5, 11.5, 1.8, 15);
-    addMagmaPillar( -5.0, -28.0, 10.5, 18.5, 1.9, 15);
-    addMagmaPillar( 25.0,  -6.0,  5.8, 14.0, 1.8, 15);
-
-    // 8. Energy Item Spawns (11)
+    // 7. Energy Item Spawns (11)
     crystalSpawns.push({ x:  10.0, y:  1.45, z:  18.5 });
     crystalSpawns.push({ x:  -3.5, y:  0.00, z:   6.0 });
     crystalSpawns.push({ x: -26.0, y:  5.00, z:  13.0 });
