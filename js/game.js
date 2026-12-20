@@ -3215,6 +3215,46 @@
     });
   }
 
+  function generateStagePreviews() {
+    if (!R.capturePreview) return;
+    var views = [
+      { id: 'sky', btn: arenaSkyBtn, camX: 24, camY: 18, camZ: 34, lookX: 0, lookY: 4.5, lookZ: -4 },
+      { id: 'forest', btn: arenaForestBtn, camX: -14, camY: 15, camZ: 29, lookX: 2, lookY: 6.5, lookZ: -10 },
+      { id: 'volcano', btn: arenaVolcanoBtn, camX: 18, camY: 17, camZ: 29, lookX: -5, lookY: 5.5, lookZ: -8 }
+    ];
+    for (var vi = 0; vi < views.length; vi++) {
+      var v = views[vi];
+      if (!v.btn) continue;
+      W.buildStage(v.id);
+      R.setTheme(v.id);
+      if (v.id === 'volcano') {
+        W.update(2.2, 0.016, null, 0, 0);
+      }
+      var dx = v.lookX - v.camX;
+      var dy = v.lookY - v.camY;
+      var dz = v.lookZ - v.camZ;
+      var yaw = Math.atan2(-dx, -dz);
+      var pitch = Math.atan2(dy, Math.hypot(dx, dz) || 1);
+      var url = R.capturePreview(480, 320, function () {
+        R.beginFrame();
+        W.pushRenderInstances(R);
+        for (var ci = 0; ci < W.crystalSpawns.length; ci++) {
+          var cs = W.crystalSpawns[ci];
+          R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, cs.x, cs.y, cs.z, 0.30, 1.08, 0.30, 0.6, 0, 0, 0.18, 1.0, 0.52, 1.0, 0.95, 0, 0);
+          R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, cs.x, cs.y, cs.z, 1.08, 0.30, 0.30, 0.6, 0, 0, 0.18, 1.0, 0.52, 1.0, 0.95, 0, 0);
+          R.pushInstance(R.PASS_OPAQUE, R.MESH_OCTA, cs.x, cs.y, cs.z, 1.45, 0.14, 1.45, -0.8, 0, 0, 1.0, 0.82, 0.20, 1.0, 0.95, 0, 0);
+        }
+        R.render(v.camX, v.camY, v.camZ, yaw, pitch, 74, 2.2);
+      });
+      if (url) {
+        v.btn.style.setProperty('--stage-preview', 'url("' + url + '")');
+      }
+    }
+    W.buildStage('sky');
+    R.setTheme('sky');
+    rebuildCrystals();
+  }
+
   // Init
   function init() {
     loadSettings();
@@ -3239,6 +3279,8 @@
       if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
       return;
     }
+
+    generateStagePreviews();
 
     // Check touch-only device (no fine pointer)
     var coarseOnly = window.matchMedia &&

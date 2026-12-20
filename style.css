@@ -975,6 +975,39 @@ input[type="text"] {
   box-shadow: 0 0 0 3px rgba(255, 122, 56, 0.38), 0 12px 28px rgba(168, 46, 20, 0.44);
 }
 
+#arenaStageScreen .stage-btn {
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+#arenaStageScreen .stage-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--stage-preview, none);
+  background-size: cover;
+  background-position: center;
+  opacity: 0.28;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.22s ease;
+}
+
+#arenaStageScreen .stage-btn:hover::before,
+#arenaStageScreen .stage-btn:focus-visible::before {
+  opacity: 0.40;
+  transform: scale(1.04);
+}
+
+#arenaStageScreen .stage-title {
+  position: relative;
+  z-index: 1;
+  font-size: 32px;
+  letter-spacing: 0.08em;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.82);
+}
+
 .stage-badge {
   align-self: flex-start;
   font-family: var(--font-mono);
