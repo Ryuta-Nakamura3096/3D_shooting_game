@@ -8,6 +8,7 @@
   <script src="./js/audio.js" defer></script>
   <script src="./js/renderer.js" defer></script>
   <script src="./js/world.js" defer></script>
+  <script src="./js/multi.js" defer></script>
   <script src="./js/game.js" defer></script>
 </head>
 <body>
@@ -102,11 +103,11 @@
               <span class="stage-desc">全5ウェーブのドローン＆ボスを撃破。1人で挑むシングルプレイ。</span>
             </button>
 
-            <button type="button" id="stageMultiBtn" class="stage-btn stage-multi" data-stage="multi" disabled aria-disabled="true">
-              <span class="stage-badge stage-badge-multi">今後実装予定 / 2・3・4人</span>
+            <button type="button" id="stageMultiBtn" class="stage-btn stage-multi" data-stage="multi">
+              <span class="stage-badge stage-badge-multi">2〜4人協力 / CO-OP</span>
               <span class="stage-title">マルチ</span>
               <span class="stage-players">MULTI — 2・3・4人モード</span>
-              <span class="stage-desc">2〜4人で遊ぶマルチプレイモード（今後のアップデートで実装予定）。</span>
+              <span class="stage-desc">6桁の招待コードで最大4人が集結。協力して全5ウェーブを攻略。</span>
             </button>
 
             <button type="button" id="stagePracticeBtn" class="stage-btn stage-practice" data-stage="free">
@@ -140,32 +141,169 @@
       </header>
 
       <div class="start-hero arena-stage-hero">
+        <div id="multiVoteTimer" class="multi-vote-timer hidden" aria-live="polite">
+          <span class="vote-timer-label">TIME</span>
+          <strong id="multiVoteTimerVal">20</strong>
+        </div>
         <div class="card-content">
           <h2 class="setup-heading">SELECT STAGE</h2>
-          <p class="game-subtitle">プレイするステージを選択してください</p>
+          <p id="arenaStageSubtitle" class="game-subtitle">プレイするステージを選択してください</p>
 
           <div class="stage-grid" role="group" aria-label="ステージ選択">
             <button type="button" id="arenaSkyBtn" class="stage-btn arena-map-sky" data-map="sky">
+              <span class="stage-vote-badges" data-vote-for="sky"></span>
               <span class="stage-title">SKY<br>STADIUM</span>
               <span class="stage-level">LEVEL : 1</span>
             </button>
 
             <button type="button" id="arenaForestBtn" class="stage-btn arena-map-forest" data-map="forest">
+              <span class="stage-vote-badges" data-vote-for="forest"></span>
               <span class="stage-title">FORESTALIS</span>
               <span class="stage-level">LEVEL : 2</span>
             </button>
 
             <button type="button" id="arenaVolcanoBtn" class="stage-btn arena-map-volcano" data-map="volcano">
+              <span class="stage-vote-badges" data-vote-for="volcano"></span>
               <span class="stage-title">VOLCANO SEUM</span>
               <span class="stage-level">LEVEL : 3</span>
             </button>
           </div>
 
-          <p class="title-press-hint">クリック / ←→・Enter・A ボタンで出撃（Esc・B でモード選択へ）</p>
+          <p id="arenaStageHint" class="title-press-hint">クリック / ←→・Enter・A ボタンで出撃（Esc・B でモード選択へ）</p>
         </div>
       </div>
     </div>
   </section>
+
+  <!-- Screen 2C: Multi Room Code Create / Join Screen -->
+  <section id="multiRoomScreen" class="start-screen hidden" aria-label="マルチプレイ ルーム作成・入室画面">
+    <div class="start-shell multi-room-shell">
+      <header class="start-topbar">
+        <div class="start-topbar-left">
+          <button type="button" id="backFromMultiRoomBtn" class="home-back-link back-title-btn">← モード選択へ</button>
+          <div class="stage-player-badge">PLAYER: <b id="multiRoomPlayerName">GUEST</b></div>
+        </div>
+        <div class="start-topbar-right">
+          <a href="https://rum-nakamura.pages.dev/" class="home-back-link">← ホーム</a>
+        </div>
+      </header>
+
+      <div class="start-hero multi-room-hero">
+        <div class="card-content">
+          <h2 class="setup-heading multi-heading">CO-OP ROOM</h2>
+          <p class="game-subtitle">6桁の招待コードでルームを作成、または友達のルームへ参加してください</p>
+
+          <div class="multi-room-grid">
+            <div class="room-panel room-create-panel">
+              <span class="room-panel-tag">NEW ROOM / 作成</span>
+              <h3 class="room-panel-title">招待コード（自動生成）</h3>
+              <div class="room-code-display-row">
+                <div id="generatedRoomCode" class="room-code-value">------</div>
+                <button type="button" id="copyGeneratedCodeBtn" class="secondary-btn room-mini-btn">コピー</button>
+                <button type="button" id="regenRoomCodeBtn" class="secondary-btn room-mini-btn">再生成</button>
+              </div>
+              <button type="button" id="createRoomBtn" class="primary-btn multi-amber-btn room-action-btn">このコードでルーム作成 →</button>
+            </div>
+
+            <div class="room-panel room-join-panel">
+              <span class="room-panel-tag">JOIN / 入室</span>
+              <h3 class="room-panel-title">他プレイヤーの招待コード</h3>
+              <div class="room-join-input-row">
+                <input
+                  type="text"
+                  id="joinRoomCodeInput"
+                  class="room-code-input"
+                  maxlength="6"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  placeholder="a1b2c3"
+                >
+                <span id="joinCodeCount" class="char-count">0 / 6</span>
+              </div>
+              <button type="button" id="joinRoomBtn" class="primary-btn multi-amber-btn room-action-btn">招待コードで入室 →</button>
+            </div>
+          </div>
+
+          <p id="multiRoomStatus" class="multi-room-status" aria-live="polite">英小文字・数字6桁（[a-z0-9]{6}）のコードで最大4人まで参加できます</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screen 2D: Multi Player Lobby Screen (1P-4P, 12 skins, Ready toggle) -->
+  <section id="multiLobbyScreen" class="start-screen hidden" aria-label="マルチプレイ ロビー画面">
+    <div class="start-shell multi-lobby-shell">
+      <header class="start-topbar">
+        <div class="start-topbar-left">
+          <button type="button" id="leaveLobbyBtn" class="home-back-link back-title-btn">← ルーム退出</button>
+          <div class="stage-player-badge">PLAYER: <b id="lobbyPlayerName">GUEST</b></div>
+        </div>
+        <div class="start-topbar-right">
+          <div class="lobby-code-chip">
+            <span>CODE:</span>
+            <strong id="lobbyCodeText">------</strong>
+            <button type="button" id="copyLobbyCodeBtn" class="lobby-chip-copy-btn">コピー</button>
+          </div>
+          <a href="https://rum-nakamura.pages.dev/" class="home-back-link">← ホーム</a>
+        </div>
+      </header>
+
+      <div class="start-hero multi-lobby-hero">
+        <div class="card-content">
+          <h2 class="setup-heading multi-heading">PLAYER LOBBY</h2>
+          <p id="lobbySubtitle" class="game-subtitle">2人以上が参加し、全員が「準備OK」になると自動的にステージ選択へ進みます</p>
+
+          <div class="lobby-grid" aria-label="参加プレイヤー一覧">
+            <div id="lobbySlot1" class="lobby-card empty"></div>
+            <div id="lobbySlot2" class="lobby-card empty"></div>
+            <div id="lobbySlot3" class="lobby-card empty"></div>
+            <div id="lobbySlot4" class="lobby-card empty"></div>
+          </div>
+
+          <div class="lobby-controls-bar">
+            <div class="skin-picker-group">
+              <div class="skin-row">
+                <span class="skin-label">COLOR</span>
+                <div class="skin-swatches" role="group" aria-label="カラー選択">
+                  <button type="button" class="skin-color-btn" data-color="0" title="赤">赤</button>
+                  <button type="button" class="skin-color-btn" data-color="1" title="青">青</button>
+                  <button type="button" class="skin-color-btn" data-color="2" title="緑">緑</button>
+                  <button type="button" class="skin-color-btn" data-color="3" title="金">金</button>
+                </div>
+              </div>
+              <div class="skin-row">
+                <span class="skin-label">DESIGN</span>
+                <div class="skin-designs" role="group" aria-label="デザイン選択">
+                  <button type="button" class="skin-design-btn" data-design="0">TYPE-A STRIKER</button>
+                  <button type="button" class="skin-design-btn" data-design="1">TYPE-B VANGUARD</button>
+                  <button type="button" class="skin-design-btn" data-design="2">TYPE-C PHANTOM</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="lobby-ready-wrap">
+              <button type="button" id="lobbyReadyBtn" class="primary-btn lobby-ready-btn">準備OKにする</button>
+              <span id="lobbyReadyHint" class="lobby-ready-hint">待機中 (1 / 4人)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Multiplayer Stage Decided 5-Second Popup -->
+  <div id="stageDecidedModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="ステージ決定">
+    <div class="modal-card compact-card decided-modal-card">
+      <div class="result-tag decided-tag">STAGE DECIDED</div>
+      <p class="decided-lead">このステージでスタートします</p>
+      <h2 id="decidedStageName" class="decided-stage-name">SKY STADIUM</h2>
+      <div class="decided-progress-track">
+        <div id="decidedProgressFill" class="decided-progress-fill"></div>
+      </div>
+      <p id="decidedCountdownText" class="decided-countdown">開始まで 5 秒...</p>
+    </div>
+  </div>
 
   <!-- Stage Select Popups (Shared Modal Design with Pause) -->
   <div id="controlsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="操作方法">
@@ -258,6 +396,10 @@
           <span class="hud-label">HOSTILES</span>
           <span id="hudEnemies" class="hud-val">0</span>
         </div>
+        <div class="hud-pill coop-pill hidden" id="coopPlayersPill">
+          <span class="hud-label">CO-OP</span>
+          <span id="hudCoopInfo" class="hud-val">1P / 2</span>
+        </div>
       </div>
 
       <div class="hud-top-center">
@@ -282,6 +424,15 @@
         </div>
       </div>
     </header>
+
+    <!-- Remote Teammate Floating Nametags -->
+    <div id="remoteNametags" class="remote-nametags" aria-hidden="true"></div>
+
+    <!-- Co-op Respawn Overlay Banner -->
+    <div id="coopRespawnBanner" class="coop-respawn-banner hidden" aria-live="polite">
+      <div class="coop-respawn-title">DOWN — 味方が戦闘中</div>
+      <div id="coopRespawnText" class="coop-respawn-sub">復活まで 4 秒...</div>
+    </div>
 
     <!-- Center Crosshair -->
     <div id="crosshairWrap" class="crosshair-wrap">

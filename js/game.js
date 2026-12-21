@@ -4,6 +4,7 @@
   var R = window.SkyRenderer;
   var W = window.SkyWorld;
   var A = window.SkyAudio;
+  var M = window.SkyMulti;
 
   // Constants
   var PLAYER_RADIUS = 0.42;
@@ -44,14 +45,45 @@
   var backToNameBtn = document.getElementById('backToNameBtn');
   var stagePlayerNameEl = document.getElementById('stagePlayerName');
   var stageArenaBtn = document.getElementById('stageArenaBtn');
+  var stageMultiBtn = document.getElementById('stageMultiBtn');
   var stagePracticeBtn = document.getElementById('stagePracticeBtn');
+
+  var multiRoomScreen = document.getElementById('multiRoomScreen');
+  var backFromMultiRoomBtn = document.getElementById('backFromMultiRoomBtn');
+  var multiRoomPlayerNameEl = document.getElementById('multiRoomPlayerName');
+  var generatedRoomCodeEl = document.getElementById('generatedRoomCode');
+  var copyGeneratedCodeBtn = document.getElementById('copyGeneratedCodeBtn');
+  var regenRoomCodeBtn = document.getElementById('regenRoomCodeBtn');
+  var createRoomBtn = document.getElementById('createRoomBtn');
+  var joinRoomCodeInput = document.getElementById('joinRoomCodeInput');
+  var joinCodeCountEl = document.getElementById('joinCodeCount');
+  var joinRoomBtn = document.getElementById('joinRoomBtn');
+  var multiRoomStatusEl = document.getElementById('multiRoomStatus');
+
+  var multiLobbyScreen = document.getElementById('multiLobbyScreen');
+  var leaveLobbyBtn = document.getElementById('leaveLobbyBtn');
+  var lobbyPlayerNameEl = document.getElementById('lobbyPlayerName');
+  var lobbyCodeTextEl = document.getElementById('lobbyCodeText');
+  var copyLobbyCodeBtn = document.getElementById('copyLobbyCodeBtn');
+  var lobbyReadyBtn = document.getElementById('lobbyReadyBtn');
+  var lobbyReadyHintEl = document.getElementById('lobbyReadyHint');
 
   var arenaStageScreen = document.getElementById('arenaStageScreen');
   var backToModeBtn = document.getElementById('backToModeBtn');
   var arenaStagePlayerNameEl = document.getElementById('arenaStagePlayerName');
+  var arenaStageSubtitleEl = document.getElementById('arenaStageSubtitle');
+  var arenaStageHintEl = document.getElementById('arenaStageHint');
+  var multiVoteTimerEl = document.getElementById('multiVoteTimer');
+  var multiVoteTimerValEl = document.getElementById('multiVoteTimerVal');
   var arenaSkyBtn = document.getElementById('arenaSkyBtn');
   var arenaForestBtn = document.getElementById('arenaForestBtn');
   var arenaVolcanoBtn = document.getElementById('arenaVolcanoBtn');
+  var stageDecidedModal = document.getElementById('stageDecidedModal');
+  var decidedStageNameEl = document.getElementById('decidedStageName');
+  var decidedProgressFillEl = document.getElementById('decidedProgressFill');
+  var decidedCountdownTextEl = document.getElementById('decidedCountdownText');
+  var multiVoteInterval = 0;
+  var multiCountdownInterval = 0;
 
   var gameScreen = document.getElementById('gameScreen');
   var canvas = document.getElementById('gameCanvas');
@@ -72,6 +104,10 @@
   var hudMode = document.getElementById('hudMode');
   var wavePill = document.getElementById('wavePill');
   var enemiesPill = document.getElementById('enemiesPill');
+  var coopPlayersPill = document.getElementById('coopPlayersPill');
+  var hudCoopInfo = document.getElementById('hudCoopInfo');
+  var coopRespawnBanner = document.getElementById('coopRespawnBanner');
+  var coopRespawnText = document.getElementById('coopRespawnText');
   var hudWave = document.getElementById('hudWave');
   var hudEnemies = document.getElementById('hudEnemies');
   var hudPlayerName = document.getElementById('hudPlayerName');
@@ -168,17 +204,20 @@
   function syncPlayerNameUI() {
     if (stagePlayerNameEl) stagePlayerNameEl.textContent = currentPlayerName;
     if (arenaStagePlayerNameEl) arenaStagePlayerNameEl.textContent = currentPlayerName;
+    if (multiRoomPlayerNameEl) multiRoomPlayerNameEl.textContent = currentPlayerName;
+    if (lobbyPlayerNameEl) lobbyPlayerNameEl.textContent = currentPlayerName;
     if (hudPlayerName) hudPlayerName.textContent = currentPlayerName;
     var resNameEl = document.getElementById('resPlayerName');
     if (resNameEl) resNameEl.textContent = currentPlayerName;
   }
 
   // Game State
-  var gameState = 'TITLE'; // TITLE | NAME_ENTRY | STAGE_SELECT | ARENA_STAGE_SELECT | PLAYING | PAUSED | RESULT
+  var gameState = 'TITLE'; // TITLE | NAME_ENTRY | STAGE_SELECT | ARENA_STAGE_SELECT | MULTI_ROOM | MULTI_LOBBY | MULTI_STAGE_VOTE | PLAYING | PAUSED | RESULT
   var menuTransitionTimer = 0;
   var rafId = 0;
   var gameMode = 'arena';      // arena | free
-  var selectedStage = 'arena'; // arena | free (multi is disabled)
+  var selectedStage = 'arena'; // arena | multi | free
+  var generatedRoomCode = '';
   var ARENA_MAPS = ['sky', 'forest', 'volcano'];
   var ARENA_MAP_LABELS = { sky: 'SKY STADIUM', forest: 'FORESTALIS', volcano: 'VOLCANO SEUM' };
   var currentArenaMap = 'sky';
@@ -202,6 +241,18 @@
   var flashTimer = 0;
   var pointerLockRequestedAt = 0;
   var awaitingLockClick = false;
+  var isCoopSession = false;
+  var localAlive = true;
+  var coopRespawnTimer = 0;
+  var coopBoltBatch = [];
+  var bgTickTimer = 0;
+  var coopSnapTargets = [];
+  for (var cst = 0; cst < MAX_ENEMIES; cst++) {
+    coopSnapTargets.push({ active: false, tx: 0, ty: 0, tz: 0 });
+  }
+  function isCoopActive() {
+    return isCoopSession && M && M.isActive();
+  }
 
   // Input State
   var keys = Object.create(null);
@@ -458,6 +509,9 @@
     }
     waveBanner.classList.remove('hidden');
     waveBannerTimer = 2.8;
+    if (isCoopActive() && M.isHost()) {
+      M.sendWaveEvent('start', w, waveBanner.textContent);
+    }
 
     var spawns = W.enemySpawns;
     if (w % 5 === 0) {
@@ -533,7 +587,13 @@
     waveClearTimer = 0;
     waveBannerTimer = 0;
 
-    player.x = W.spawnPoint.x; player.y = W.spawnPoint.y; player.z = W.spawnPoint.z;
+    var spOff = isCoopActive() ? M.getSpawnOffset(M.getMySlot()) : [0, 0];
+    player.x = W.spawnPoint.x + spOff[0]; player.y = W.spawnPoint.y; player.z = W.spawnPoint.z + spOff[1];
+    localAlive = true;
+    coopRespawnTimer = 0;
+    if (coopRespawnBanner) coopRespawnBanner.classList.add('hidden');
+    coopBoltBatch.length = 0;
+    for (var rst = 0; rst < MAX_ENEMIES; rst++) coopSnapTargets[rst].active = false;
     player.vx = 0; player.vy = 0; player.vz = 0;
     player.yaw = 0; player.pitch = -0.02;
     player.fov = 76;
@@ -564,15 +624,23 @@
     rebuildCrystals();
 
     if (gameMode === 'arena') {
-      startWave(1);
+      if (!isCoopActive() || M.isHost()) {
+        startWave(1);
+      } else {
+        waveBanner.textContent = 'WAVE 1 START';
+        waveBanner.classList.remove('hidden');
+        waveBannerTimer = 2.8;
+      }
       hudMode.textContent = ARENA_MAP_LABELS[currentArenaMap] || 'SKY STADIUM';
       wavePill.classList.remove('hidden');
       enemiesPill.classList.remove('hidden');
+      if (coopPlayersPill) coopPlayersPill.classList.toggle('hidden', !isCoopActive());
     } else {
       setupFreeModeDummies();
       hudMode.textContent = '練習場';
       wavePill.classList.add('hidden');
       enemiesPill.classList.add('hidden');
+      if (coopPlayersPill) coopPlayersPill.classList.add('hidden');
       waveBanner.textContent = '練習場 — 敵が動かないフリープレイ';
       waveBanner.classList.remove('hidden');
       waveBannerTimer = 2.4;
@@ -604,7 +672,7 @@
       clearTimeout(menuTransitionTimer);
       menuTransitionTimer = 0;
     }
-    var screens = [titlePage, nameScreen, stageScreen, arenaStageScreen];
+    var screens = [titlePage, nameScreen, stageScreen, arenaStageScreen, multiRoomScreen, multiLobbyScreen];
     for (var i = 0; i < screens.length; i++) {
       var content = screens[i] ? screens[i].querySelector('.card-content') : null;
       if (content) {
@@ -612,6 +680,15 @@
         content.classList.remove('menu-fade-in');
       }
     }
+  }
+
+  function hideAllMenuScreens() {
+    titlePage.classList.add('hidden');
+    nameScreen.classList.add('hidden');
+    stageScreen.classList.add('hidden');
+    if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
+    if (multiRoomScreen) multiRoomScreen.classList.add('hidden');
+    if (multiLobbyScreen) multiLobbyScreen.classList.add('hidden');
   }
 
   function transitionMenuScreen(fromEl, toEl, nextState, onShown) {
@@ -622,10 +699,7 @@
     var toContent = toEl ? toEl.querySelector('.card-content') : null;
     if (!fromEl || fromEl.classList.contains('hidden') || !fromContent) {
       clearMenuTransition();
-      titlePage.classList.add('hidden');
-      nameScreen.classList.add('hidden');
-      stageScreen.classList.add('hidden');
-      if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
+      hideAllMenuScreens();
       toEl.classList.remove('hidden');
       if (toContent) {
         toContent.classList.remove('menu-fade-out', 'menu-fade-in');
@@ -660,13 +734,17 @@
 
   function clearStageFocusRing() {
     if (stageArenaBtn) stageArenaBtn.classList.remove('pad-selected');
+    if (stageMultiBtn) stageMultiBtn.classList.remove('pad-selected');
     if (stagePracticeBtn) stagePracticeBtn.classList.remove('pad-selected');
   }
 
   function highlightStageButton(stage, showFocusRing) {
-    selectedStage = stage === 'free' ? 'free' : 'arena';
+    selectedStage = (stage === 'free' || stage === 'multi') ? stage : 'arena';
     if (stageArenaBtn) {
       stageArenaBtn.classList.toggle('pad-selected', !!showFocusRing && selectedStage === 'arena');
+    }
+    if (stageMultiBtn) {
+      stageMultiBtn.classList.toggle('pad-selected', !!showFocusRing && selectedStage === 'multi');
     }
     if (stagePracticeBtn) {
       stagePracticeBtn.classList.toggle('pad-selected', !!showFocusRing && selectedStage === 'free');
@@ -693,8 +771,144 @@
     highlightArenaMapButton(ARENA_MAPS[nextIdx], true);
   }
 
+  function stopMultiTimers() {
+    if (multiVoteInterval) {
+      clearInterval(multiVoteInterval);
+      multiVoteInterval = 0;
+    }
+    if (multiCountdownInterval) {
+      clearInterval(multiCountdownInterval);
+      multiCountdownInterval = 0;
+    }
+  }
+
+  function clearStageVoteBadges() {
+    var containers = document.querySelectorAll('.stage-vote-badges');
+    for (var i = 0; i < containers.length; i++) {
+      containers[i].innerHTML = '';
+    }
+    if (arenaSkyBtn) arenaSkyBtn.classList.remove('voted-by-me');
+    if (arenaForestBtn) arenaForestBtn.classList.remove('voted-by-me');
+    if (arenaVolcanoBtn) arenaVolcanoBtn.classList.remove('voted-by-me');
+  }
+
+  function renderVoteBadges(voteList) {
+    if (!M) return;
+    clearStageVoteBadges();
+    var mySlot = M.getMySlot();
+    var sorted = (voteList || []).slice().sort(function (a, b) { return a.slot - b.slot; });
+    for (var i = 0; i < sorted.length; i++) {
+      var v = sorted[i];
+      if (!v || !v.stage) continue;
+      var box = document.querySelector('.stage-vote-badges[data-vote-for="' + v.stage + '"]');
+      if (box) {
+        var badge = document.createElement('span');
+        badge.className = 'vote-badge-circle';
+        badge.style.background = M.COLOR_HEX[v.color] || M.COLOR_HEX[0];
+        badge.style.color = M.COLOR_TEXT[v.color] || '#ffffff';
+        badge.textContent = v.slot + 'P';
+        box.appendChild(badge);
+      }
+      if (v.slot === mySlot) {
+        if (v.stage === 'sky' && arenaSkyBtn) arenaSkyBtn.classList.add('voted-by-me');
+        if (v.stage === 'forest' && arenaForestBtn) arenaForestBtn.classList.add('voted-by-me');
+        if (v.stage === 'volcano' && arenaVolcanoBtn) arenaVolcanoBtn.classList.add('voted-by-me');
+      }
+    }
+  }
+
+  function resetArenaStageScreenToSolo() {
+    stopMultiTimers();
+    clearStageVoteBadges();
+    if (multiVoteTimerEl) {
+      multiVoteTimerEl.classList.add('hidden');
+      multiVoteTimerEl.classList.remove('urgent');
+    }
+    if (stageDecidedModal) stageDecidedModal.classList.add('hidden');
+    if (backToModeBtn) backToModeBtn.textContent = '← モード選択へ';
+    if (arenaStageSubtitleEl) arenaStageSubtitleEl.textContent = 'プレイするステージを選択してください';
+    if (arenaStageHintEl) arenaStageHintEl.textContent = 'クリック / ←→・Enter・A ボタンで出撃（Esc・B でモード選択へ）';
+  }
+
+  function goToMultiStageVoteScreen(deadline) {
+    if (!arenaStageScreen || !M) return;
+    stopMultiTimers();
+    clearStageVoteBadges();
+    if (stageDecidedModal) stageDecidedModal.classList.add('hidden');
+    if (multiVoteTimerEl) {
+      multiVoteTimerEl.classList.remove('hidden', 'urgent');
+    }
+    if (backToModeBtn) backToModeBtn.textContent = '← ルーム退出';
+    if (arenaStageSubtitleEl) arenaStageSubtitleEl.textContent = '多数決でステージを決定！（クリックで投票 / 同票・未投票はランダム）';
+    if (arenaStageHintEl) arenaStageHintEl.textContent = 'クリック / ←→・Enter・A ボタンで投票（制限時間終了で決定）';
+
+    var updateTimer = function () {
+      var remainMs = Math.max(0, deadline - M.getServerNow());
+      var secs = Math.ceil(remainMs / 1000);
+      if (multiVoteTimerValEl) multiVoteTimerValEl.textContent = String(secs);
+      if (multiVoteTimerEl) multiVoteTimerEl.classList.toggle('urgent', secs <= 5);
+    };
+    updateTimer();
+    multiVoteInterval = setInterval(updateTimer, 100);
+
+    var fromEl = (gameState === 'MULTI_LOBBY' && multiLobbyScreen && !multiLobbyScreen.classList.contains('hidden'))
+      ? multiLobbyScreen
+      : null;
+
+    var afterShow = function () {
+      var metas = M.getPlayersMeta();
+      var initVotes = [];
+      for (var i = 0; i < metas.length; i++) {
+        initVotes.push({ slot: metas[i].slot, color: metas[i].color, stage: metas[i].vote || null });
+      }
+      renderVoteBadges(initVotes);
+      if (padConnected) startPadMenuPoll();
+    };
+
+    if (fromEl && !menuTransitionTimer) {
+      transitionMenuScreen(fromEl, arenaStageScreen, 'MULTI_STAGE_VOTE', afterShow);
+    } else {
+      clearMenuTransition();
+      if (menuBackdrop) menuBackdrop.classList.remove('hidden');
+      hideAllMenuScreens();
+      arenaStageScreen.classList.remove('hidden');
+      gameState = 'MULTI_STAGE_VOTE';
+      syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  function showStageDecidedPopup(stage, startAtMs) {
+    stopMultiTimers();
+    if (!stageDecidedModal || !M) return;
+    if (decidedStageNameEl) {
+      decidedStageNameEl.textContent = ARENA_MAP_LABELS[stage] || stage.toUpperCase();
+    }
+    stageDecidedModal.classList.remove('hidden');
+
+    var totalMs = Math.max(1000, startAtMs - M.getServerNow());
+    var tickPopup = function () {
+      var remainMs = Math.max(0, startAtMs - M.getServerNow());
+      var ratio = Math.max(0, Math.min(1, remainMs / totalMs));
+      if (decidedProgressFillEl) decidedProgressFillEl.style.transform = 'scaleX(' + ratio.toFixed(3) + ')';
+      if (decidedCountdownTextEl) {
+        decidedCountdownTextEl.textContent = remainMs > 0
+          ? ('開始まで ' + Math.ceil(remainMs / 1000) + ' 秒...')
+          : '出撃中...';
+      }
+    };
+    tickPopup();
+    multiCountdownInterval = setInterval(tickPopup, 60);
+  }
+
   function startArenaMap(mapId) {
     var safeMap = (mapId === 'forest' || mapId === 'volcano') ? mapId : 'sky';
+    if (gameState === 'MULTI_STAGE_VOTE' && M && M.isActive()) {
+      selectedArenaMap = safeMap;
+      highlightArenaMapButton(safeMap, false);
+      M.sendVote(safeMap);
+      return;
+    }
     currentArenaMap = safeMap;
     selectedArenaMap = safeMap;
     highlightArenaMapButton(safeMap, false);
@@ -705,18 +919,212 @@
   }
 
   function startStage(stage) {
-    if (stage === 'multi') return;
+    if (stage === 'multi') {
+      highlightStageButton('multi', false);
+      goToMultiRoomScreen();
+      return;
+    }
     if (stage === 'arena') {
+      isCoopSession = false;
       highlightStageButton('arena', false);
       goToArenaStageScreen();
       return;
     }
+    isCoopSession = false;
     currentArenaMap = 'sky';
     W.buildStage('sky');
     R.setTheme('sky');
     highlightStageButton('free', false);
     resetRun('free', false);
     enterPlaying();
+  }
+
+  function setMultiRoomStatus(text, kind) {
+    if (!multiRoomStatusEl) return;
+    multiRoomStatusEl.textContent = text;
+    multiRoomStatusEl.classList.remove('error', 'ok');
+    if (kind === 'error' || kind === 'ok') multiRoomStatusEl.classList.add(kind);
+  }
+
+  function refreshGeneratedRoomCode() {
+    if (!M) return;
+    generatedRoomCode = M.generateRoomCode();
+    if (generatedRoomCodeEl) generatedRoomCodeEl.textContent = generatedRoomCode;
+  }
+
+  function copyTextSafe(text, btnEl) {
+    if (!text) return;
+    var done = function () {
+      if (!btnEl) return;
+      var orig = btnEl.textContent;
+      btnEl.textContent = 'コピー済!';
+      setTimeout(function () { btnEl.textContent = orig; }, 1200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(done);
+    } else {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) {}
+      done();
+    }
+  }
+
+  function updateJoinCodeCounter() {
+    if (!joinRoomCodeInput || !joinCodeCountEl) return;
+    var cleaned = joinRoomCodeInput.value.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6);
+    if (joinRoomCodeInput.value !== cleaned) joinRoomCodeInput.value = cleaned;
+    joinCodeCountEl.textContent = cleaned.length + ' / 6';
+  }
+
+  function goToMultiRoomScreen() {
+    if (menuTransitionTimer || !multiRoomScreen) return;
+    var fromEl = null;
+    if (gameState === 'STAGE_SELECT' && !stageScreen.classList.contains('hidden')) {
+      fromEl = stageScreen;
+    } else if (gameState === 'MULTI_LOBBY' && multiLobbyScreen && !multiLobbyScreen.classList.contains('hidden')) {
+      fromEl = multiLobbyScreen;
+    }
+    mouseLeft = false;
+    mouseRight = false;
+    stopLoop();
+    closeStageModals();
+    syncPlayerNameUI();
+    if (!generatedRoomCode) refreshGeneratedRoomCode();
+    if (joinRoomCodeInput) {
+      joinRoomCodeInput.value = '';
+      updateJoinCodeCounter();
+    }
+    setMultiRoomStatus('英小文字・数字6桁（[a-z0-9]{6}）のコードで最大4人まで参加できます', '');
+    pauseModal.classList.add('hidden');
+    resultModal.classList.add('hidden');
+    hudEl.classList.add('hidden');
+    gameScreen.classList.add('hidden');
+    if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
+
+    var afterShow = function () {
+      if (padConnected) startPadMenuPoll();
+    };
+    if (fromEl) {
+      transitionMenuScreen(fromEl, multiRoomScreen, 'MULTI_ROOM', afterShow);
+    } else {
+      clearMenuTransition();
+      if (menuBackdrop) menuBackdrop.classList.remove('hidden');
+      hideAllMenuScreens();
+      multiRoomScreen.classList.remove('hidden');
+      gameState = 'MULTI_ROOM';
+      syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  function goToMultiLobbyScreen() {
+    if (!multiLobbyScreen) return;
+    var fromEl = null;
+    if (gameState === 'MULTI_ROOM' && multiRoomScreen && !multiRoomScreen.classList.contains('hidden')) {
+      fromEl = multiRoomScreen;
+    } else if (gameState === 'MULTI_STAGE_VOTE' && arenaStageScreen && !arenaStageScreen.classList.contains('hidden')) {
+      fromEl = arenaStageScreen;
+    }
+    mouseLeft = false;
+    mouseRight = false;
+    stopLoop();
+    closeStageModals();
+    syncPlayerNameUI();
+    if (lobbyCodeTextEl && M) lobbyCodeTextEl.textContent = M.getRoomCode();
+    pauseModal.classList.add('hidden');
+    resultModal.classList.add('hidden');
+    hudEl.classList.add('hidden');
+    gameScreen.classList.add('hidden');
+    if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
+    renderLobbyUI();
+
+    var afterShow = function () {
+      if (padConnected) startPadMenuPoll();
+    };
+    if (fromEl && !menuTransitionTimer) {
+      transitionMenuScreen(fromEl, multiLobbyScreen, 'MULTI_LOBBY', afterShow);
+    } else {
+      clearMenuTransition();
+      if (menuBackdrop) menuBackdrop.classList.remove('hidden');
+      hideAllMenuScreens();
+      multiLobbyScreen.classList.remove('hidden');
+      gameState = 'MULTI_LOBBY';
+      syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  function renderLobbyUI() {
+    if (!M || !multiLobbyScreen) return;
+    var players = M.getPlayersMeta();
+    var mySlot = M.getMySlot();
+    var bySlot = [null, null, null, null, null];
+    var readyCount = 0;
+    for (var i = 0; i < players.length; i++) {
+      var p = players[i];
+      if (p && p.slot >= 1 && p.slot <= 4) {
+        bySlot[p.slot] = p;
+        if (p.ready) readyCount++;
+      }
+    }
+
+    for (var s = 1; s <= 4; s++) {
+      var card = document.getElementById('lobbySlot' + s);
+      if (!card) continue;
+      var pl = bySlot[s];
+      if (!pl) {
+        card.className = 'lobby-card empty';
+        card.innerHTML = '<div class="lobby-slot-tag" style="background:rgba(255,255,255,0.12);color:#93abc7">' + s + 'P</div><div>空きスロット</div>';
+        continue;
+      }
+      var colHex = M.COLOR_HEX[pl.color] || M.COLOR_HEX[0];
+      var colTxt = M.COLOR_TEXT[pl.color] || '#ffffff';
+      var designName = M.DESIGN_NAMES[pl.design] || 'STRIKER';
+      var isMe = pl.slot === mySlot;
+      card.className = 'lobby-card' + (isMe ? ' is-me' : '') + (pl.ready ? ' ready' : '');
+      card.innerHTML =
+        '<div class="lobby-slot-head">' +
+          '<span class="lobby-slot-tag" style="background:' + colHex + ';color:' + colTxt + '">' + pl.slot + 'P</span>' +
+          (isMe ? '<span class="lobby-me-tag">YOU</span>' : (pl.slot === M.getHostSlot() ? '<span class="lobby-me-tag">HOST</span>' : '')) +
+        '</div>' +
+        '<div class="lobby-avatar-preview">' + M.buildAvatarSvg(pl.design, pl.color) + '</div>' +
+        '<div class="lobby-player-name"></div>' +
+        '<div class="lobby-skin-meta">' + M.COLOR_NAMES[pl.color] + ' / ' + designName + '</div>' +
+        '<div class="lobby-ready-pill' + (pl.ready ? ' ok' : '') + '">' + (pl.ready ? '準備OK' : '準備中') + '</div>';
+      var nameNode = card.querySelector('.lobby-player-name');
+      if (nameNode) nameNode.textContent = pl.name;
+    }
+
+    var myColor = M.getMyColor();
+    var myDesign = M.getMyDesign();
+    var myReady = M.getMyReady();
+    var colorBtns = document.querySelectorAll('.skin-color-btn');
+    for (var ci = 0; ci < colorBtns.length; ci++) {
+      colorBtns[ci].classList.toggle('active', Number(colorBtns[ci].getAttribute('data-color')) === myColor);
+    }
+    var designBtns = document.querySelectorAll('.skin-design-btn');
+    for (var di = 0; di < designBtns.length; di++) {
+      designBtns[di].classList.toggle('active', Number(designBtns[di].getAttribute('data-design')) === myDesign);
+    }
+    if (lobbyReadyBtn) {
+      lobbyReadyBtn.classList.toggle('is-ready', myReady);
+      lobbyReadyBtn.textContent = myReady ? '準備OK！（解除）' : '準備OKにする';
+    }
+    if (lobbyReadyHintEl) {
+      if (players.length < 2) {
+        lobbyReadyHintEl.textContent = 'あと ' + (2 - players.length) + ' 人以上必要 (' + players.length + ' / 4人)';
+      } else {
+        lobbyReadyHintEl.textContent = '準備OK: ' + readyCount + ' / ' + players.length + '人';
+      }
+    }
   }
 
   function isStageModalOpen() {
@@ -742,10 +1150,7 @@
 
     if (menuBackdrop) menuBackdrop.classList.add('hidden');
     if (menuGamepadBadge) menuGamepadBadge.classList.add('hidden');
-    titlePage.classList.add('hidden');
-    nameScreen.classList.add('hidden');
-    stageScreen.classList.add('hidden');
-    if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
+    hideAllMenuScreens();
     gameScreen.classList.remove('hidden');
     stopPadMenuPoll();
     R.resize();
@@ -798,9 +1203,7 @@
     } else {
       clearMenuTransition();
       if (menuBackdrop) menuBackdrop.classList.remove('hidden');
-      titlePage.classList.add('hidden');
-      stageScreen.classList.add('hidden');
-      if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
+      hideAllMenuScreens();
       nameScreen.classList.remove('hidden');
       gameState = 'NAME_ENTRY';
       syncPadButtonsSnapshot();
@@ -815,6 +1218,8 @@
       fromEl = nameScreen;
     } else if (gameState === 'ARENA_STAGE_SELECT' && arenaStageScreen && !arenaStageScreen.classList.contains('hidden')) {
       fromEl = arenaStageScreen;
+    } else if (gameState === 'MULTI_ROOM' && multiRoomScreen && !multiRoomScreen.classList.contains('hidden')) {
+      fromEl = multiRoomScreen;
     }
 
     var entered = savePlayerName(playerNameInput ? playerNameInput.value : currentPlayerName);
@@ -845,9 +1250,7 @@
     } else {
       clearMenuTransition();
       if (menuBackdrop) menuBackdrop.classList.remove('hidden');
-      titlePage.classList.add('hidden');
-      nameScreen.classList.add('hidden');
-      if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
+      hideAllMenuScreens();
       stageScreen.classList.remove('hidden');
       gameState = 'STAGE_SELECT';
       syncPadButtonsSnapshot();
@@ -871,6 +1274,7 @@
     }
     stopLoop();
     closeStageModals();
+    resetArenaStageScreenToSolo();
     syncPlayerNameUI();
     highlightArenaMapButton(selectedArenaMap, false);
     pauseModal.classList.add('hidden');
@@ -888,9 +1292,7 @@
     } else {
       clearMenuTransition();
       if (menuBackdrop) menuBackdrop.classList.remove('hidden');
-      titlePage.classList.add('hidden');
-      nameScreen.classList.add('hidden');
-      stageScreen.classList.add('hidden');
+      hideAllMenuScreens();
       arenaStageScreen.classList.remove('hidden');
       gameState = 'ARENA_STAGE_SELECT';
       syncPadButtonsSnapshot();
@@ -913,6 +1315,8 @@
       document.exitPointerLock();
     }
     stopLoop();
+    stopMultiTimers();
+    if (stageDecidedModal) stageDecidedModal.classList.add('hidden');
     closeStageModals();
     syncPlayerNameUI();
     pauseModal.classList.add('hidden');
@@ -930,9 +1334,7 @@
     } else {
       clearMenuTransition();
       if (menuBackdrop) menuBackdrop.classList.remove('hidden');
-      nameScreen.classList.add('hidden');
-      stageScreen.classList.add('hidden');
-      if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
+      hideAllMenuScreens();
       titlePage.classList.remove('hidden');
       gameState = 'TITLE';
       syncPadButtonsSnapshot();
@@ -951,8 +1353,16 @@
       document.exitPointerLock();
     }
     var notice = document.getElementById('pauseNotice');
-    if (notice) {
-      notice.textContent = '一時停止中 — クリックで視点ロック再開（パッドは Menu / A で再開）';
+    var restartBtnEl = document.getElementById('restartBtn');
+    var pauseStageBtnEl = document.getElementById('pauseStageBtn');
+    if (isCoopActive()) {
+      if (notice) notice.textContent = 'メニュー表示中（マルチプレイは進行継続します）— クリックで復帰';
+      if (restartBtnEl) restartBtnEl.classList.add('hidden');
+      if (pauseStageBtnEl) pauseStageBtnEl.textContent = 'ルームを退出';
+    } else {
+      if (notice) notice.textContent = '一時停止中 — クリックで視点ロック再開（パッドは Menu / A で再開）';
+      if (restartBtnEl) restartBtnEl.classList.remove('hidden');
+      if (pauseStageBtnEl) pauseStageBtnEl.textContent = 'ステージ選択へ';
     }
     syncPadButtonsSnapshot();
     pauseModal.classList.remove('hidden');
@@ -963,6 +1373,7 @@
     mouseLeft = false;
     mouseRight = false;
     player.healHoldTimer = 0;
+    if (coopRespawnBanner) coopRespawnBanner.classList.add('hidden');
     for (var k in keys) keys[k] = false;
     if (document.pointerLockElement === canvas && document.exitPointerLock) {
       document.exitPointerLock();
@@ -974,15 +1385,26 @@
     var tag = document.getElementById('resultTag');
     var title = document.getElementById('resultTitle');
     var endlessBtn = document.getElementById('endlessBtn');
+    var retryBtnEl = document.getElementById('retryBtn');
+    var resultStageBtnEl = document.getElementById('resultStageBtn');
+    if (isCoopActive()) {
+      if (retryBtnEl) retryBtnEl.textContent = 'ロビーへ戻る';
+      if (resultStageBtnEl) resultStageBtnEl.textContent = 'ルーム退出';
+    } else {
+      if (retryBtnEl) retryBtnEl.textContent = 'もう一度プレイ';
+      if (resultStageBtnEl) resultStageBtnEl.textContent = 'ステージ選択へ';
+    }
     if (victory) {
       tag.textContent = 'MISSION COMPLETE';
       tag.classList.remove('defeat');
-      title.textContent = 'アリーナ制覇！';
-      endlessBtn.classList.remove('hidden');
+      title.textContent = isCoopActive() ? '協力クリア！' : 'アリーナ制覇！';
+      endlessBtn.classList.toggle('hidden', isCoopActive());
     } else {
       tag.textContent = 'GAME OVER';
       tag.classList.add('defeat');
-      title.textContent = reason === 'fall' ? '落下 — ゲームオーバー' : 'HPゼロ — ゲームオーバー';
+      title.textContent = isCoopActive()
+        ? '全滅 — ゲームオーバー'
+        : (reason === 'fall' ? '落下 — ゲームオーバー' : 'HPゼロ — ゲームオーバー');
       endlessBtn.classList.add('hidden');
     }
 
@@ -1033,6 +1455,7 @@
       }
       spawnBurst(player.x, player.y + 0.1, player.z, 10, 5.5, 0.22, 0.35, 0.25, 0.92, 1.0, 2);
       A.doubleJump();
+      if (isCoopActive()) M.sendAction('jump', player.x, player.y, player.z);
     }
   }
 
@@ -1082,6 +1505,9 @@
     A.shoot();
     rumblePad(35, 0.12, 0.04);
     if (player.ammo === 0) startReload();
+    if (isCoopActive()) {
+      M.sendAction('shoot', sx, syPos, sz, dx, dy, dz);
+    }
   }
 
   function firePlasmaBomb() {
@@ -1109,12 +1535,16 @@
       }
     }
     A.plasmaFire();
+    if (isCoopActive()) {
+      M.sendAction('plasma', sx, syPos, sz, tmpFwd[0] * 44, tmpFwd[1] * 44 + 2.2, tmpFwd[2] * 44);
+    }
   }
 
   function detonatePlasma(x, y, z) {
     A.explode();
     rumblePad(140, 0.35, 0.45);
     spawnBurst(x, y, z, 24, 13.0, 0.42, 0.48, 1.0, 0.54, 0.22, 12);
+    if (isCoopActive()) M.sendAction('detonate', x, y, z);
 
     // Damage & knockback enemies within 6.8m
     var blastR = 6.8;
@@ -1125,11 +1555,23 @@
       var dist = Math.hypot(dx, dy, dz);
       if (dist <= blastR + e.radius) {
         var falloff = Math.max(0.35, 1 - dist / (blastR + e.radius));
-        damageEnemy(e, Math.round(78 * falloff));
+        var pDmg = Math.round(78 * falloff);
+        var kvx = 0, kvy = 0, kvz = 0;
         if (dist > 0.05) {
-          e.vx += (dx / dist) * 14 * falloff;
-          e.vy += ((dy / dist) * 8 + 5) * falloff;
-          e.vz += (dz / dist) * 14 * falloff;
+          kvx = (dx / dist) * 14 * falloff;
+          kvy = ((dy / dist) * 8 + 5) * falloff;
+          kvz = (dz / dist) * 14 * falloff;
+        }
+        if (isCoopActive() && !M.isHost()) {
+          e.hitFlash = 0.14;
+          hitmarkerTimer = 0.12;
+          A.hit();
+          M.sendEnemyHit(k, pDmg, kvx, kvy, kvz);
+        } else {
+          damageEnemy(e, pDmg);
+          e.vx += kvx;
+          e.vy += kvy;
+          e.vz += kvz;
         }
       }
     }
@@ -1172,6 +1614,9 @@
     spawnBurst(hit.x, hit.y, hit.z, 10, 6.0, 0.25, 0.35, 0.22, 0.95, 1.0, 0);
     A.grapple();
     rumblePad(70, 0.25, 0.15);
+    if (isCoopActive()) {
+      M.sendAction('grapple', hit.x, hit.y, hit.z);
+    }
   }
 
   function triggerHeal() {
@@ -1183,13 +1628,16 @@
     triggerFlash('heal');
     A.heal();
     rumblePad(90, 0.2, 0.1);
+    if (isCoopActive()) M.sendAction('heal', player.x, player.y, player.z);
   }
 
-  function damageEnemy(e, dmg) {
+  function damageEnemy(e, dmg, fromRemote, killerSlot) {
     e.hp -= dmg;
     e.hitFlash = 0.14;
-    hitmarkerTimer = 0.12;
-    A.hit();
+    if (!fromRemote) {
+      hitmarkerTimer = 0.12;
+      A.hit();
+    }
 
     if (e.hp <= 0) {
       if (e.type === 4) {
@@ -1212,19 +1660,50 @@
       comboTimer = 5.0;
       var isBossKill = e.type === 3 || e.type === 7 || e.type === 9;
       var basePts = e.type === 9 ? 2200 : (isBossKill ? 1200 : (e.type === 6 ? 260 : (e.type === 8 ? 210 : (e.type === 5 ? 190 : (e.type === 2 ? 220 : (e.type === 1 ? 160 : 120))))));
-      score += Math.round(basePts * combo);
-      player.energy = Math.min(player.maxEnergy, player.energy + (isBossKill ? 40 : 10));
+      var ptsGained = Math.round(basePts * combo);
+      score += ptsGained;
+      if (!fromRemote) {
+        player.energy = Math.min(player.maxEnergy, player.energy + (isBossKill ? 40 : 10));
+      }
 
       var colR = e.type === 7 ? 0.30 : (e.type === 5 ? 0.25 : (e.type === 8 ? 0.72 : 1.0));
       var colG = e.type === 7 ? 0.98 : (e.type === 5 ? 0.95 : (e.type === 8 ? 0.96 : (e.type === 3 ? 0.35 : (e.type === 9 ? 0.38 : 0.45))));
       var colB = e.type === 7 ? 0.50 : (e.type === 5 ? 0.42 : (e.type === 8 ? 0.22 : (e.type === 3 ? 0.85 : (e.type === 9 ? 0.08 : 0.16))));
       spawnBurst(e.x, e.y, e.z, e.type === 9 ? 44 : (isBossKill ? 36 : 16), 10, 0.34, 0.5, colR, colG, colB, 10);
       A.explode();
+
+      if (isCoopActive() && M.isHost()) {
+        var eIdx = enemies.indexOf(e);
+        if (eIdx >= 0) {
+          M.sendEnemyKill(eIdx, e.type, e.x, e.y, e.z, ptsGained, killerSlot || M.getMySlot());
+        }
+      }
+    }
+  }
+
+  function handleLocalDown(reason) {
+    if (!isCoopActive()) {
+      finishGame(false, reason);
+      return;
+    }
+    if (!localAlive) return;
+    localAlive = false;
+    player.hp = 0;
+    player.grappleActive = false;
+    M.sendPlayerStatus(false);
+
+    if (M.hasAliveTeammate()) {
+      coopRespawnTimer = 4.0;
+      if (coopRespawnBanner) coopRespawnBanner.classList.remove('hidden');
+      if (coopRespawnText) coopRespawnText.textContent = '復活まで 4 秒...';
+    } else {
+      M.sendGameOver(false, reason || 'hp');
+      finishGame(false, reason || 'hp');
     }
   }
 
   function applyPlayerKnockback(dirX, dirZ, kb, kbUp) {
-    if (gameMode === 'free' || player.hurtInvuln > 0 || gameState !== 'PLAYING') return;
+    if (gameMode === 'free' || !localAlive || player.hurtInvuln > 0 || (gameState !== 'PLAYING' && !(isCoopActive() && gameState === 'PAUSED'))) return;
     var len = Math.hypot(dirX, dirZ) || 1;
     var nx = dirX / len;
     var nz = dirZ / len;
@@ -1236,7 +1715,7 @@
   }
 
   function hurtPlayer(dmg) {
-    if (gameMode === 'free' || player.hurtInvuln > 0 || gameState !== 'PLAYING') return;
+    if (gameMode === 'free' || !localAlive || player.hurtInvuln > 0 || (gameState !== 'PLAYING' && !(isCoopActive() && gameState === 'PAUSED'))) return;
     player.hp -= dmg;
     player.hurtInvuln = 0.22;
     triggerFlash('damage');
@@ -1244,12 +1723,12 @@
     rumblePad(180, 0.4, 0.65);
     if (player.hp <= 0) {
       player.hp = 0;
-      finishGame(false);
+      handleLocalDown('hp');
     }
   }
 
   function hurtPlayerConstant(dmg, awayX, awayZ) {
-    if (gameMode === 'free' || gameState !== 'PLAYING' || player.hazardCooldown > 0) return;
+    if (gameMode === 'free' || !localAlive || (gameState !== 'PLAYING' && !(isCoopActive() && gameState === 'PAUSED')) || player.hazardCooldown > 0) return;
     player.hazardCooldown = 0.45;
     player.hp -= dmg; // Exact constant damage (ignores stage multipliers)
     var len = Math.hypot(awayX, awayZ) || 1;
@@ -1262,7 +1741,7 @@
     rumblePad(160, 0.45, 0.6);
     if (player.hp <= 0) {
       player.hp = 0;
-      finishGame(false);
+      handleLocalDown('hp');
     }
   }
 
@@ -1301,6 +1780,35 @@
   // Simulation Update
   function updateSimulation(dt) {
     runTime += dt;
+    var coop = isCoopActive();
+    var coopHost = coop && M.isHost();
+
+    if (coop) {
+      M.updateRemote(dt);
+      if (coopPlayersPill && hudCoopInfo) {
+        setClassCached('coopShow', coopPlayersPill, 'hidden', false);
+        setTextCached('coopInfo', hudCoopInfo, M.getMySlot() + 'P / ' + M.getConnectedCount() + '人');
+      }
+      if (!localAlive) {
+        coopRespawnTimer -= dt;
+        if (coopRespawnText) coopRespawnText.textContent = '復活まで ' + Math.max(1, Math.ceil(coopRespawnTimer)) + ' 秒...';
+        if (coopRespawnTimer <= 0) {
+          localAlive = true;
+          var spOffRev = M.getSpawnOffset(M.getMySlot());
+          player.x = W.spawnPoint.x + spOffRev[0];
+          player.y = W.spawnPoint.y;
+          player.z = W.spawnPoint.z + spOffRev[1];
+          player.vx = 0; player.vy = 0; player.vz = 0;
+          player.hp = 75;
+          player.hurtInvuln = 2.0;
+          player.jumpsLeft = 2;
+          if (coopRespawnBanner) coopRespawnBanner.classList.add('hidden');
+          M.sendPlayerStatus(true);
+        }
+      }
+    } else if (coopPlayersPill) {
+      setClassCached('coopShow', coopPlayersPill, 'hidden', true);
+    }
 
     if (waveBannerTimer > 0) {
       waveBannerTimer -= dt;
@@ -1355,8 +1863,8 @@
       firePulseRifle();
     }
 
-    // Update moving lifts before player movement/collision
-    W.update(totalTime, dt, player, PLAYER_RADIUS, PLAYER_HEIGHT);
+    // Update moving lifts before player movement/collision (deterministic runTime in Co-op)
+    W.update(coop ? runTime : totalTime, dt, localAlive ? player : null, PLAYER_RADIUS, PLAYER_HEIGHT);
 
     // Grapple range check for crosshair indicator
     getForwardVec(player.yaw, player.pitch, tmpFwd);
@@ -1462,14 +1970,14 @@
       A.jumpPad();
     }
 
-    // Falling below arena triggers immediate Game Over
-    if (player.y < -26) {
+    // Falling below arena triggers immediate Game Over (or Co-op respawn if teammate alive)
+    if (localAlive && player.y < -26) {
       player.hp = 0;
       player.grappleActive = false;
       triggerFlash('damage');
       A.hurt();
-      finishGame(false, 'fall');
-      return;
+      handleLocalDown('fall');
+      if (!coop || gameState === 'RESULT') return;
     }
 
     // Crystals pickup & respawn
@@ -1492,6 +2000,7 @@
         comboTimer = 5.0;
         spawnBurst(cr.x, cr.y, cr.z, 10, 5.5, 0.22, 0.35, 0.3, 1.0, 0.65, 2);
         A.pickup();
+        if (coop) M.sendCrystalPicked(c);
       }
     }
 
@@ -1530,7 +2039,15 @@
         if (pp.kind === 1) {
           detonatePlasma(nx, ny, nz);
         } else {
-          damageEnemy(hitEnemy, 18);
+          if (coop && !coopHost) {
+            var hitIdx = enemies.indexOf(hitEnemy);
+            hitEnemy.hitFlash = 0.14;
+            hitmarkerTimer = 0.12;
+            A.hit();
+            if (hitIdx >= 0) M.sendEnemyHit(hitIdx, 18, 0, 0, 0);
+          } else {
+            damageEnemy(hitEnemy, 18);
+          }
           spawnBurst(nx, ny, nz, 5, 5, 0.16, 0.22, 0.3, 0.95, 1.0, 4);
         }
         pp.active = false;
@@ -1550,7 +2067,7 @@
       pp.x = nx; pp.y = ny; pp.z = nz;
     }
 
-    // Update Enemies
+    // Update Enemies (Host-authoritative in Co-op; non-host smoothly interpolates Host snapshots)
     var activeEnemyCount = 0;
     for (k = 0; k < MAX_ENEMIES; k++) {
       e = enemies[k];
@@ -1565,9 +2082,31 @@
         continue;
       }
 
-      var dx = player.x - e.x;
-      var dy = (player.y + EYE_HEIGHT * 0.76) - e.y;
-      var dz = player.z - e.z;
+      if (coop && !coopHost) {
+        var st = coopSnapTargets[k];
+        if (st && st.active) {
+          var eBlend = Math.min(1, 1 - Math.exp(-14 * dt));
+          e.x += (st.tx - e.x) * eBlend;
+          e.y += (st.ty - e.y) * eBlend;
+          e.z += (st.tz - e.z) * eBlend;
+        }
+        continue;
+      }
+
+      var tgtX = player.x;
+      var tgtY = player.y + EYE_HEIGHT * 0.76;
+      var tgtZ = player.z;
+      var tgtFeetY = player.y;
+      if (coop) {
+        var nearest = M.findNearestAlivePlayer(e.x, e.y, e.z, player, localAlive, EYE_HEIGHT);
+        tgtX = nearest.x;
+        tgtY = nearest.y;
+        tgtZ = nearest.z;
+        tgtFeetY = tgtY - EYE_HEIGHT * 0.76;
+      }
+      var dx = tgtX - e.x;
+      var dy = tgtY - e.y;
+      var dz = tgtZ - e.z;
       var dist = Math.hypot(dx, dy, dz) || 1;
       var dirX = dx / dist, dirY = dy / dist, dirZ = dz / dist;
 
@@ -1577,7 +2116,7 @@
         var strafe = Math.sin(e.phase * 0.7) * 5.2;
         var txv = dirX * radial - dirZ * strafe;
         var tzv = dirZ * radial + dirX * strafe;
-        var tyv = (player.y + 4.2 + Math.sin(e.phase) * 1.1 - e.y) * 2.2;
+        var tyv = (tgtFeetY + 4.2 + Math.sin(e.phase) * 1.1 - e.y) * 2.2;
         e.vx += (txv - e.vx) * Math.min(1, 4 * dt);
         e.vy += (tyv - e.vy) * Math.min(1, 4 * dt);
         e.vz += (tzv - e.vz) * Math.min(1, 4 * dt);
@@ -1585,8 +2124,8 @@
         var rushSpd = 9.2;
         e.vx += (dirX * rushSpd - e.vx) * Math.min(1, 3.5 * dt);
         e.vz += (dirZ * rushSpd - e.vz) * Math.min(1, 3.5 * dt);
-        e.vy += ((player.y + 2.0 - e.y) * 2.5 - e.vy) * Math.min(1, 4 * dt);
-        if (dist < e.radius + 0.85) {
+        e.vy += ((tgtFeetY + 2.0 - e.y) * 2.5 - e.vy) * Math.min(1, 4 * dt);
+        if (Math.hypot(player.x - e.x, (player.y + 1.2) - e.y, player.z - e.z) < e.radius + 0.85) {
           hurtPlayer(16);
           e.vx = -dirX * 10;
           e.vz = -dirZ * 10;
@@ -1596,42 +2135,42 @@
         var sRad = dist > hoverDist + 4 ? 4.0 : (dist < hoverDist - 4 ? -4.0 : 0);
         e.vx += (dirX * sRad - e.vx) * Math.min(1, 2.5 * dt);
         e.vz += (dirZ * sRad - e.vz) * Math.min(1, 2.5 * dt);
-        e.vy += ((player.y + 8.5 + Math.sin(e.phase) * 1.0 - e.y) * 2.0 - e.vy) * Math.min(1, 3 * dt);
+        e.vy += ((tgtFeetY + 8.5 + Math.sin(e.phase) * 1.0 - e.y) * 2.0 - e.vy) * Math.min(1, 3 * dt);
       } else if (e.type === 3) { // Overlord Boss
         var bDist = 20.0;
         var bRad = dist > bDist + 4 ? 4.5 : (dist < bDist - 4 ? -3.5 : 0);
         var bStrafe = Math.cos(e.phase * 0.45) * 4.5;
         e.vx += ((dirX * bRad - dirZ * bStrafe) - e.vx) * Math.min(1, 2.2 * dt);
         e.vz += ((dirZ * bRad + dirX * bStrafe) - e.vz) * Math.min(1, 2.2 * dt);
-        e.vy += ((player.y + 7.5 + Math.sin(e.phase * 0.8) * 1.6 - e.y) * 2.0 - e.vy) * Math.min(1, 2.5 * dt);
+        e.vy += ((tgtFeetY + 7.5 + Math.sin(e.phase * 0.8) * 1.6 - e.y) * 2.0 - e.vy) * Math.min(1, 2.5 * dt);
       } else if (e.type === 5) { // Forestalis: Thorn Weaver (agile weave & hop)
         var twDist = 14.5;
         var twRad = dist > twDist + 3 ? 7.2 : (dist < twDist - 3 ? -5.5 : 0);
         var twStrafe = Math.sin(e.phase * 1.45) * 7.8;
         e.vx += ((dirX * twRad - dirZ * twStrafe) - e.vx) * Math.min(1, 4.8 * dt);
         e.vz += ((dirZ * twRad + dirX * twStrafe) - e.vz) * Math.min(1, 4.8 * dt);
-        e.vy += ((player.y + 3.6 + Math.abs(Math.sin(e.phase * 1.6)) * 2.6 - e.y) * 2.8 - e.vy) * Math.min(1, 4.5 * dt);
+        e.vy += ((tgtFeetY + 3.6 + Math.abs(Math.sin(e.phase * 1.6)) * 2.6 - e.y) * 2.8 - e.vy) * Math.min(1, 4.5 * dt);
       } else if (e.type === 6) { // Volcano Seum: Magma Laser Striker (mid-high circle)
         var mbDist = 21.0;
         var mbRad = dist > mbDist + 4 ? 4.8 : (dist < mbDist - 4 ? -3.8 : 0);
         var mbStrafe = Math.cos(e.phase * 0.7) * 5.8;
         e.vx += ((dirX * mbRad - dirZ * mbStrafe) - e.vx) * Math.min(1, 2.8 * dt);
         e.vz += ((dirZ * mbRad + dirX * mbStrafe) - e.vz) * Math.min(1, 2.8 * dt);
-        e.vy += ((player.y + 7.6 + Math.sin(e.phase * 0.9) * 1.4 - e.y) * 2.2 - e.vy) * Math.min(1, 2.8 * dt);
+        e.vy += ((tgtFeetY + 7.6 + Math.sin(e.phase * 0.9) * 1.4 - e.y) * 2.2 - e.vy) * Math.min(1, 2.8 * dt);
       } else if (e.type === 7) { // Forestalis Boss: Sylvan Warden
         var swDist = 19.0;
         var swRad = dist > swDist + 4 ? 4.8 : (dist < swDist - 4 ? -3.5 : 0);
         var swStrafe = Math.sin(e.phase * 0.55) * 5.6;
         e.vx += ((dirX * swRad - dirZ * swStrafe) - e.vx) * Math.min(1, 2.5 * dt);
         e.vz += ((dirZ * swRad + dirX * swStrafe) - e.vz) * Math.min(1, 2.5 * dt);
-        e.vy += ((player.y + 7.2 + Math.sin(e.phase * 1.1) * 2.0 - e.y) * 2.2 - e.vy) * Math.min(1, 2.6 * dt);
+        e.vy += ((tgtFeetY + 7.2 + Math.sin(e.phase * 1.1) * 2.0 - e.y) * 2.2 - e.vy) * Math.min(1, 2.6 * dt);
       } else if (e.type === 8) { // Forestalis 2nd New Enemy: Canopy Stalker (fast zig-zag bound & pounce)
         var csSpd = 11.2;
         var csZig = Math.sin(e.phase * 2.4) * 6.8;
         e.vx += ((dirX * csSpd - dirZ * csZig) - e.vx) * Math.min(1, 5.2 * dt);
         e.vz += ((dirZ * csSpd + dirX * csZig) - e.vz) * Math.min(1, 5.2 * dt);
-        e.vy += ((player.y + 2.4 + Math.abs(Math.sin(e.phase * 2.1)) * 2.8 - e.y) * 3.4 - e.vy) * Math.min(1, 5.0 * dt);
-        if (dist < e.radius + 0.95) {
+        e.vy += ((tgtFeetY + 2.4 + Math.abs(Math.sin(e.phase * 2.1)) * 2.8 - e.y) * 3.4 - e.vy) * Math.min(1, 5.0 * dt);
+        if (Math.hypot(player.x - e.x, (player.y + 1.2) - e.y, player.z - e.z) < e.radius + 0.95) {
           hurtPlayer(Math.round(21 * (currentArenaMap === 'forest' ? 1.22 : 1.0)));
           e.vx = -dirX * 11;
           e.vz = -dirZ * 11;
@@ -1642,7 +2181,7 @@
         var icStrafe = Math.cos(e.phase * 0.48) * 5.8;
         e.vx += ((dirX * icRad - dirZ * icStrafe) - e.vx) * Math.min(1, 2.4 * dt);
         e.vz += ((dirZ * icRad + dirX * icStrafe) - e.vz) * Math.min(1, 2.4 * dt);
-        e.vy += ((player.y + 8.8 + Math.sin(e.phase * 0.7) * 1.8 - e.y) * 2.0 - e.vy) * Math.min(1, 2.5 * dt);
+        e.vy += ((tgtFeetY + 8.8 + Math.sin(e.phase * 0.7) * 1.8 - e.y) * 2.0 - e.vy) * Math.min(1, 2.5 * dt);
       }
 
       e.x += e.vx * dt;
@@ -1786,8 +2325,8 @@
       }
     }
 
-    // Wave progression in Arena Mode
-    if (gameMode === 'arena') {
+    // Wave progression in Arena Mode (Host-only when in Co-op)
+    if (gameMode === 'arena' && (!coop || coopHost)) {
       if (activeEnemyCount === 0) {
         if (wave === 5 && !endlessMode) {
           if (waveClearTimer === 0) {
@@ -1796,6 +2335,7 @@
           }
           waveClearTimer += dt;
           if (waveClearTimer >= 1.4) {
+            if (coop) M.sendGameOver(true, 'clear');
             finishGame(true);
             return;
           }
@@ -1806,6 +2346,7 @@
             waveBanner.classList.remove('hidden');
             waveBannerTimer = 2.0;
             player.hp = Math.min(player.maxHp, player.hp + 20);
+            if (coop) M.sendWaveEvent('clear', wave, waveBanner.textContent);
           }
           waveClearTimer += dt;
           if (waveClearTimer >= 2.2) {
@@ -1813,6 +2354,19 @@
             startWave(wave + 1);
           }
         }
+      }
+    }
+
+    // Flush Co-op network packets
+    if (coop) {
+      var nowMs = Date.now();
+      M.tickSendPlayerState(nowMs, player, localAlive);
+      if (coopHost) {
+        if (coopBoltBatch.length > 0) {
+          M.sendEnemyBolts(coopBoltBatch);
+          coopBoltBatch.length = 0;
+        }
+        M.tickSendEnemySnapshot(nowMs, wave, score, kills, enemies, MAX_ENEMIES);
       }
     }
 
@@ -1834,9 +2388,20 @@
     updateHud(activeEnemyCount);
   }
 
-  function spawnEnemyBolt(x, y, z, dx, dy, dz, speed, dmg, scale, r, g, b, rodLen, kb, kbUp) {
+  function spawnEnemyBolt(x, y, z, dx, dy, dz, speed, dmg, scale, r, g, b, rodLen, kb, kbUp, skipNet) {
     var dLen = Math.hypot(dx, dy, dz) || 1;
     var ndx = dx / dLen, ndy = dy / dLen, ndz = dz / dLen;
+    if (!skipNet && isCoopActive() && M.isHost()) {
+      coopBoltBatch.push([
+        +x.toFixed(2), +y.toFixed(2), +z.toFixed(2),
+        +ndx.toFixed(3), +ndy.toFixed(3), +ndz.toFixed(3),
+        speed, dmg, scale,
+        r !== undefined ? r : 1.0,
+        g !== undefined ? g : 0.22,
+        b !== undefined ? b : 0.38,
+        rodLen || 0, kb || 0, kbUp || 0
+      ]);
+    }
     for (var i = 0; i < MAX_E_PROJ; i++) {
       var ep = eProj[i];
       if (!ep.active) {
@@ -2392,6 +2957,11 @@
       );
     }
 
+    // 6.5 Remote Co-op Players & Floating Nametags
+    if (isCoopActive()) {
+      M.pushRenderInstances(R, camX, camY, camZ, camYaw, camPitch, camFov, totalTime, W);
+    }
+
     // 7. First-Person Dual Weapons (View-Model Pass)
     if (gameState !== 'TITLE' && gameState !== 'NAME_ENTRY' && gameState !== 'STAGE_SELECT') {
       var bobX = player.grounded ? Math.cos(player.bobPhase) * 0.012 : 0;
@@ -2616,14 +3186,18 @@
       padMenuStickLatch = stickHoriz;
 
       if (justPressed(14) || justPressed(15) || stickSwitch) {
-        highlightStageButton(selectedStage === 'arena' ? 'free' : 'arena', true);
+        var gpOrder = ['arena', 'multi', 'free'];
+        var gpIdx = gpOrder.indexOf(selectedStage);
+        if (gpIdx < 0) gpIdx = 0;
+        var gpDir = (justPressed(14) || (stickSwitch && sx < 0)) ? -1 : 1;
+        highlightStageButton(gpOrder[(gpIdx + gpDir + gpOrder.length) % gpOrder.length], true);
       }
       if (justPressed(0) || justPressed(9)) {
         startStage(selectedStage);
       } else if (justPressed(1)) {
         goToNameScreen();
       }
-    } else if (gameState === 'ARENA_STAGE_SELECT') {
+    } else if (gameState === 'ARENA_STAGE_SELECT' || gameState === 'MULTI_STAGE_VOTE') {
       var ax = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
       var aHoriz = Math.abs(ax) > 0.55;
       var aSwitch = aHoriz && !padMenuStickLatch;
@@ -2637,7 +3211,14 @@
       if (justPressed(0) || justPressed(9)) {
         startArenaMap(selectedArenaMap);
       } else if (justPressed(1)) {
-        goToStageScreen();
+        if (gameState === 'MULTI_STAGE_VOTE') {
+          stopMultiTimers();
+          if (M) M.disconnect();
+          resetArenaStageScreenToSolo();
+          goToMultiRoomScreen();
+        } else {
+          goToStageScreen();
+        }
       }
     } else if (gameState === 'PAUSED') {
       if (justPressed(0) || justPressed(9)) {
@@ -2671,7 +3252,7 @@
   }
 
   function isMenuPadState() {
-    return gameState === 'TITLE' || gameState === 'NAME_ENTRY' || gameState === 'STAGE_SELECT' || gameState === 'ARENA_STAGE_SELECT';
+    return gameState === 'TITLE' || gameState === 'NAME_ENTRY' || gameState === 'STAGE_SELECT' || gameState === 'ARENA_STAGE_SELECT' || gameState === 'MULTI_ROOM' || gameState === 'MULTI_LOBBY' || gameState === 'MULTI_STAGE_VOTE';
   }
 
   function updateGamepadBadge() {
@@ -2736,7 +3317,7 @@
 
     pollGamepad(dt);
 
-    if (gameState === 'PLAYING') {
+    if (gameState === 'PLAYING' || (isCoopActive() && gameState === 'PAUSED')) {
       updateSimulation(dt);
     }
 
@@ -2766,12 +3347,27 @@
     fpsAccum = 0;
     fpsFrames = 0;
     rafId = requestAnimationFrame(tick);
+    if (!bgTickTimer) {
+      bgTickTimer = setInterval(function () {
+        if (isCoopActive() && document.hidden && (gameState === 'PLAYING' || gameState === 'PAUSED')) {
+          var now = performance.now();
+          var dt = Math.min(0.05, Math.max(0.01, (now - lastFrameTime) * 0.001));
+          lastFrameTime = now;
+          totalTime += dt;
+          updateSimulation(dt);
+        }
+      }, 50);
+    }
   }
 
   function stopLoop() {
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
+    }
+    if (bgTickTimer) {
+      clearInterval(bgTickTimer);
+      bgTickTimer = 0;
     }
   }
 
@@ -2799,13 +3395,13 @@
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden && gameState === 'PLAYING') {
+      if (document.hidden && gameState === 'PLAYING' && !isCoopActive()) {
         pauseGame();
       }
     });
 
     window.addEventListener('blur', function () {
-      if (gameState === 'PLAYING') {
+      if (gameState === 'PLAYING' && !isCoopActive()) {
         pauseGame();
       }
     });
@@ -2886,7 +3482,11 @@
         }
         if (code === 'ArrowLeft' || code === 'ArrowRight') {
           e.preventDefault();
-          highlightStageButton(selectedStage === 'arena' ? 'free' : 'arena', true);
+          var order = ['arena', 'multi', 'free'];
+          var curIdx = order.indexOf(selectedStage);
+          if (curIdx < 0) curIdx = 0;
+          var nextIdx = (curIdx + (code === 'ArrowRight' ? 1 : -1) + order.length) % order.length;
+          highlightStageButton(order[nextIdx], true);
           return;
         }
         if ((code === 'Enter' || code === 'Space') && !e.repeat) {
@@ -2896,10 +3496,35 @@
         }
       }
 
-      if (gameState === 'ARENA_STAGE_SELECT') {
+      if (gameState === 'MULTI_ROOM') {
         if (code === 'Escape' && !e.repeat) {
           e.preventDefault();
           goToStageScreen();
+          return;
+        }
+        if (document.activeElement === joinRoomCodeInput) return;
+      }
+
+      if (gameState === 'MULTI_LOBBY') {
+        if (code === 'Escape' && !e.repeat) {
+          e.preventDefault();
+          if (M) M.disconnect();
+          goToMultiRoomScreen();
+          return;
+        }
+      }
+
+      if (gameState === 'ARENA_STAGE_SELECT' || gameState === 'MULTI_STAGE_VOTE') {
+        if (code === 'Escape' && !e.repeat) {
+          e.preventDefault();
+          if (gameState === 'MULTI_STAGE_VOTE') {
+            stopMultiTimers();
+            if (M) M.disconnect();
+            resetArenaStageScreenToSolo();
+            goToMultiRoomScreen();
+          } else {
+            goToStageScreen();
+          }
           return;
         }
         if (code === 'ArrowLeft') {
@@ -3138,6 +3763,12 @@
         startStage('arena');
       });
     }
+    if (stageMultiBtn) {
+      stageMultiBtn.addEventListener('mouseenter', clearStageFocusRing);
+      stageMultiBtn.addEventListener('click', function () {
+        startStage('multi');
+      });
+    }
     if (stagePracticeBtn) {
       stagePracticeBtn.addEventListener('mouseenter', clearStageFocusRing);
       stagePracticeBtn.addEventListener('click', function () {
@@ -3145,8 +3776,95 @@
       });
     }
 
+    // Multiplayer Room & Lobby Events (Phase 1)
+    if (backFromMultiRoomBtn) {
+      backFromMultiRoomBtn.addEventListener('click', function () {
+        goToStageScreen();
+      });
+    }
+    if (copyGeneratedCodeBtn) {
+      copyGeneratedCodeBtn.addEventListener('click', function () {
+        copyTextSafe(generatedRoomCode, copyGeneratedCodeBtn);
+      });
+    }
+    if (regenRoomCodeBtn) {
+      regenRoomCodeBtn.addEventListener('click', function () {
+        refreshGeneratedRoomCode();
+        setMultiRoomStatus('新しい招待コードを生成しました', '');
+      });
+    }
+    if (createRoomBtn) {
+      createRoomBtn.addEventListener('click', function () {
+        if (!M) return;
+        if (!generatedRoomCode) refreshGeneratedRoomCode();
+        setMultiRoomStatus('ルーム ' + generatedRoomCode + ' へ接続中...', '');
+        M.connect(generatedRoomCode, currentPlayerName);
+      });
+    }
+    if (joinRoomCodeInput) {
+      joinRoomCodeInput.addEventListener('input', updateJoinCodeCounter);
+      joinRoomCodeInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.isComposing && gameState === 'MULTI_ROOM') {
+          e.preventDefault();
+          if (joinRoomBtn) joinRoomBtn.click();
+        }
+      });
+    }
+    if (joinRoomBtn) {
+      joinRoomBtn.addEventListener('click', function () {
+        if (!M || !joinRoomCodeInput) return;
+        var codeVal = joinRoomCodeInput.value.trim().toLowerCase();
+        if (!M.ROOM_CODE_RE.test(codeVal)) {
+          setMultiRoomStatus('英小文字・数字6桁の招待コードを入力してください', 'error');
+          return;
+        }
+        setMultiRoomStatus('ルーム ' + codeVal + ' へ入室中...', '');
+        M.connect(codeVal, currentPlayerName);
+      });
+    }
+    if (leaveLobbyBtn) {
+      leaveLobbyBtn.addEventListener('click', function () {
+        if (M) M.disconnect();
+        goToMultiRoomScreen();
+      });
+    }
+    if (copyLobbyCodeBtn) {
+      copyLobbyCodeBtn.addEventListener('click', function () {
+        if (M) copyTextSafe(M.getRoomCode(), copyLobbyCodeBtn);
+      });
+    }
+    var skinColorBtns = document.querySelectorAll('.skin-color-btn');
+    for (var sci = 0; sci < skinColorBtns.length; sci++) {
+      skinColorBtns[sci].addEventListener('click', function () {
+        if (!M || !M.isConnected()) return;
+        var cVal = Number(this.getAttribute('data-color'));
+        M.sendSkin(cVal, M.getMyDesign());
+      });
+    }
+    var skinDesignBtns = document.querySelectorAll('.skin-design-btn');
+    for (var sdi = 0; sdi < skinDesignBtns.length; sdi++) {
+      skinDesignBtns[sdi].addEventListener('click', function () {
+        if (!M || !M.isConnected()) return;
+        var dVal = Number(this.getAttribute('data-design'));
+        M.sendSkin(M.getMyColor(), dVal);
+      });
+    }
+    if (lobbyReadyBtn) {
+      lobbyReadyBtn.addEventListener('click', function () {
+        if (!M || !M.isConnected()) return;
+        M.sendReady(!M.getMyReady());
+      });
+    }
+
     if (backToModeBtn) {
       backToModeBtn.addEventListener('click', function () {
+        if (gameState === 'MULTI_STAGE_VOTE') {
+          stopMultiTimers();
+          if (M) M.disconnect();
+          resetArenaStageScreenToSolo();
+          goToMultiRoomScreen();
+          return;
+        }
         goToStageScreen();
       });
     }
@@ -3180,15 +3898,33 @@
     });
 
     document.getElementById('pauseStageBtn').addEventListener('click', function () {
+      if (isCoopActive()) {
+        isCoopSession = false;
+        if (M) M.disconnect();
+        if (coopPlayersPill) coopPlayersPill.classList.add('hidden');
+        if (coopRespawnBanner) coopRespawnBanner.classList.add('hidden');
+        goToMultiRoomScreen();
+        return;
+      }
       if (gameMode === 'arena') goToArenaStageScreen();
       else goToStageScreen();
     });
 
     document.getElementById('backTitleBtn').addEventListener('click', function () {
+      if (isCoopActive()) {
+        isCoopSession = false;
+        if (M) M.disconnect();
+        if (coopPlayersPill) coopPlayersPill.classList.add('hidden');
+        if (coopRespawnBanner) coopRespawnBanner.classList.add('hidden');
+      }
       goToTitleScreen();
     });
 
     document.getElementById('retryBtn').addEventListener('click', function () {
+      if (isCoopActive()) {
+        M.sendBackLobby();
+        return;
+      }
       resetRun(gameMode, false);
       enterPlaying();
     });
@@ -3202,11 +3938,25 @@
     });
 
     document.getElementById('resultStageBtn').addEventListener('click', function () {
+      if (isCoopActive()) {
+        isCoopSession = false;
+        if (M) M.disconnect();
+        if (coopPlayersPill) coopPlayersPill.classList.add('hidden');
+        if (coopRespawnBanner) coopRespawnBanner.classList.add('hidden');
+        goToMultiRoomScreen();
+        return;
+      }
       if (gameMode === 'arena') goToArenaStageScreen();
       else goToStageScreen();
     });
 
     document.getElementById('resultTitleBtn').addEventListener('click', function () {
+      if (isCoopActive()) {
+        isCoopSession = false;
+        if (M) M.disconnect();
+        if (coopPlayersPill) coopPlayersPill.classList.add('hidden');
+        if (coopRespawnBanner) coopRespawnBanner.classList.add('hidden');
+      }
       goToTitleScreen();
     });
 
@@ -3292,6 +4042,183 @@
         'SKY COREはPC向け（キーボード＆マウス、またはPC接続ゲームパッド）操作専用の3Dゲームです。スマートフォン・タブレットには対応していません。';
       document.getElementById('guardContinueBtn').classList.remove('hidden');
       guardModal.classList.remove('hidden');
+    }
+
+    if (M) {
+      M.setCallbacks({
+        onWelcome: function () {
+          setMultiRoomStatus('入室しました！', 'ok');
+          goToMultiLobbyScreen();
+        },
+        onRoomUpdate: function () {
+          if (gameState === 'MULTI_LOBBY') renderLobbyUI();
+        },
+        onLobbyReset: function () {
+          isCoopSession = false;
+          if (coopPlayersPill) coopPlayersPill.classList.add('hidden');
+          if (coopRespawnBanner) coopRespawnBanner.classList.add('hidden');
+          stopMultiTimers();
+          resetArenaStageScreenToSolo();
+          goToMultiLobbyScreen();
+        },
+        onVoteStart: function (deadline) {
+          goToMultiStageVoteScreen(deadline);
+        },
+        onVotesUpdate: function (voteList) {
+          if (gameState === 'MULTI_STAGE_VOTE') renderVoteBadges(voteList);
+        },
+        onStageDecided: function (stage, startAtMs) {
+          showStageDecidedPopup(stage, startAtMs);
+        },
+        onGameStart: function (stage) {
+          stopMultiTimers();
+          resetArenaStageScreenToSolo();
+          isCoopSession = true;
+          var safeMap = (stage === 'forest' || stage === 'volcano') ? stage : 'sky';
+          currentArenaMap = safeMap;
+          selectedArenaMap = safeMap;
+          W.buildStage(safeMap);
+          R.setTheme(safeMap);
+          resetRun('arena', false);
+          enterPlaying();
+        },
+        onPeerLeft: function () {
+          if (gameState === 'PLAYING' && !localAlive && !M.hasAliveTeammate()) {
+            M.sendGameOver(false, 'hp');
+            finishGame(false, 'hp');
+          }
+        },
+        onHostMigrated: function () {
+          if (isCoopActive() && gameState === 'PLAYING') {
+            waveBanner.textContent = 'HOST 引き継ぎ完了 (' + M.getMySlot() + 'P)';
+            waveBanner.classList.remove('hidden');
+            waveBannerTimer = 2.0;
+          }
+        },
+        onEnemySnapshot: function (snap) {
+          if (!isCoopActive() || M.isHost()) return;
+          if (typeof snap.w === 'number') wave = snap.w;
+          if (typeof snap.sc === 'number') score = snap.sc;
+          if (typeof snap.kl === 'number') kills = snap.kl;
+          var present = new Uint8Array(MAX_ENEMIES);
+          var list = snap.e || [];
+          for (var li = 0; li < list.length; li++) {
+            var row = list[li];
+            var idx = row[0];
+            if (idx < 0 || idx >= MAX_ENEMIES) continue;
+            present[idx] = 1;
+            var en = enemies[idx];
+            var st = coopSnapTargets[idx];
+            var wasActive = en.active;
+            en.active = true;
+            en.type = row[1];
+            st.active = true;
+            st.tx = row[2]; st.ty = row[3]; st.tz = row[4];
+            if (!wasActive) {
+              en.x = row[2]; en.y = row[3]; en.z = row[4];
+            }
+            en.vx = row[5]; en.vy = row[6]; en.vz = row[7];
+            en.hp = row[8];
+            en.maxHp = row[9];
+            en.chargeTime = row[10] || 0;
+            en.radius = (en.type === 9) ? 2.8 : (en.type === 7 ? 2.55 : (en.type === 3 ? 2.4 : (en.type === 6 ? 1.25 : 1.05)));
+          }
+          for (var ei = 0; ei < MAX_ENEMIES; ei++) {
+            if (!present[ei] && enemies[ei].active) {
+              enemies[ei].active = false;
+              coopSnapTargets[ei].active = false;
+            }
+          }
+        },
+        onEnemyBolts: function (bolts) {
+          if (!isCoopActive() || M.isHost()) return;
+          for (var bi = 0; bi < bolts.length; bi++) {
+            var b = bolts[bi];
+            spawnEnemyBolt(b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14], true);
+          }
+        },
+        onEnemyHitRequest: function (msg) {
+          if (!isCoopActive() || !M.isHost()) return;
+          var idx = msg.i;
+          if (idx < 0 || idx >= MAX_ENEMIES) return;
+          var en = enemies[idx];
+          if (!en || !en.active) return;
+          en.vx += msg.vx || 0;
+          en.vy += msg.vy || 0;
+          en.vz += msg.vz || 0;
+          damageEnemy(en, msg.d || 18, true, msg.s);
+        },
+        onEnemyKilled: function (msg) {
+          if (!isCoopActive()) return;
+          var idx = msg.i;
+          if (idx >= 0 && idx < MAX_ENEMIES) {
+            enemies[idx].active = false;
+            coopSnapTargets[idx].active = false;
+          }
+          var isBossKill = msg.ty === 3 || msg.ty === 7 || msg.ty === 9;
+          var colR = msg.ty === 7 ? 0.30 : (msg.ty === 5 ? 0.25 : (msg.ty === 8 ? 0.72 : 1.0));
+          var colG = msg.ty === 7 ? 0.98 : (msg.ty === 5 ? 0.95 : (msg.ty === 8 ? 0.96 : (msg.ty === 3 ? 0.35 : (msg.ty === 9 ? 0.38 : 0.45))));
+          var colB = msg.ty === 7 ? 0.50 : (msg.ty === 5 ? 0.42 : (msg.ty === 8 ? 0.22 : (msg.ty === 3 ? 0.85 : (msg.ty === 9 ? 0.08 : 0.16))));
+          spawnBurst(msg.x, msg.y, msg.z, msg.ty === 9 ? 44 : (isBossKill ? 36 : 16), 10, 0.34, 0.5, colR, colG, colB, 10);
+          A.explode();
+        },
+        onWaveEvent: function (msg) {
+          if (!isCoopActive()) return;
+          wave = msg.w || wave;
+          if (msg.txt) {
+            waveBanner.textContent = msg.txt;
+            waveBanner.classList.remove('hidden');
+            waveBannerTimer = 2.6;
+          }
+          if (msg.k === 'clear') {
+            A.waveClear();
+            if (localAlive) player.hp = Math.min(player.maxHp, player.hp + 20);
+          }
+        },
+        onCrystalPicked: function (idx) {
+          if (idx >= 0 && idx < crystals.length && crystals[idx].active) {
+            var cr = crystals[idx];
+            cr.active = false;
+            cr.respawnTimer = 18.0;
+            spawnBurst(cr.x, cr.y, cr.z, 10, 5.5, 0.22, 0.35, 0.3, 1.0, 0.65, 2);
+          }
+        },
+        onPlayerStatus: function () {
+          if (isCoopActive() && gameState === 'PLAYING' && !localAlive && !M.hasAliveTeammate()) {
+            M.sendGameOver(false, 'hp');
+            finishGame(false, 'hp');
+          }
+        },
+        onRemoteAction: function (msg) {
+          if (msg.k === 'detonate') {
+            spawnBurst(msg.x, msg.y, msg.z, 20, 11.0, 0.38, 0.42, 1.0, 0.54, 0.22, 12);
+            A.explode();
+          } else if (msg.k === 'heal') {
+            spawnBurst(msg.x, msg.y + 1.2, msg.z, 10, 4.0, 0.22, 0.4, 0.25, 0.98, 0.62, -2);
+          } else if (msg.k === 'jump') {
+            spawnBurst(msg.x, msg.y + 0.1, msg.z, 8, 4.5, 0.18, 0.3, 0.25, 0.92, 1.0, 2);
+          }
+        },
+        onGameOver: function (victory, reason) {
+          if (isCoopActive() && gameState !== 'RESULT') {
+            finishGame(victory, reason);
+          }
+        },
+        onError: function (code, msg) {
+          setMultiRoomStatus(msg || ('エラー: ' + code), 'error');
+        },
+        onDisconnected: function () {
+          isCoopSession = false;
+          if (coopPlayersPill) coopPlayersPill.classList.add('hidden');
+          if (coopRespawnBanner) coopRespawnBanner.classList.add('hidden');
+          if (gameState === 'MULTI_LOBBY' || gameState === 'MULTI_STAGE_VOTE' || gameState === 'PLAYING' || gameState === 'PAUSED' || gameState === 'RESULT') {
+            stopMultiTimers();
+            resetArenaStageScreenToSolo();
+            goToMultiRoomScreen();
+            setMultiRoomStatus('サーバーとの接続が切断されました', 'error');
+          }
+        }
+      });
     }
 
     bindEvents();
