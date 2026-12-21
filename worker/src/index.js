@@ -475,6 +475,16 @@ export class CoopRoom extends DurableObject {
         ws.serializeAttachment(att);
         msg.s = att.slot;
         this.broadcast(msg, ws);
+        if (!att.alive && meta.phase === "playing") {
+          const entries = this.getPeerEntries();
+          if (entries.length > 0 && entries.every((e) => e.att.alive === false)) {
+            this.broadcast({
+              t: "over",
+              v: false,
+              r: msg.r || "hp"
+            });
+          }
+        }
         return;
       }
 
@@ -535,6 +545,14 @@ export class CoopRoom extends DurableObject {
       serverNow: Date.now(),
       state: snap
     });
+
+    if (meta.phase === "playing" && entries.every((e) => e.att.alive === false)) {
+      this.broadcast({
+        t: "over",
+        v: false,
+        r: "hp"
+      });
+    }
 
     if (meta.phase === "lobby") {
       await this.checkLobbyTransition(meta);

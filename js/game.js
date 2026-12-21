@@ -243,7 +243,9 @@
   var awaitingLockClick = false;
   var isCoopSession = false;
   var localAlive = true;
-  var coopRespawnTimer = 0;
+  var GHOST_SPEED = 16.0;
+  var padGhostUp = false;
+  var padGhostDown = false;
   var coopBoltBatch = [];
   var bgTickTimer = 0;
   var coopSnapTargets = [];
@@ -590,7 +592,6 @@
     var spOff = isCoopActive() ? M.getSpawnOffset(M.getMySlot()) : [0, 0];
     player.x = W.spawnPoint.x + spOff[0]; player.y = W.spawnPoint.y; player.z = W.spawnPoint.z + spOff[1];
     localAlive = true;
-    coopRespawnTimer = 0;
     if (coopRespawnBanner) coopRespawnBanner.classList.add('hidden');
     coopBoltBatch.length = 0;
     for (var rst = 0; rst < MAX_ENEMIES; rst++) coopSnapTargets[rst].active = false;
@@ -1422,7 +1423,7 @@
 
   // Player Actions
   function performJump() {
-    if (gameState !== 'PLAYING') return;
+    if (gameState !== 'PLAYING' || (isCoopActive() && !localAlive)) return;
     if (player.grappleActive) {
       // Vault out of grapple with bonus upward lift & refresh double jump
       player.grappleActive = false;
@@ -1460,13 +1461,13 @@
   }
 
   function startReload() {
-    if (player.reloadTimer > 0 || player.ammo >= player.maxAmmo) return;
+    if ((isCoopActive() && !localAlive) || player.reloadTimer > 0 || player.ammo >= player.maxAmmo) return;
     player.reloadTimer = 0.72;
     A.reload();
   }
 
   function firePulseRifle() {
-    if (player.reloadTimer > 0) return;
+    if ((isCoopActive() && !localAlive) || player.reloadTimer > 0) return;
     if (player.ammo <= 0) {
       startReload();
       return;
@@ -1511,7 +1512,7 @@
   }
 
   function firePlasmaBomb() {
-    if (player.plasmaCooldown > 0) return;
+    if ((isCoopActive() && !localAlive) || player.plasmaCooldown > 0) return;
     player.plasmaCooldown = 1.6;
     player.leftRecoil = 1.0;
 
@@ -1593,7 +1594,7 @@
   }
 
   function triggerGrapple() {
-    if (player.grappleCooldown > 0) return;
+    if ((isCoopActive() && !localAlive) || player.grappleCooldown > 0) return;
     getForwardVec(player.yaw, player.pitch, tmpFwd);
     var hit = W.raycastStatic(
       player.x, player.y + EYE_HEIGHT, player.z,
@@ -1620,7 +1621,7 @@
   }
 
   function triggerHeal() {
-    if (player.healCooldown > 0 || player.energy < 25 || player.hp >= player.maxHp) return;
+    if ((isCoopActive() && !localAlive) || player.healCooldown > 0 || player.energy < 25 || player.hp >= player.maxHp) return;
     player.healCooldown = HEAL_COOLDOWN;
     player.leftRecoil = 0.6;
     player.energy -= 25;
@@ -1690,12 +1691,20 @@
     localAlive = false;
     player.hp = 0;
     player.grappleActive = false;
-    M.sendPlayerStatus(false);
+    player.reloadTimer = 0;
+    player.healHoldTimer = 0;
+    player.canGrapple = false;
+    mouseLeft = false;
+    mouseRight = false;
+    player.vx = 0;
+    player.vy = 0;
+    player.vz = 0;
+    if (player.y < -24.5) player.y = -24.5;
+    M.sendPlayerStatus(false, reason);
 
     if (M.hasAliveTeammate()) {
-      coopRespawnTimer = 4.0;
       if (coopRespawnBanner) coopRespawnBanner.classList.remove('hidden');
-      if (coopRespawnText) coopRespawnText.textContent = '復活まで 4 秒...';
+      if (coopRespawnText) coopRespawnText.textContent = '味方が戦闘中 — 自由飛行 (WASD+視点 / Space:上昇 / Shift:下降)';
     } else {
       M.sendGameOver(false, reason || 'hp');
       finishGame(false, reason || 'hp');
@@ -1787,24 +1796,12 @@
       M.updateRemote(dt);
       if (coopPlayersPill && hudCoopInfo) {
         setClassCached('coopShow', coopPlayersPill, 'hidden', false);
-        setTextCached('coopInfo', hudCoopInfo, M.getMySlot() + 'P / ' + M.getConnectedCount() + '人');
+        setTextCached('coopInfo', hudCoopInfo, M.getMySlot() + 'P' + (localAlive ? '' : ' [GHOST]') + ' / ' + M.getConnectedCount() + '人');
       }
-      if (!localAlive) {
-        coopRespawnTimer -= dt;
-        if (coopRespawnText) coopRespawnText.textContent = '復活まで ' + Math.max(1, Math.ceil(coopRespawnTimer)) + ' 秒...';
-        if (coopRespawnTimer <= 0) {
-          localAlive = true;
-          var spOffRev = M.getSpawnOffset(M.getMySlot());
-          player.x = W.spawnPoint.x + spOffRev[0];
-          player.y = W.spawnPoint.y;
-          player.z = W.spawnPoint.z + spOffRev[1];
-          player.vx = 0; player.vy = 0; player.vz = 0;
-          player.hp = 75;
-          player.hurtInvuln = 2.0;
-          player.jumpsLeft = 2;
-          if (coopRespawnBanner) coopRespawnBanner.classList.add('hidden');
-          M.sendPlayerStatus(true);
-        }
+      if (!localAlive && !M.hasAliveTeammate()) {
+        M.sendGameOver(false, 'hp');
+        finishGame(false, 'hp');
+        return;
       }
     } else if (coopPlayersPill) {
       setClassCached('coopShow', coopPlayersPill, 'hidden', true);
@@ -1838,7 +1835,7 @@
     if (player.hazardCooldown > 0) player.hazardCooldown -= dt;
 
     // 0.5s hold-to-heal (F key or Gamepad RB/R1, Y/Triangle, D-Pad Up)
-    if ((keys.KeyF || padHealHeld) && player.healCooldown <= 0 && player.energy >= 25 && player.hp < player.maxHp) {
+    if (localAlive && (keys.KeyF || padHealHeld) && player.healCooldown <= 0 && player.energy >= 25 && player.hp < player.maxHp) {
       player.healHoldTimer += dt;
       if (player.healHoldTimer >= HEAL_HOLD_TIME) {
         player.healHoldTimer = 0;
@@ -1850,7 +1847,7 @@
     player.rightRecoil = Math.max(0, player.rightRecoil - dt * 7.5);
     player.leftRecoil = Math.max(0, player.leftRecoil - dt * 5.0);
 
-    if (player.reloadTimer > 0) {
+    if (localAlive && player.reloadTimer > 0) {
       player.reloadTimer -= dt;
       if (player.reloadTimer <= 0) {
         player.reloadTimer = 0;
@@ -1859,21 +1856,12 @@
     }
 
     // Continuous fire on LMB or RT/R2 hold
-    if ((mouseLeft || padFireHeld) && player.fireCooldown <= 0) {
+    if (localAlive && (mouseLeft || padFireHeld) && player.fireCooldown <= 0) {
       firePulseRifle();
     }
 
     // Update moving lifts before player movement/collision (deterministic runTime in Co-op)
     W.update(coop ? runTime : totalTime, dt, localAlive ? player : null, PLAYER_RADIUS, PLAYER_HEIGHT);
-
-    // Grapple range check for crosshair indicator
-    getForwardVec(player.yaw, player.pitch, tmpFwd);
-    var aimHit = W.raycastStatic(
-      player.x, player.y + EYE_HEIGHT, player.z,
-      tmpFwd[0], tmpFwd[1], tmpFwd[2],
-      GRAPPLE_RANGE
-    );
-    player.canGrapple = aimHit.hit && player.grappleCooldown <= 0;
 
     // Movement input (Keyboard WASD + Gamepad Left Stick combined)
     var kbX = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
@@ -1888,96 +1876,139 @@
     var moveMag = Math.hypot(mx, mz);
     var hasMove = moveMag > 0.01;
 
-    var targetFov = player.grappleActive ? 83.5 : 76.0;
-    player.fov += (targetFov - player.fov) * Math.min(1, dt * 10);
+    getForwardVec(player.yaw, player.pitch, tmpFwd);
 
-    if (player.grappleActive) {
-      player.grappleTimer -= dt;
-      var gdx = player.gx - player.x;
-      var gdy = player.gy - (player.y + PLAYER_HEIGHT * 0.55);
-      var gdz = player.gz - player.z;
-      var gdist = Math.hypot(gdx, gdy, gdz);
-      if (gdist < 2.6 || player.grappleTimer <= 0) {
-        player.grappleActive = false;
-        player.vy = Math.max(player.vy, 6.5);
-      } else {
-        var pullSpeed = 30.0;
-        player.vx = (gdx / gdist) * pullSpeed;
-        player.vy = (gdy / gdist) * pullSpeed;
-        player.vz = (gdz / gdist) * pullSpeed;
-      }
-    } else {
-      var wishX = 0, wishZ = 0;
-      if (hasMove) {
-        var clampedMag = Math.min(1.0, moveMag);
-        var normX = mx / moveMag;
-        var normZ = mz / moveMag;
-        var cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
-        wishX = (normX * cy + normZ * sy) * clampedMag;
-        wishZ = (-normX * sy + normZ * cy) * clampedMag;
-      }
-      var maxSpd = WALK_SPEED;
-      var accel = player.grounded ? 16.0 : 5.5;
-      if (hasMove) {
-        player.vx += (wishX * maxSpd - player.vx) * Math.min(1, accel * dt);
-        player.vz += (wishZ * maxSpd - player.vz) * Math.min(1, accel * dt);
-      } else if (player.grounded) {
-        var damp = Math.max(0, 1 - 12.0 * dt);
-        player.vx *= damp;
-        player.vz *= damp;
-      } else {
-        var airDamp = Math.max(0, 1 - 0.8 * dt);
-        player.vx *= airDamp;
-        player.vz *= airDamp;
-      }
-      player.vy -= GRAVITY * dt;
-    }
+    if (coop && !localAlive) {
+      // Ghost Mode: zero-gravity, zero-collision free flight clamped to stage perimeter bounds
+      player.canGrapple = false;
+      player.grappleActive = false;
+      player.fov += (80.0 - player.fov) * Math.min(1, dt * 10);
 
-    var prevGrounded = player.grounded;
-    var hitPad = W.resolvePlayer(player, dt, PLAYER_RADIUS, PLAYER_HEIGHT);
-
-    // Constant-damage Magma Pillar hazard check (Volcano Seum)
-    var haz = W.checkHazardHit(player.x, player.y, player.z, PLAYER_RADIUS, PLAYER_HEIGHT);
-    if (haz) {
-      hurtPlayerConstant(haz.damage, player.x - haz.cx, player.z - haz.cz);
-      if (gameState !== 'PLAYING') return;
-    }
-
-    if (player.grounded) {
-      player.coyoteTimer = COYOTE_MAX;
-      player.jumpsLeft = 2;
-      if (!prevGrounded) {
-        A.step();
-      }
-      if (hasMove) {
-        player.bobPhase += dt * 10.0;
-        player.stepTimer -= dt;
-        if (player.stepTimer <= 0) {
-          A.step();
-          player.stepTimer = 0.36;
+      var gUp = (keys.Space || keys.KeyE || padGhostUp ? 1 : 0) - (keys.ShiftLeft || keys.ShiftRight || keys.ControlLeft || keys.ControlRight || keys.KeyC || padGhostDown ? 1 : 0);
+      var cyG = Math.cos(player.yaw), syG = Math.sin(player.yaw);
+      var gWishX = (-mz * tmpFwd[0]) + (mx * cyG);
+      var gWishY = (-mz * tmpFwd[1]) + gUp;
+      var gWishZ = (-mz * tmpFwd[2]) + (-mx * syG);
+      var gLen = Math.hypot(gWishX, gWishY, gWishZ);
+      if (gLen > 0.01) {
+        if (gLen > 1.0) {
+          gWishX /= gLen; gWishY /= gLen; gWishZ /= gLen;
         }
+        var gBlend = Math.min(1, 14.0 * dt);
+        player.vx += (gWishX * GHOST_SPEED - player.vx) * gBlend;
+        player.vy += (gWishY * GHOST_SPEED - player.vy) * gBlend;
+        player.vz += (gWishZ * GHOST_SPEED - player.vz) * gBlend;
+      } else {
+        var gDamp = Math.max(0, 1 - 10.0 * dt);
+        player.vx *= gDamp;
+        player.vy *= gDamp;
+        player.vz *= gDamp;
       }
-    } else {
-      player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
-    }
-
-    if (hitPad) {
-      player.vy = hitPad.boostY;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+      player.z += player.vz * dt;
       player.grounded = false;
-      player.jumpsLeft = 2;
-      player.grappleActive = false;
-      spawnBurst(hitPad.x, hitPad.y + 0.3, hitPad.z, 12, 6, 0.25, 0.35, 0.2, 0.95, 1.0, 2);
-      A.jumpPad();
-    }
+      W.clampGhostToBounds(player, PLAYER_RADIUS, PLAYER_HEIGHT);
+    } else {
+      // Grapple range check for crosshair indicator
+      var aimHit = W.raycastStatic(
+        player.x, player.y + EYE_HEIGHT, player.z,
+        tmpFwd[0], tmpFwd[1], tmpFwd[2],
+        GRAPPLE_RANGE
+      );
+      player.canGrapple = aimHit.hit && player.grappleCooldown <= 0;
 
-    // Falling below arena triggers immediate Game Over (or Co-op respawn if teammate alive)
-    if (localAlive && player.y < -26) {
-      player.hp = 0;
-      player.grappleActive = false;
-      triggerFlash('damage');
-      A.hurt();
-      handleLocalDown('fall');
-      if (!coop || gameState === 'RESULT') return;
+      var targetFov = player.grappleActive ? 83.5 : 76.0;
+      player.fov += (targetFov - player.fov) * Math.min(1, dt * 10);
+
+      if (player.grappleActive) {
+        player.grappleTimer -= dt;
+        var gdx = player.gx - player.x;
+        var gdy = player.gy - (player.y + PLAYER_HEIGHT * 0.55);
+        var gdz = player.gz - player.z;
+        var gdist = Math.hypot(gdx, gdy, gdz);
+        if (gdist < 2.6 || player.grappleTimer <= 0) {
+          player.grappleActive = false;
+          player.vy = Math.max(player.vy, 6.5);
+        } else {
+          var pullSpeed = 30.0;
+          player.vx = (gdx / gdist) * pullSpeed;
+          player.vy = (gdy / gdist) * pullSpeed;
+          player.vz = (gdz / gdist) * pullSpeed;
+        }
+      } else {
+        var wishX = 0, wishZ = 0;
+        if (hasMove) {
+          var clampedMag = Math.min(1.0, moveMag);
+          var normX = mx / moveMag;
+          var normZ = mz / moveMag;
+          var cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+          wishX = (normX * cy + normZ * sy) * clampedMag;
+          wishZ = (-normX * sy + normZ * cy) * clampedMag;
+        }
+        var maxSpd = WALK_SPEED;
+        var accel = player.grounded ? 16.0 : 5.5;
+        if (hasMove) {
+          player.vx += (wishX * maxSpd - player.vx) * Math.min(1, accel * dt);
+          player.vz += (wishZ * maxSpd - player.vz) * Math.min(1, accel * dt);
+        } else if (player.grounded) {
+          var damp = Math.max(0, 1 - 12.0 * dt);
+          player.vx *= damp;
+          player.vz *= damp;
+        } else {
+          var airDamp = Math.max(0, 1 - 0.8 * dt);
+          player.vx *= airDamp;
+          player.vz *= airDamp;
+        }
+        player.vy -= GRAVITY * dt;
+      }
+
+      var prevGrounded = player.grounded;
+      var hitPad = W.resolvePlayer(player, dt, PLAYER_RADIUS, PLAYER_HEIGHT);
+
+      // Constant-damage Magma Pillar hazard check (Volcano Seum)
+      var haz = W.checkHazardHit(player.x, player.y, player.z, PLAYER_RADIUS, PLAYER_HEIGHT);
+      if (haz) {
+        hurtPlayerConstant(haz.damage, player.x - haz.cx, player.z - haz.cz);
+        if (gameState !== 'PLAYING' && !coop) return;
+      }
+
+      if (player.grounded) {
+        player.coyoteTimer = COYOTE_MAX;
+        player.jumpsLeft = 2;
+        if (!prevGrounded) {
+          A.step();
+        }
+        if (hasMove) {
+          player.bobPhase += dt * 10.0;
+          player.stepTimer -= dt;
+          if (player.stepTimer <= 0) {
+            A.step();
+            player.stepTimer = 0.36;
+          }
+        }
+      } else {
+        player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
+      }
+
+      if (hitPad) {
+        player.vy = hitPad.boostY;
+        player.grounded = false;
+        player.jumpsLeft = 2;
+        player.grappleActive = false;
+        spawnBurst(hitPad.x, hitPad.y + 0.3, hitPad.z, 12, 6, 0.25, 0.35, 0.2, 0.95, 1.0, 2);
+        A.jumpPad();
+      }
+
+      // Falling below arena triggers immediate Game Over (or Ghost Mode in Co-op if teammate alive)
+      if (localAlive && player.y < -26) {
+        player.hp = 0;
+        player.grappleActive = false;
+        triggerFlash('damage');
+        A.hurt();
+        handleLocalDown('fall');
+        if (!coop || gameState === 'RESULT') return;
+      }
     }
 
     // Crystals pickup & respawn
@@ -1988,6 +2019,7 @@
         if (cr.respawnTimer <= 0) cr.active = true;
         continue;
       }
+      if (!localAlive) continue;
       var cdx = cr.x - player.x;
       var cdy = cr.y - (player.y + PLAYER_HEIGHT * 0.5);
       var cdz = cr.z - player.z;
@@ -2090,6 +2122,12 @@
           e.y += (st.ty - e.y) * eBlend;
           e.z += (st.tz - e.z) * eBlend;
         }
+        if (localAlive && (e.type === 1 || e.type === 8)) {
+          var mRad = e.type === 8 ? 0.95 : 0.85;
+          if (Math.hypot(player.x - e.x, (player.y + 1.2) - e.y, player.z - e.z) < e.radius + mRad) {
+            hurtPlayer(e.type === 8 ? Math.round(21 * (currentArenaMap === 'forest' ? 1.22 : 1.0)) : 16);
+          }
+        }
         continue;
       }
 
@@ -2099,6 +2137,12 @@
       var tgtFeetY = player.y;
       if (coop) {
         var nearest = M.findNearestAlivePlayer(e.x, e.y, e.z, player, localAlive, EYE_HEIGHT);
+        if (!nearest.found) {
+          e.vx *= Math.max(0, 1 - 4 * dt);
+          e.vy *= Math.max(0, 1 - 4 * dt);
+          e.vz *= Math.max(0, 1 - 4 * dt);
+          continue;
+        }
         tgtX = nearest.x;
         tgtY = nearest.y;
         tgtZ = nearest.z;
@@ -2125,7 +2169,7 @@
         e.vx += (dirX * rushSpd - e.vx) * Math.min(1, 3.5 * dt);
         e.vz += (dirZ * rushSpd - e.vz) * Math.min(1, 3.5 * dt);
         e.vy += ((tgtFeetY + 2.0 - e.y) * 2.5 - e.vy) * Math.min(1, 4 * dt);
-        if (Math.hypot(player.x - e.x, (player.y + 1.2) - e.y, player.z - e.z) < e.radius + 0.85) {
+        if (localAlive && Math.hypot(player.x - e.x, (player.y + 1.2) - e.y, player.z - e.z) < e.radius + 0.85) {
           hurtPlayer(16);
           e.vx = -dirX * 10;
           e.vz = -dirZ * 10;
@@ -2170,7 +2214,7 @@
         e.vx += ((dirX * csSpd - dirZ * csZig) - e.vx) * Math.min(1, 5.2 * dt);
         e.vz += ((dirZ * csSpd + dirX * csZig) - e.vz) * Math.min(1, 5.2 * dt);
         e.vy += ((tgtFeetY + 2.4 + Math.abs(Math.sin(e.phase * 2.1)) * 2.8 - e.y) * 3.4 - e.vy) * Math.min(1, 5.0 * dt);
-        if (Math.hypot(player.x - e.x, (player.y + 1.2) - e.y, player.z - e.z) < e.radius + 0.95) {
+        if (localAlive && Math.hypot(player.x - e.x, (player.y + 1.2) - e.y, player.z - e.z) < e.radius + 0.95) {
           hurtPlayer(Math.round(21 * (currentArenaMap === 'forest' ? 1.22 : 1.0)));
           e.vx = -dirX * 11;
           e.vz = -dirZ * 11;
@@ -2298,19 +2342,21 @@
       ep.z += ep.vz * dt;
 
       var hitPlayer = false;
-      if (ep.rodLen > 0) {
-        var halfLen = ep.rodLen * 0.5;
-        var ax = ep.x - ep.dx * halfLen, ay = ep.y - ep.dy * halfLen, az = ep.z - ep.dz * halfLen;
-        var bx = ep.x + ep.dx * halfLen, by = ep.y + ep.dy * halfLen, bz = ep.z + ep.dz * halfLen;
-        var hitRadRod = PLAYER_RADIUS + ep.scale * 0.55;
-        var d2 = distSqSegmentToVerticalCapsule(ax, ay, az, bx, by, bz, player.x, player.y + 0.2, player.y + PLAYER_HEIGHT - 0.1, player.z);
-        if (d2 <= hitRadRod * hitRadRod) hitPlayer = true;
-      } else {
-        var pdx2 = ep.x - player.x;
-        var closestY = Math.max(player.y + 0.35, Math.min(player.y + PLAYER_HEIGHT - 0.15, ep.y));
-        var pdy2 = ep.y - closestY;
-        var pdz2 = ep.z - player.z;
-        if (pdx2 * pdx2 + pdy2 * pdy2 + pdz2 * pdz2 < 0.45) hitPlayer = true;
+      if (localAlive) {
+        if (ep.rodLen > 0) {
+          var halfLen = ep.rodLen * 0.5;
+          var ax = ep.x - ep.dx * halfLen, ay = ep.y - ep.dy * halfLen, az = ep.z - ep.dz * halfLen;
+          var bx = ep.x + ep.dx * halfLen, by = ep.y + ep.dy * halfLen, bz = ep.z + ep.dz * halfLen;
+          var hitRadRod = PLAYER_RADIUS + ep.scale * 0.55;
+          var d2 = distSqSegmentToVerticalCapsule(ax, ay, az, bx, by, bz, player.x, player.y + 0.2, player.y + PLAYER_HEIGHT - 0.1, player.z);
+          if (d2 <= hitRadRod * hitRadRod) hitPlayer = true;
+        } else {
+          var pdx2 = ep.x - player.x;
+          var closestY = Math.max(player.y + 0.35, Math.min(player.y + PLAYER_HEIGHT - 0.15, ep.y));
+          var pdy2 = ep.y - closestY;
+          var pdz2 = ep.z - player.z;
+          if (pdx2 * pdx2 + pdy2 * pdy2 + pdz2 * pdz2 < 0.45) hitPlayer = true;
+        }
       }
 
       if (hitPlayer) {
@@ -2345,7 +2391,7 @@
             waveBanner.textContent = 'WAVE ' + wave + ' CLEAR!';
             waveBanner.classList.remove('hidden');
             waveBannerTimer = 2.0;
-            player.hp = Math.min(player.maxHp, player.hp + 20);
+            if (localAlive) player.hp = Math.min(player.maxHp, player.hp + 20);
             if (coop) M.sendWaveEvent('clear', wave, waveBanner.textContent);
           }
           waveClearTimer += dt;
@@ -2552,7 +2598,12 @@
       var e = enemies[k];
       if (!e.active) continue;
       var flash = e.hitFlash > 0 ? 1.0 : 0.0;
-      var yaw = Math.atan2(player.x - e.x, player.z - e.z);
+      var lookX = player.x, lookY = player.y + EYE_HEIGHT * 0.76, lookZ = player.z;
+      if (isCoopActive() && !localAlive) {
+        var nearV = M.findNearestAlivePlayer(e.x, e.y, e.z, player, false, EYE_HEIGHT);
+        if (nearV.found) { lookX = nearV.x; lookY = nearV.y; lookZ = nearV.z; }
+      }
+      var yaw = Math.atan2(lookX - e.x, lookZ - e.z);
 
       if (e.type === 0) { // Scout Drone (Crimson Octahedron)
         R.pushInstance(
@@ -2629,8 +2680,8 @@
         );
       } else if (e.type === 6) { // Magma Laser Striker (Molten core + obsidian ring + charge-glow turret barrel)
         var ch6 = e.chargeTime;
-        var aimYaw6 = Math.atan2(-(player.x - e.x), -(player.z - e.z));
-        var aimPitch6 = Math.atan2((player.y + EYE_HEIGHT * 0.76) - e.y, Math.hypot(player.x - e.x, player.z - e.z) || 0.001);
+        var aimYaw6 = Math.atan2(-(lookX - e.x), -(lookZ - e.z));
+        var aimPitch6 = Math.atan2(lookY - e.y, Math.hypot(lookX - e.x, lookZ - e.z) || 0.001);
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_OCTA,
           e.x, e.y, e.z,
@@ -2963,7 +3014,7 @@
     }
 
     // 7. First-Person Dual Weapons (View-Model Pass)
-    if (gameState !== 'TITLE' && gameState !== 'NAME_ENTRY' && gameState !== 'STAGE_SELECT') {
+    if (gameState !== 'TITLE' && gameState !== 'NAME_ENTRY' && gameState !== 'STAGE_SELECT' && !(isCoopActive() && !localAlive)) {
       var bobX = player.grounded ? Math.cos(player.bobPhase) * 0.012 : 0;
       var bobY = player.grounded ? Math.abs(Math.sin(player.bobPhase)) * 0.016 : 0;
       var reloadDrop = player.reloadTimer > 0 ? Math.sin((player.reloadTimer / 0.72) * Math.PI) * 0.24 : 0;
@@ -3097,6 +3148,8 @@
     padMoveZ = 0;
     padFireHeld = false;
     padHealHeld = false;
+    padGhostUp = false;
+    padGhostDown = false;
 
     var gp = getActiveGamepad();
     if (!gp) {
@@ -3138,19 +3191,24 @@
         lastInputSource = 'pad';
       }
 
-      // RT/R2: Pulse Rifle, LT/L2: Plasma Bomb
-      padFireHeld = isPadBtnPressed(gp, 7);
-      if (justPressed(6)) firePlasmaBomb();
+      // RT/R2: Pulse Rifle (or Ghost Up), LT/L2: Plasma Bomb (or Ghost Down)
+      if (isCoopActive() && !localAlive) {
+        padGhostUp = isPadBtnPressed(gp, 7) || isPadBtnPressed(gp, 0);
+        padGhostDown = isPadBtnPressed(gp, 6) || isPadBtnPressed(gp, 1);
+      } else {
+        padFireHeld = isPadBtnPressed(gp, 7);
+        if (justPressed(6)) firePlasmaBomb();
 
-      // A/Cross or L3: Jump / Double Jump
-      if (justPressed(0) || justPressed(10)) performJump();
+        // A/Cross or L3: Jump / Double Jump
+        if (justPressed(0) || justPressed(10)) performJump();
 
-      // LB/L1: Grapple Hook, X/Square: Reload
-      if (justPressed(4)) triggerGrapple();
-      if (justPressed(2)) startReload();
+        // LB/L1: Grapple Hook, X/Square: Reload
+        if (justPressed(4)) triggerGrapple();
+        if (justPressed(2)) startReload();
 
-      // RB/R1, Y/Triangle, or D-Pad Up: 0.5s Hold-to-Heal
-      padHealHeld = isPadBtnPressed(gp, 5) || isPadBtnPressed(gp, 3) || isPadBtnPressed(gp, 12);
+        // RB/R1, Y/Triangle, or D-Pad Up: 0.5s Hold-to-Heal
+        padHealHeld = isPadBtnPressed(gp, 5) || isPadBtnPressed(gp, 3) || isPadBtnPressed(gp, 12);
+      }
 
       // Menu/Options: Pause, View/Share: Controls Overlay, D-Pad Down: Perf Monitor
       if (justPressed(9)) {

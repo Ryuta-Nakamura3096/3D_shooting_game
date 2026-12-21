@@ -819,12 +819,16 @@
     },
 
     findNearestAlivePlayer: function (ex, ey, ez, localPlayer, localAlive, eyeHeight) {
+      var found = false;
       var bestX = localPlayer.x;
       var bestY = localPlayer.y + eyeHeight * 0.76;
       var bestZ = localPlayer.z;
-      var bestD2 = localAlive
-        ? (Math.pow(bestX - ex, 2) + Math.pow(bestY - ey, 2) + Math.pow(bestZ - ez, 2))
-        : 1e18;
+      var bestD2 = 1e18;
+
+      if (localAlive) {
+        found = true;
+        bestD2 = Math.pow(bestX - ex, 2) + Math.pow(bestY - ey, 2) + Math.pow(bestZ - ez, 2);
+      }
 
       for (var s = 1; s <= 4; s++) {
         var rp = remotePlayers[s];
@@ -833,12 +837,13 @@
         var ry = rp.y + eyeHeight * 0.76;
         var rz = rp.z;
         var d2 = (rx - ex) * (rx - ex) + (ry - ey) * (ry - ey) + (rz - ez) * (rz - ez);
-        if (d2 < bestD2) {
+        if (!found || d2 < bestD2) {
+          found = true;
           bestD2 = d2;
           bestX = rx; bestY = ry; bestZ = rz;
         }
       }
-      return { x: bestX, y: bestY, z: bestZ, dist: Math.sqrt(Math.max(0, bestD2)) || 1 };
+      return { found: found, x: bestX, y: bestY, z: bestZ, dist: found ? (Math.sqrt(Math.max(0, bestD2)) || 1) : 1e9 };
     },
 
     sendName: function (name) { return sendJson({ t: 'name', name: name }); },
@@ -856,7 +861,7 @@
       return sendJson({ t: 'vote', stage: stage });
     },
     sendBackLobby: function () { return sendJson({ t: 'backLobby' }); },
-    sendPlayerStatus: function (alive) { return sendJson({ t: 'pstat', alive: !!alive }); },
+    sendPlayerStatus: function (alive, reason) { return sendJson({ t: 'pstat', alive: !!alive, r: reason || 'hp' }); },
     sendAction: function (kind, x, y, z, dx, dy, dz) {
       var payload = { t: 'act', k: kind, x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2) };
       if (dx !== undefined) {

@@ -13,8 +13,9 @@
   var lifts = [];
   // Constant-damage hazard volumes (Magma Pillars on Volcano Seum)
   var hazards = [];
-  // Active stage spawn point & id
+  // Active stage spawn point, id, and invisible perimeter bounds (minY matches fall death -26)
   var spawnPoint = { x: 0, y: 0.5, z: 10.5 };
+  var stageBounds = { minX: -58, maxX: 58, minZ: -58, maxZ: 58, minY: -26, maxY: 48 };
   var currentStage = 'sky';
 
   // Reusable raycast output to avoid per-frame allocations
@@ -117,6 +118,9 @@
 
   function buildSkyStage() {
     spawnPoint.x = 0; spawnPoint.y = 0.5; spawnPoint.z = 10.5;
+    stageBounds.minX = -58; stageBounds.maxX = 58;
+    stageBounds.minZ = -58; stageBounds.maxZ = 58;
+    stageBounds.minY = -26; stageBounds.maxY = 48;
 
     // 1. Central Core Island (topY = 0)
     addBox(0, 0, 0, 28, 3.2, 28, 0.22, 0.30, 0.42, 0, 0.5, 1);
@@ -210,6 +214,9 @@
   function buildForestStage() {
     // Asymmetric Dense 3D Jungle Canyon & Giant-Tree Canopy Ruin
     spawnPoint.x = -2; spawnPoint.y = 0.5; spawnPoint.z = 23.0;
+    stageBounds.minX = -46; stageBounds.maxX = 38;
+    stageBounds.minZ = -49; stageBounds.maxZ = 32;
+    stageBounds.minY = -26; stageBounds.maxY = 48;
 
     // 1. South Moss Gate Terrace (unobstructed arrival facing -Z)
     addBox(-2, 0, 20, 14, 3.2, 12, 0.13, 0.32, 0.18, 0, 0.5, 1);
@@ -321,6 +328,9 @@
   function buildVolcanoStage() {
     // Asymmetric Shattered Caldera Foundry + Irregular Lifts (open sightlines, clean basalt undersides)
     spawnPoint.x = 10; spawnPoint.y = 0.5; spawnPoint.z = 25.0;
+    stageBounds.minX = -42; stageBounds.maxX = 38;
+    stageBounds.minZ = -40; stageBounds.maxZ = 35;
+    stageBounds.minY = -26; stageBounds.maxY = 48;
 
     // 1. South-East Basalt Arrival Deck
     addBox(10, 0, 22, 15, 3.4, 13, 0.26, 0.10, 0.08, 0, 0.5, 1);
@@ -474,11 +484,27 @@
     lifts: lifts,
     hazards: hazards,
     spawnPoint: spawnPoint,
+    stageBounds: stageBounds,
 
     buildStage: buildStage,
 
     getCurrentStage: function () {
       return currentStage;
+    },
+
+    clampGhostToBounds: function (state, radius, height) {
+      var minX = stageBounds.minX + radius;
+      var maxX = stageBounds.maxX - radius;
+      var minZ = stageBounds.minZ + radius;
+      var maxZ = stageBounds.maxZ - radius;
+      var minY = stageBounds.minY;
+      var maxY = stageBounds.maxY - height;
+      if (state.x < minX) { state.x = minX; if (state.vx < 0) state.vx = 0; }
+      else if (state.x > maxX) { state.x = maxX; if (state.vx > 0) state.vx = 0; }
+      if (state.z < minZ) { state.z = minZ; if (state.vz < 0) state.vz = 0; }
+      else if (state.z > maxZ) { state.z = maxZ; if (state.vz > 0) state.vz = 0; }
+      if (state.y < minY) { state.y = minY; if (state.vy < 0) state.vy = 0; }
+      else if (state.y > maxY) { state.y = maxY; if (state.vy > 0) state.vy = 0; }
     },
 
     checkHazardHit: function (px, py, pz, radius, height) {
@@ -674,6 +700,18 @@
             }
           }
         }
+
+        // Invisible stage perimeter walls & ceiling (minY left open for fall death)
+        var bMinX = stageBounds.minX + radius;
+        var bMaxX = stageBounds.maxX - radius;
+        var bMinZ = stageBounds.minZ + radius;
+        var bMaxZ = stageBounds.maxZ - radius;
+        var bMaxY = stageBounds.maxY - height;
+        if (state.x < bMinX) { state.x = bMinX; if (state.vx < 0) state.vx = 0; }
+        else if (state.x > bMaxX) { state.x = bMaxX; if (state.vx > 0) state.vx = 0; }
+        if (state.z < bMinZ) { state.z = bMinZ; if (state.vz < 0) state.vz = 0; }
+        else if (state.z > bMaxZ) { state.z = bMaxZ; if (state.vz > 0) state.vz = 0; }
+        if (state.y > bMaxY) { state.y = bMaxY; if (state.vy > 0) state.vy = 0; }
       }
 
       // Check Jump Pads
