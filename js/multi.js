@@ -4,14 +4,17 @@
   var DEFAULT_PROD_WS = 'wss://sky-core-coop.ryukfunly4097.workers.dev/ws';
   var DEFAULT_LOCAL_WS = 'ws://127.0.0.1:8787/ws';
 
-  var COLOR_HEX = ['#ff3b5c', '#2ea8ff', '#2ee88a', '#ffd23f'];
-  var COLOR_TEXT = ['#ffffff', '#051624', '#062113', '#261802'];
-  var COLOR_NAMES = ['赤', '青', '緑', '金'];
+  var COLOR_HEX = ['#ff3b5c', '#2ea8ff', '#2ee88a', '#ffd23f', '#a855f7', '#a06235', '#cbd5e1'];
+  var COLOR_TEXT = ['#ffffff', '#051624', '#062113', '#261802', '#ffffff', '#ffffff', '#0f172a'];
+  var COLOR_NAMES = ['赤', '青', '緑', '金', '紫', '茶', '銀'];
   var COLOR_RGB = [
     [0.98, 0.20, 0.32],
     [0.18, 0.64, 1.00],
     [0.18, 0.92, 0.52],
-    [1.00, 0.80, 0.18]
+    [1.00, 0.80, 0.18],
+    [0.66, 0.33, 0.97],
+    [0.63, 0.38, 0.21],
+    [0.80, 0.84, 0.89]
   ];
   var DESIGN_NAMES = ['STRIKER', 'VANGUARD', 'PHANTOM'];
   var ROOM_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';

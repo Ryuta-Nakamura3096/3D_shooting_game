@@ -364,7 +364,7 @@ export class CoopRoom extends DurableObject {
 
       case "skin": {
         if (meta.phase !== "lobby") return;
-        att.color = clampInt(msg.color, 0, 3, att.color);
+        att.color = clampInt(msg.color, 0, 6, att.color);
         att.design = clampInt(msg.design, 0, 2, att.design);
         ws.serializeAttachment(att);
         this.broadcast({

@@ -1097,7 +1097,7 @@
         '</div>' +
         '<div class="lobby-avatar-preview">' + M.buildAvatarSvg(pl.design, pl.color) + '</div>' +
         '<div class="lobby-player-name"></div>' +
-        '<div class="lobby-skin-meta">' + M.COLOR_NAMES[pl.color] + ' / ' + designName + '</div>' +
+        '<div class="lobby-skin-meta">' + designName + '</div>' +
         '<div class="lobby-ready-pill' + (pl.ready ? ' ok' : '') + '">' + (pl.ready ? '準備OK' : '準備中') + '</div>';
       var nameNode = card.querySelector('.lobby-player-name');
       if (nameNode) nameNode.textContent = pl.name;
