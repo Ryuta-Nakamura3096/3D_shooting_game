@@ -71,9 +71,19 @@
   var arenaStageScreen = document.getElementById('arenaStageScreen');
   var backToModeBtn = document.getElementById('backToModeBtn');
   var arenaStagePlayerNameEl = document.getElementById('arenaStagePlayerName');
+  var arenaStageSubtitleEl = document.getElementById('arenaStageSubtitle');
+  var arenaStageHintEl = document.getElementById('arenaStageHint');
+  var multiVoteTimerEl = document.getElementById('multiVoteTimer');
+  var multiVoteTimerValEl = document.getElementById('multiVoteTimerVal');
   var arenaSkyBtn = document.getElementById('arenaSkyBtn');
   var arenaForestBtn = document.getElementById('arenaForestBtn');
   var arenaVolcanoBtn = document.getElementById('arenaVolcanoBtn');
+  var stageDecidedModal = document.getElementById('stageDecidedModal');
+  var decidedStageNameEl = document.getElementById('decidedStageName');
+  var decidedProgressFillEl = document.getElementById('decidedProgressFill');
+  var decidedCountdownTextEl = document.getElementById('decidedCountdownText');
+  var multiVoteInterval = 0;
+  var multiCountdownInterval = 0;
 
   var gameScreen = document.getElementById('gameScreen');
   var canvas = document.getElementById('gameCanvas');
@@ -728,8 +738,144 @@
     highlightArenaMapButton(ARENA_MAPS[nextIdx], true);
   }
 
+  function stopMultiTimers() {
+    if (multiVoteInterval) {
+      clearInterval(multiVoteInterval);
+      multiVoteInterval = 0;
+    }
+    if (multiCountdownInterval) {
+      clearInterval(multiCountdownInterval);
+      multiCountdownInterval = 0;
+    }
+  }
+
+  function clearStageVoteBadges() {
+    var containers = document.querySelectorAll('.stage-vote-badges');
+    for (var i = 0; i < containers.length; i++) {
+      containers[i].innerHTML = '';
+    }
+    if (arenaSkyBtn) arenaSkyBtn.classList.remove('voted-by-me');
+    if (arenaForestBtn) arenaForestBtn.classList.remove('voted-by-me');
+    if (arenaVolcanoBtn) arenaVolcanoBtn.classList.remove('voted-by-me');
+  }
+
+  function renderVoteBadges(voteList) {
+    if (!M) return;
+    clearStageVoteBadges();
+    var mySlot = M.getMySlot();
+    var sorted = (voteList || []).slice().sort(function (a, b) { return a.slot - b.slot; });
+    for (var i = 0; i < sorted.length; i++) {
+      var v = sorted[i];
+      if (!v || !v.stage) continue;
+      var box = document.querySelector('.stage-vote-badges[data-vote-for="' + v.stage + '"]');
+      if (box) {
+        var badge = document.createElement('span');
+        badge.className = 'vote-badge-circle';
+        badge.style.background = M.COLOR_HEX[v.color] || M.COLOR_HEX[0];
+        badge.style.color = M.COLOR_TEXT[v.color] || '#ffffff';
+        badge.textContent = v.slot + 'P';
+        box.appendChild(badge);
+      }
+      if (v.slot === mySlot) {
+        if (v.stage === 'sky' && arenaSkyBtn) arenaSkyBtn.classList.add('voted-by-me');
+        if (v.stage === 'forest' && arenaForestBtn) arenaForestBtn.classList.add('voted-by-me');
+        if (v.stage === 'volcano' && arenaVolcanoBtn) arenaVolcanoBtn.classList.add('voted-by-me');
+      }
+    }
+  }
+
+  function resetArenaStageScreenToSolo() {
+    stopMultiTimers();
+    clearStageVoteBadges();
+    if (multiVoteTimerEl) {
+      multiVoteTimerEl.classList.add('hidden');
+      multiVoteTimerEl.classList.remove('urgent');
+    }
+    if (stageDecidedModal) stageDecidedModal.classList.add('hidden');
+    if (backToModeBtn) backToModeBtn.textContent = '← モード選択へ';
+    if (arenaStageSubtitleEl) arenaStageSubtitleEl.textContent = 'プレイするステージを選択してください';
+    if (arenaStageHintEl) arenaStageHintEl.textContent = 'クリック / ←→・Enter・A ボタンで出撃（Esc・B でモード選択へ）';
+  }
+
+  function goToMultiStageVoteScreen(deadline) {
+    if (!arenaStageScreen || !M) return;
+    stopMultiTimers();
+    clearStageVoteBadges();
+    if (stageDecidedModal) stageDecidedModal.classList.add('hidden');
+    if (multiVoteTimerEl) {
+      multiVoteTimerEl.classList.remove('hidden', 'urgent');
+    }
+    if (backToModeBtn) backToModeBtn.textContent = '← ルーム退出';
+    if (arenaStageSubtitleEl) arenaStageSubtitleEl.textContent = '多数決でステージを決定！（クリックで投票 / 同票・未投票はランダム）';
+    if (arenaStageHintEl) arenaStageHintEl.textContent = 'クリック / ←→・Enter・A ボタンで投票（制限時間終了で決定）';
+
+    var updateTimer = function () {
+      var remainMs = Math.max(0, deadline - M.getServerNow());
+      var secs = Math.ceil(remainMs / 1000);
+      if (multiVoteTimerValEl) multiVoteTimerValEl.textContent = String(secs);
+      if (multiVoteTimerEl) multiVoteTimerEl.classList.toggle('urgent', secs <= 5);
+    };
+    updateTimer();
+    multiVoteInterval = setInterval(updateTimer, 100);
+
+    var fromEl = (gameState === 'MULTI_LOBBY' && multiLobbyScreen && !multiLobbyScreen.classList.contains('hidden'))
+      ? multiLobbyScreen
+      : null;
+
+    var afterShow = function () {
+      var metas = M.getPlayersMeta();
+      var initVotes = [];
+      for (var i = 0; i < metas.length; i++) {
+        initVotes.push({ slot: metas[i].slot, color: metas[i].color, stage: metas[i].vote || null });
+      }
+      renderVoteBadges(initVotes);
+      if (padConnected) startPadMenuPoll();
+    };
+
+    if (fromEl && !menuTransitionTimer) {
+      transitionMenuScreen(fromEl, arenaStageScreen, 'MULTI_STAGE_VOTE', afterShow);
+    } else {
+      clearMenuTransition();
+      if (menuBackdrop) menuBackdrop.classList.remove('hidden');
+      hideAllMenuScreens();
+      arenaStageScreen.classList.remove('hidden');
+      gameState = 'MULTI_STAGE_VOTE';
+      syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  function showStageDecidedPopup(stage, startAtMs) {
+    stopMultiTimers();
+    if (!stageDecidedModal || !M) return;
+    if (decidedStageNameEl) {
+      decidedStageNameEl.textContent = ARENA_MAP_LABELS[stage] || stage.toUpperCase();
+    }
+    stageDecidedModal.classList.remove('hidden');
+
+    var totalMs = Math.max(1000, startAtMs - M.getServerNow());
+    var tickPopup = function () {
+      var remainMs = Math.max(0, startAtMs - M.getServerNow());
+      var ratio = Math.max(0, Math.min(1, remainMs / totalMs));
+      if (decidedProgressFillEl) decidedProgressFillEl.style.transform = 'scaleX(' + ratio.toFixed(3) + ')';
+      if (decidedCountdownTextEl) {
+        decidedCountdownTextEl.textContent = remainMs > 0
+          ? ('開始まで ' + Math.ceil(remainMs / 1000) + ' 秒...')
+          : '出撃中...';
+      }
+    };
+    tickPopup();
+    multiCountdownInterval = setInterval(tickPopup, 60);
+  }
+
   function startArenaMap(mapId) {
     var safeMap = (mapId === 'forest' || mapId === 'volcano') ? mapId : 'sky';
+    if (gameState === 'MULTI_STAGE_VOTE' && M && M.isActive()) {
+      selectedArenaMap = safeMap;
+      highlightArenaMapButton(safeMap, false);
+      M.sendVote(safeMap);
+      return;
+    }
     currentArenaMap = safeMap;
     selectedArenaMap = safeMap;
     highlightArenaMapButton(safeMap, false);
@@ -1093,6 +1239,7 @@
     }
     stopLoop();
     closeStageModals();
+    resetArenaStageScreenToSolo();
     syncPlayerNameUI();
     highlightArenaMapButton(selectedArenaMap, false);
     pauseModal.classList.add('hidden');
@@ -1133,6 +1280,8 @@
       document.exitPointerLock();
     }
     stopLoop();
+    stopMultiTimers();
+    if (stageDecidedModal) stageDecidedModal.classList.add('hidden');
     closeStageModals();
     syncPlayerNameUI();
     pauseModal.classList.add('hidden');
@@ -2845,7 +2994,7 @@
       } else if (justPressed(1)) {
         goToNameScreen();
       }
-    } else if (gameState === 'ARENA_STAGE_SELECT') {
+    } else if (gameState === 'ARENA_STAGE_SELECT' || gameState === 'MULTI_STAGE_VOTE') {
       var ax = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
       var aHoriz = Math.abs(ax) > 0.55;
       var aSwitch = aHoriz && !padMenuStickLatch;
@@ -2859,7 +3008,14 @@
       if (justPressed(0) || justPressed(9)) {
         startArenaMap(selectedArenaMap);
       } else if (justPressed(1)) {
-        goToStageScreen();
+        if (gameState === 'MULTI_STAGE_VOTE') {
+          stopMultiTimers();
+          if (M) M.disconnect();
+          resetArenaStageScreenToSolo();
+          goToMultiRoomScreen();
+        } else {
+          goToStageScreen();
+        }
       }
     } else if (gameState === 'PAUSED') {
       if (justPressed(0) || justPressed(9)) {
@@ -2893,7 +3049,7 @@
   }
 
   function isMenuPadState() {
-    return gameState === 'TITLE' || gameState === 'NAME_ENTRY' || gameState === 'STAGE_SELECT' || gameState === 'ARENA_STAGE_SELECT';
+    return gameState === 'TITLE' || gameState === 'NAME_ENTRY' || gameState === 'STAGE_SELECT' || gameState === 'ARENA_STAGE_SELECT' || gameState === 'MULTI_ROOM' || gameState === 'MULTI_LOBBY' || gameState === 'MULTI_STAGE_VOTE';
   }
 
   function updateGamepadBadge() {
@@ -3140,10 +3296,17 @@
         }
       }
 
-      if (gameState === 'ARENA_STAGE_SELECT') {
+      if (gameState === 'ARENA_STAGE_SELECT' || gameState === 'MULTI_STAGE_VOTE') {
         if (code === 'Escape' && !e.repeat) {
           e.preventDefault();
-          goToStageScreen();
+          if (gameState === 'MULTI_STAGE_VOTE') {
+            stopMultiTimers();
+            if (M) M.disconnect();
+            resetArenaStageScreenToSolo();
+            goToMultiRoomScreen();
+          } else {
+            goToStageScreen();
+          }
           return;
         }
         if (code === 'ArrowLeft') {
@@ -3477,6 +3640,13 @@
 
     if (backToModeBtn) {
       backToModeBtn.addEventListener('click', function () {
+        if (gameState === 'MULTI_STAGE_VOTE') {
+          stopMultiTimers();
+          if (M) M.disconnect();
+          resetArenaStageScreenToSolo();
+          goToMultiRoomScreen();
+          return;
+        }
         goToStageScreen();
       });
     }
@@ -3634,13 +3804,37 @@
           if (gameState === 'MULTI_LOBBY') renderLobbyUI();
         },
         onLobbyReset: function () {
+          stopMultiTimers();
+          resetArenaStageScreenToSolo();
           goToMultiLobbyScreen();
+        },
+        onVoteStart: function (deadline) {
+          goToMultiStageVoteScreen(deadline);
+        },
+        onVotesUpdate: function (voteList) {
+          if (gameState === 'MULTI_STAGE_VOTE') renderVoteBadges(voteList);
+        },
+        onStageDecided: function (stage, startAtMs) {
+          showStageDecidedPopup(stage, startAtMs);
+        },
+        onGameStart: function (stage) {
+          stopMultiTimers();
+          resetArenaStageScreenToSolo();
+          var safeMap = (stage === 'forest' || stage === 'volcano') ? stage : 'sky';
+          currentArenaMap = safeMap;
+          selectedArenaMap = safeMap;
+          W.buildStage(safeMap);
+          R.setTheme(safeMap);
+          resetRun('arena', false);
+          enterPlaying();
         },
         onError: function (code, msg) {
           setMultiRoomStatus(msg || ('エラー: ' + code), 'error');
         },
         onDisconnected: function () {
-          if (gameState === 'MULTI_LOBBY') {
+          if (gameState === 'MULTI_LOBBY' || gameState === 'MULTI_STAGE_VOTE') {
+            stopMultiTimers();
+            resetArenaStageScreenToSolo();
             goToMultiRoomScreen();
             setMultiRoomStatus('サーバーとの接続が切断されました', 'error');
           }

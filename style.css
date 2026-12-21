@@ -1816,3 +1816,141 @@ input[type="text"] {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ================================
+   MULTIPLAYER STAGE VOTE (Phase 2)
+   ================================ */
+.arena-stage-hero {
+  position: relative;
+}
+
+.multi-vote-timer {
+  position: absolute;
+  top: 22px;
+  left: 26px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 86px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(12, 22, 42, 0.94);
+  border: 2px solid rgba(255, 210, 77, 0.78);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.multi-vote-timer.urgent {
+  border-color: #ff4d6d;
+  box-shadow: 0 0 18px rgba(255, 77, 109, 0.45);
+}
+
+.vote-timer-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ffe285;
+}
+
+.multi-vote-timer strong {
+  font-family: var(--font-mono);
+  font-size: 30px;
+  line-height: 1.05;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.stage-vote-badges {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  pointer-events: none;
+}
+
+@keyframes votePopIn {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.vote-badge-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 900;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  animation: votePopIn 0.16s ease-out;
+}
+
+#arenaStageScreen .stage-btn.voted-by-me {
+  box-shadow: 0 0 0 3px #ffd24d, 0 16px 34px rgba(0, 0, 0, 0.5);
+}
+
+.decided-modal-card {
+  border-color: rgba(255, 210, 77, 0.72);
+  max-width: 500px;
+  padding: 32px 30px;
+}
+
+.decided-tag {
+  color: #ffd24d;
+}
+
+.decided-lead {
+  margin: 12px 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.decided-stage-name {
+  margin: 6px 0 22px;
+  font-size: 38px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ffe285;
+  text-shadow: 0 4px 18px rgba(255, 196, 36, 0.35);
+}
+
+.decided-progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.decided-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #ffd24d, #38f29e);
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
+.decided-countdown {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-muted);
+}

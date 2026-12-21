@@ -141,28 +141,35 @@
       </header>
 
       <div class="start-hero arena-stage-hero">
+        <div id="multiVoteTimer" class="multi-vote-timer hidden" aria-live="polite">
+          <span class="vote-timer-label">TIME</span>
+          <strong id="multiVoteTimerVal">20</strong>
+        </div>
         <div class="card-content">
           <h2 class="setup-heading">SELECT STAGE</h2>
-          <p class="game-subtitle">プレイするステージを選択してください</p>
+          <p id="arenaStageSubtitle" class="game-subtitle">プレイするステージを選択してください</p>
 
           <div class="stage-grid" role="group" aria-label="ステージ選択">
             <button type="button" id="arenaSkyBtn" class="stage-btn arena-map-sky" data-map="sky">
+              <span class="stage-vote-badges" data-vote-for="sky"></span>
               <span class="stage-title">SKY<br>STADIUM</span>
               <span class="stage-level">LEVEL : 1</span>
             </button>
 
             <button type="button" id="arenaForestBtn" class="stage-btn arena-map-forest" data-map="forest">
+              <span class="stage-vote-badges" data-vote-for="forest"></span>
               <span class="stage-title">FORESTALIS</span>
               <span class="stage-level">LEVEL : 2</span>
             </button>
 
             <button type="button" id="arenaVolcanoBtn" class="stage-btn arena-map-volcano" data-map="volcano">
+              <span class="stage-vote-badges" data-vote-for="volcano"></span>
               <span class="stage-title">VOLCANO SEUM</span>
               <span class="stage-level">LEVEL : 3</span>
             </button>
           </div>
 
-          <p class="title-press-hint">クリック / ←→・Enter・A ボタンで出撃（Esc・B でモード選択へ）</p>
+          <p id="arenaStageHint" class="title-press-hint">クリック / ←→・Enter・A ボタンで出撃（Esc・B でモード選択へ）</p>
         </div>
       </div>
     </div>
@@ -284,6 +291,19 @@
       </div>
     </div>
   </section>
+
+  <!-- Multiplayer Stage Decided 5-Second Popup -->
+  <div id="stageDecidedModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="ステージ決定">
+    <div class="modal-card compact-card decided-modal-card">
+      <div class="result-tag decided-tag">STAGE DECIDED</div>
+      <p class="decided-lead">このステージでスタートします</p>
+      <h2 id="decidedStageName" class="decided-stage-name">SKY STADIUM</h2>
+      <div class="decided-progress-track">
+        <div id="decidedProgressFill" class="decided-progress-fill"></div>
+      </div>
+      <p id="decidedCountdownText" class="decided-countdown">開始まで 5 秒...</p>
+    </div>
+  </div>
 
   <!-- Stage Select Popups (Shared Modal Design with Pause) -->
   <div id="controlsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="操作方法">
