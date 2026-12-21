@@ -474,7 +474,7 @@
         } else if (type === 7) { // Forestalis Boss: Sylvan Warden (Knockback Gale Boss)
           e.maxHp = Math.round(820 * mult);
           e.radius = 2.55;
-          e.fireTimer = 1.32;
+          e.fireTimer = 0.88;
         } else if (type === 8) { // Forestalis 2nd New Enemy: Canopy Stalker
           e.maxHp = Math.round(76 * mult);
           e.radius = 1.05;
@@ -2274,18 +2274,18 @@
           e.fireTimer = 1.95 + Math.random() * 0.65;
           spawnEnemyBolt(e.x, e.y, e.z, dirX, dirY, dirZ, 29, Math.round(25 * stageDmgMult), 0.24, 1.0, 0.34, 0.06, 8.5, 0, 0);
         } else if (e.type === 7) { // Sylvan Warden Boss: knockback gale ring + gale-lance
-          e.fireTimer = 1.32;
+          e.fireTimer = 0.88;
           var ringBurst = Math.floor(e.phase * 0.65) % 2 === 0;
           if (ringBurst) {
             for (var spIdx = 0; spIdx < 8; spIdx++) {
               var sAng = spIdx * (Math.PI * 0.25) + e.phase * 0.22;
-              spawnEnemyBolt(e.x, e.y, e.z, Math.cos(sAng), dirY * 0.45, Math.sin(sAng), 22, Math.round(14 * stageDmgMult), 0.48, 0.28, 1.0, 0.46, 0, 18.5, 7.8);
+              spawnEnemyBolt(e.x, e.y, e.z, Math.cos(sAng), dirY * 0.45, Math.sin(sAng), 22, Math.round(21 * stageDmgMult), 0.48, 0.28, 1.0, 0.46, 0, 27.75, 11.7);
             }
           } else {
             for (var lIdx = -1; lIdx <= 1; lIdx++) {
               var lAng = lIdx * 0.09;
               var lCos = Math.cos(lAng), lSin = Math.sin(lAng);
-              spawnEnemyBolt(e.x, e.y, e.z, dirX * lCos - dirZ * lSin, dirY, dirX * lSin + dirZ * lCos, 30, Math.round(16 * stageDmgMult), 0.46, 0.58, 1.0, 0.32, 0, 24.0, 9.5);
+              spawnEnemyBolt(e.x, e.y, e.z, dirX * lCos - dirZ * lSin, dirY, dirX * lSin + dirZ * lCos, 30, Math.round(24 * stageDmgMult), 0.46, 0.58, 1.0, 0.32, 0, 36.0, 14.25);
             }
           }
         } else if (e.type === 8) { // Canopy Stalker: twin rapid amber-green venom darts
