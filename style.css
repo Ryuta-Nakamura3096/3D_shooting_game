@@ -1954,3 +1954,69 @@ input[type="text"] {
   font-weight: 700;
   color: var(--text-muted);
 }
+
+/* ================================
+   CO-OP IN-GAME HUD (Phase 3)
+   ================================ */
+.coop-pill {
+  border-color: rgba(255, 210, 77, 0.72);
+}
+
+.coop-pill .hud-val {
+  color: #ffe285;
+}
+
+.remote-nametags {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 8;
+}
+
+.remote-nametag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(8, 16, 30, 0.84);
+  border: 1px solid #38e8ff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  will-change: transform;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.coop-respawn-banner {
+  position: fixed;
+  left: 50%;
+  top: 34%;
+  transform: translate(-50%, -50%);
+  z-index: 12;
+  background: rgba(12, 18, 34, 0.88);
+  border: 2px solid rgba(255, 77, 109, 0.8);
+  border-radius: 14px;
+  padding: 18px 34px;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+.coop-respawn-title {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ff6b81;
+}
+
+.coop-respawn-sub {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: #edf5ff;
+}

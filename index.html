@@ -396,6 +396,10 @@
           <span class="hud-label">HOSTILES</span>
           <span id="hudEnemies" class="hud-val">0</span>
         </div>
+        <div class="hud-pill coop-pill hidden" id="coopPlayersPill">
+          <span class="hud-label">CO-OP</span>
+          <span id="hudCoopInfo" class="hud-val">1P / 2</span>
+        </div>
       </div>
 
       <div class="hud-top-center">
@@ -420,6 +424,15 @@
         </div>
       </div>
     </header>
+
+    <!-- Remote Teammate Floating Nametags -->
+    <div id="remoteNametags" class="remote-nametags" aria-hidden="true"></div>
+
+    <!-- Co-op Respawn Overlay Banner -->
+    <div id="coopRespawnBanner" class="coop-respawn-banner hidden" aria-live="polite">
+      <div class="coop-respawn-title">DOWN — 味方が戦闘中</div>
+      <div id="coopRespawnText" class="coop-respawn-sub">復活まで 4 秒...</div>
+    </div>
 
     <!-- Center Crosshair -->
     <div id="crosshairWrap" class="crosshair-wrap">
