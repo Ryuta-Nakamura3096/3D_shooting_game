@@ -4,6 +4,7 @@
   var R = window.SkyRenderer;
   var W = window.SkyWorld;
   var A = window.SkyAudio;
+  var M = window.SkyMulti;
 
   // Constants
   var PLAYER_RADIUS = 0.42;
@@ -44,7 +45,28 @@
   var backToNameBtn = document.getElementById('backToNameBtn');
   var stagePlayerNameEl = document.getElementById('stagePlayerName');
   var stageArenaBtn = document.getElementById('stageArenaBtn');
+  var stageMultiBtn = document.getElementById('stageMultiBtn');
   var stagePracticeBtn = document.getElementById('stagePracticeBtn');
+
+  var multiRoomScreen = document.getElementById('multiRoomScreen');
+  var backFromMultiRoomBtn = document.getElementById('backFromMultiRoomBtn');
+  var multiRoomPlayerNameEl = document.getElementById('multiRoomPlayerName');
+  var generatedRoomCodeEl = document.getElementById('generatedRoomCode');
+  var copyGeneratedCodeBtn = document.getElementById('copyGeneratedCodeBtn');
+  var regenRoomCodeBtn = document.getElementById('regenRoomCodeBtn');
+  var createRoomBtn = document.getElementById('createRoomBtn');
+  var joinRoomCodeInput = document.getElementById('joinRoomCodeInput');
+  var joinCodeCountEl = document.getElementById('joinCodeCount');
+  var joinRoomBtn = document.getElementById('joinRoomBtn');
+  var multiRoomStatusEl = document.getElementById('multiRoomStatus');
+
+  var multiLobbyScreen = document.getElementById('multiLobbyScreen');
+  var leaveLobbyBtn = document.getElementById('leaveLobbyBtn');
+  var lobbyPlayerNameEl = document.getElementById('lobbyPlayerName');
+  var lobbyCodeTextEl = document.getElementById('lobbyCodeText');
+  var copyLobbyCodeBtn = document.getElementById('copyLobbyCodeBtn');
+  var lobbyReadyBtn = document.getElementById('lobbyReadyBtn');
+  var lobbyReadyHintEl = document.getElementById('lobbyReadyHint');
 
   var arenaStageScreen = document.getElementById('arenaStageScreen');
   var backToModeBtn = document.getElementById('backToModeBtn');
@@ -168,17 +190,20 @@
   function syncPlayerNameUI() {
     if (stagePlayerNameEl) stagePlayerNameEl.textContent = currentPlayerName;
     if (arenaStagePlayerNameEl) arenaStagePlayerNameEl.textContent = currentPlayerName;
+    if (multiRoomPlayerNameEl) multiRoomPlayerNameEl.textContent = currentPlayerName;
+    if (lobbyPlayerNameEl) lobbyPlayerNameEl.textContent = currentPlayerName;
     if (hudPlayerName) hudPlayerName.textContent = currentPlayerName;
     var resNameEl = document.getElementById('resPlayerName');
     if (resNameEl) resNameEl.textContent = currentPlayerName;
   }
 
   // Game State
-  var gameState = 'TITLE'; // TITLE | NAME_ENTRY | STAGE_SELECT | ARENA_STAGE_SELECT | PLAYING | PAUSED | RESULT
+  var gameState = 'TITLE'; // TITLE | NAME_ENTRY | STAGE_SELECT | ARENA_STAGE_SELECT | MULTI_ROOM | MULTI_LOBBY | MULTI_STAGE_VOTE | PLAYING | PAUSED | RESULT
   var menuTransitionTimer = 0;
   var rafId = 0;
   var gameMode = 'arena';      // arena | free
-  var selectedStage = 'arena'; // arena | free (multi is disabled)
+  var selectedStage = 'arena'; // arena | multi | free
+  var generatedRoomCode = '';
   var ARENA_MAPS = ['sky', 'forest', 'volcano'];
   var ARENA_MAP_LABELS = { sky: 'SKY STADIUM', forest: 'FORESTALIS', volcano: 'VOLCANO SEUM' };
   var currentArenaMap = 'sky';
@@ -604,7 +629,7 @@
       clearTimeout(menuTransitionTimer);
       menuTransitionTimer = 0;
     }
-    var screens = [titlePage, nameScreen, stageScreen, arenaStageScreen];
+    var screens = [titlePage, nameScreen, stageScreen, arenaStageScreen, multiRoomScreen, multiLobbyScreen];
     for (var i = 0; i < screens.length; i++) {
       var content = screens[i] ? screens[i].querySelector('.card-content') : null;
       if (content) {
@@ -612,6 +637,15 @@
         content.classList.remove('menu-fade-in');
       }
     }
+  }
+
+  function hideAllMenuScreens() {
+    titlePage.classList.add('hidden');
+    nameScreen.classList.add('hidden');
+    stageScreen.classList.add('hidden');
+    if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
+    if (multiRoomScreen) multiRoomScreen.classList.add('hidden');
+    if (multiLobbyScreen) multiLobbyScreen.classList.add('hidden');
   }
 
   function transitionMenuScreen(fromEl, toEl, nextState, onShown) {
@@ -622,10 +656,7 @@
     var toContent = toEl ? toEl.querySelector('.card-content') : null;
     if (!fromEl || fromEl.classList.contains('hidden') || !fromContent) {
       clearMenuTransition();
-      titlePage.classList.add('hidden');
-      nameScreen.classList.add('hidden');
-      stageScreen.classList.add('hidden');
-      if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
+      hideAllMenuScreens();
       toEl.classList.remove('hidden');
       if (toContent) {
         toContent.classList.remove('menu-fade-out', 'menu-fade-in');
@@ -660,13 +691,17 @@
 
   function clearStageFocusRing() {
     if (stageArenaBtn) stageArenaBtn.classList.remove('pad-selected');
+    if (stageMultiBtn) stageMultiBtn.classList.remove('pad-selected');
     if (stagePracticeBtn) stagePracticeBtn.classList.remove('pad-selected');
   }
 
   function highlightStageButton(stage, showFocusRing) {
-    selectedStage = stage === 'free' ? 'free' : 'arena';
+    selectedStage = (stage === 'free' || stage === 'multi') ? stage : 'arena';
     if (stageArenaBtn) {
       stageArenaBtn.classList.toggle('pad-selected', !!showFocusRing && selectedStage === 'arena');
+    }
+    if (stageMultiBtn) {
+      stageMultiBtn.classList.toggle('pad-selected', !!showFocusRing && selectedStage === 'multi');
     }
     if (stagePracticeBtn) {
       stagePracticeBtn.classList.toggle('pad-selected', !!showFocusRing && selectedStage === 'free');
@@ -705,7 +740,11 @@
   }
 
   function startStage(stage) {
-    if (stage === 'multi') return;
+    if (stage === 'multi') {
+      highlightStageButton('multi', false);
+      goToMultiRoomScreen();
+      return;
+    }
     if (stage === 'arena') {
       highlightStageButton('arena', false);
       goToArenaStageScreen();
@@ -717,6 +756,194 @@
     highlightStageButton('free', false);
     resetRun('free', false);
     enterPlaying();
+  }
+
+  function setMultiRoomStatus(text, kind) {
+    if (!multiRoomStatusEl) return;
+    multiRoomStatusEl.textContent = text;
+    multiRoomStatusEl.classList.remove('error', 'ok');
+    if (kind === 'error' || kind === 'ok') multiRoomStatusEl.classList.add(kind);
+  }
+
+  function refreshGeneratedRoomCode() {
+    if (!M) return;
+    generatedRoomCode = M.generateRoomCode();
+    if (generatedRoomCodeEl) generatedRoomCodeEl.textContent = generatedRoomCode;
+  }
+
+  function copyTextSafe(text, btnEl) {
+    if (!text) return;
+    var done = function () {
+      if (!btnEl) return;
+      var orig = btnEl.textContent;
+      btnEl.textContent = 'コピー済!';
+      setTimeout(function () { btnEl.textContent = orig; }, 1200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(done);
+    } else {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) {}
+      done();
+    }
+  }
+
+  function updateJoinCodeCounter() {
+    if (!joinRoomCodeInput || !joinCodeCountEl) return;
+    var cleaned = joinRoomCodeInput.value.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6);
+    if (joinRoomCodeInput.value !== cleaned) joinRoomCodeInput.value = cleaned;
+    joinCodeCountEl.textContent = cleaned.length + ' / 6';
+  }
+
+  function goToMultiRoomScreen() {
+    if (menuTransitionTimer || !multiRoomScreen) return;
+    var fromEl = null;
+    if (gameState === 'STAGE_SELECT' && !stageScreen.classList.contains('hidden')) {
+      fromEl = stageScreen;
+    } else if (gameState === 'MULTI_LOBBY' && multiLobbyScreen && !multiLobbyScreen.classList.contains('hidden')) {
+      fromEl = multiLobbyScreen;
+    }
+    mouseLeft = false;
+    mouseRight = false;
+    stopLoop();
+    closeStageModals();
+    syncPlayerNameUI();
+    if (!generatedRoomCode) refreshGeneratedRoomCode();
+    if (joinRoomCodeInput) {
+      joinRoomCodeInput.value = '';
+      updateJoinCodeCounter();
+    }
+    setMultiRoomStatus('英小文字・数字6桁（[a-z0-9]{6}）のコードで最大4人まで参加できます', '');
+    pauseModal.classList.add('hidden');
+    resultModal.classList.add('hidden');
+    hudEl.classList.add('hidden');
+    gameScreen.classList.add('hidden');
+    if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
+
+    var afterShow = function () {
+      if (padConnected) startPadMenuPoll();
+    };
+    if (fromEl) {
+      transitionMenuScreen(fromEl, multiRoomScreen, 'MULTI_ROOM', afterShow);
+    } else {
+      clearMenuTransition();
+      if (menuBackdrop) menuBackdrop.classList.remove('hidden');
+      hideAllMenuScreens();
+      multiRoomScreen.classList.remove('hidden');
+      gameState = 'MULTI_ROOM';
+      syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  function goToMultiLobbyScreen() {
+    if (!multiLobbyScreen) return;
+    var fromEl = null;
+    if (gameState === 'MULTI_ROOM' && multiRoomScreen && !multiRoomScreen.classList.contains('hidden')) {
+      fromEl = multiRoomScreen;
+    } else if (gameState === 'MULTI_STAGE_VOTE' && arenaStageScreen && !arenaStageScreen.classList.contains('hidden')) {
+      fromEl = arenaStageScreen;
+    }
+    mouseLeft = false;
+    mouseRight = false;
+    stopLoop();
+    closeStageModals();
+    syncPlayerNameUI();
+    if (lobbyCodeTextEl && M) lobbyCodeTextEl.textContent = M.getRoomCode();
+    pauseModal.classList.add('hidden');
+    resultModal.classList.add('hidden');
+    hudEl.classList.add('hidden');
+    gameScreen.classList.add('hidden');
+    if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
+    renderLobbyUI();
+
+    var afterShow = function () {
+      if (padConnected) startPadMenuPoll();
+    };
+    if (fromEl && !menuTransitionTimer) {
+      transitionMenuScreen(fromEl, multiLobbyScreen, 'MULTI_LOBBY', afterShow);
+    } else {
+      clearMenuTransition();
+      if (menuBackdrop) menuBackdrop.classList.remove('hidden');
+      hideAllMenuScreens();
+      multiLobbyScreen.classList.remove('hidden');
+      gameState = 'MULTI_LOBBY';
+      syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  function renderLobbyUI() {
+    if (!M || !multiLobbyScreen) return;
+    var players = M.getPlayersMeta();
+    var mySlot = M.getMySlot();
+    var bySlot = [null, null, null, null, null];
+    var readyCount = 0;
+    for (var i = 0; i < players.length; i++) {
+      var p = players[i];
+      if (p && p.slot >= 1 && p.slot <= 4) {
+        bySlot[p.slot] = p;
+        if (p.ready) readyCount++;
+      }
+    }
+
+    for (var s = 1; s <= 4; s++) {
+      var card = document.getElementById('lobbySlot' + s);
+      if (!card) continue;
+      var pl = bySlot[s];
+      if (!pl) {
+        card.className = 'lobby-card empty';
+        card.innerHTML = '<div class="lobby-slot-tag" style="background:rgba(255,255,255,0.12);color:#93abc7">' + s + 'P</div><div>空きスロット</div>';
+        continue;
+      }
+      var colHex = M.COLOR_HEX[pl.color] || M.COLOR_HEX[0];
+      var colTxt = M.COLOR_TEXT[pl.color] || '#ffffff';
+      var designName = M.DESIGN_NAMES[pl.design] || 'STRIKER';
+      var isMe = pl.slot === mySlot;
+      card.className = 'lobby-card' + (isMe ? ' is-me' : '') + (pl.ready ? ' ready' : '');
+      card.innerHTML =
+        '<div class="lobby-slot-head">' +
+          '<span class="lobby-slot-tag" style="background:' + colHex + ';color:' + colTxt + '">' + pl.slot + 'P</span>' +
+          (isMe ? '<span class="lobby-me-tag">YOU</span>' : (pl.slot === M.getHostSlot() ? '<span class="lobby-me-tag">HOST</span>' : '')) +
+        '</div>' +
+        '<div class="lobby-avatar-preview">' + M.buildAvatarSvg(pl.design, pl.color) + '</div>' +
+        '<div class="lobby-player-name"></div>' +
+        '<div class="lobby-skin-meta">' + M.COLOR_NAMES[pl.color] + ' / ' + designName + '</div>' +
+        '<div class="lobby-ready-pill' + (pl.ready ? ' ok' : '') + '">' + (pl.ready ? '準備OK' : '準備中') + '</div>';
+      var nameNode = card.querySelector('.lobby-player-name');
+      if (nameNode) nameNode.textContent = pl.name;
+    }
+
+    var myColor = M.getMyColor();
+    var myDesign = M.getMyDesign();
+    var myReady = M.getMyReady();
+    var colorBtns = document.querySelectorAll('.skin-color-btn');
+    for (var ci = 0; ci < colorBtns.length; ci++) {
+      colorBtns[ci].classList.toggle('active', Number(colorBtns[ci].getAttribute('data-color')) === myColor);
+    }
+    var designBtns = document.querySelectorAll('.skin-design-btn');
+    for (var di = 0; di < designBtns.length; di++) {
+      designBtns[di].classList.toggle('active', Number(designBtns[di].getAttribute('data-design')) === myDesign);
+    }
+    if (lobbyReadyBtn) {
+      lobbyReadyBtn.classList.toggle('is-ready', myReady);
+      lobbyReadyBtn.textContent = myReady ? '準備OK！（解除）' : '準備OKにする';
+    }
+    if (lobbyReadyHintEl) {
+      if (players.length < 2) {
+        lobbyReadyHintEl.textContent = 'あと ' + (2 - players.length) + ' 人以上必要 (' + players.length + ' / 4人)';
+      } else {
+        lobbyReadyHintEl.textContent = '準備OK: ' + readyCount + ' / ' + players.length + '人';
+      }
+    }
   }
 
   function isStageModalOpen() {
@@ -742,10 +969,7 @@
 
     if (menuBackdrop) menuBackdrop.classList.add('hidden');
     if (menuGamepadBadge) menuGamepadBadge.classList.add('hidden');
-    titlePage.classList.add('hidden');
-    nameScreen.classList.add('hidden');
-    stageScreen.classList.add('hidden');
-    if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
+    hideAllMenuScreens();
     gameScreen.classList.remove('hidden');
     stopPadMenuPoll();
     R.resize();
@@ -798,9 +1022,7 @@
     } else {
       clearMenuTransition();
       if (menuBackdrop) menuBackdrop.classList.remove('hidden');
-      titlePage.classList.add('hidden');
-      stageScreen.classList.add('hidden');
-      if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
+      hideAllMenuScreens();
       nameScreen.classList.remove('hidden');
       gameState = 'NAME_ENTRY';
       syncPadButtonsSnapshot();
@@ -815,6 +1037,8 @@
       fromEl = nameScreen;
     } else if (gameState === 'ARENA_STAGE_SELECT' && arenaStageScreen && !arenaStageScreen.classList.contains('hidden')) {
       fromEl = arenaStageScreen;
+    } else if (gameState === 'MULTI_ROOM' && multiRoomScreen && !multiRoomScreen.classList.contains('hidden')) {
+      fromEl = multiRoomScreen;
     }
 
     var entered = savePlayerName(playerNameInput ? playerNameInput.value : currentPlayerName);
@@ -845,9 +1069,7 @@
     } else {
       clearMenuTransition();
       if (menuBackdrop) menuBackdrop.classList.remove('hidden');
-      titlePage.classList.add('hidden');
-      nameScreen.classList.add('hidden');
-      if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
+      hideAllMenuScreens();
       stageScreen.classList.remove('hidden');
       gameState = 'STAGE_SELECT';
       syncPadButtonsSnapshot();
@@ -888,9 +1110,7 @@
     } else {
       clearMenuTransition();
       if (menuBackdrop) menuBackdrop.classList.remove('hidden');
-      titlePage.classList.add('hidden');
-      nameScreen.classList.add('hidden');
-      stageScreen.classList.add('hidden');
+      hideAllMenuScreens();
       arenaStageScreen.classList.remove('hidden');
       gameState = 'ARENA_STAGE_SELECT';
       syncPadButtonsSnapshot();
@@ -930,9 +1150,7 @@
     } else {
       clearMenuTransition();
       if (menuBackdrop) menuBackdrop.classList.remove('hidden');
-      nameScreen.classList.add('hidden');
-      stageScreen.classList.add('hidden');
-      if (arenaStageScreen) arenaStageScreen.classList.add('hidden');
+      hideAllMenuScreens();
       titlePage.classList.remove('hidden');
       gameState = 'TITLE';
       syncPadButtonsSnapshot();
@@ -2616,7 +2834,11 @@
       padMenuStickLatch = stickHoriz;
 
       if (justPressed(14) || justPressed(15) || stickSwitch) {
-        highlightStageButton(selectedStage === 'arena' ? 'free' : 'arena', true);
+        var gpOrder = ['arena', 'multi', 'free'];
+        var gpIdx = gpOrder.indexOf(selectedStage);
+        if (gpIdx < 0) gpIdx = 0;
+        var gpDir = (justPressed(14) || (stickSwitch && sx < 0)) ? -1 : 1;
+        highlightStageButton(gpOrder[(gpIdx + gpDir + gpOrder.length) % gpOrder.length], true);
       }
       if (justPressed(0) || justPressed(9)) {
         startStage(selectedStage);
@@ -2886,12 +3108,34 @@
         }
         if (code === 'ArrowLeft' || code === 'ArrowRight') {
           e.preventDefault();
-          highlightStageButton(selectedStage === 'arena' ? 'free' : 'arena', true);
+          var order = ['arena', 'multi', 'free'];
+          var curIdx = order.indexOf(selectedStage);
+          if (curIdx < 0) curIdx = 0;
+          var nextIdx = (curIdx + (code === 'ArrowRight' ? 1 : -1) + order.length) % order.length;
+          highlightStageButton(order[nextIdx], true);
           return;
         }
         if ((code === 'Enter' || code === 'Space') && !e.repeat) {
           e.preventDefault();
           startStage(selectedStage);
+          return;
+        }
+      }
+
+      if (gameState === 'MULTI_ROOM') {
+        if (code === 'Escape' && !e.repeat) {
+          e.preventDefault();
+          goToStageScreen();
+          return;
+        }
+        if (document.activeElement === joinRoomCodeInput) return;
+      }
+
+      if (gameState === 'MULTI_LOBBY') {
+        if (code === 'Escape' && !e.repeat) {
+          e.preventDefault();
+          if (M) M.disconnect();
+          goToMultiRoomScreen();
           return;
         }
       }
@@ -3138,10 +3382,96 @@
         startStage('arena');
       });
     }
+    if (stageMultiBtn) {
+      stageMultiBtn.addEventListener('mouseenter', clearStageFocusRing);
+      stageMultiBtn.addEventListener('click', function () {
+        startStage('multi');
+      });
+    }
     if (stagePracticeBtn) {
       stagePracticeBtn.addEventListener('mouseenter', clearStageFocusRing);
       stagePracticeBtn.addEventListener('click', function () {
         startStage('free');
+      });
+    }
+
+    // Multiplayer Room & Lobby Events (Phase 1)
+    if (backFromMultiRoomBtn) {
+      backFromMultiRoomBtn.addEventListener('click', function () {
+        goToStageScreen();
+      });
+    }
+    if (copyGeneratedCodeBtn) {
+      copyGeneratedCodeBtn.addEventListener('click', function () {
+        copyTextSafe(generatedRoomCode, copyGeneratedCodeBtn);
+      });
+    }
+    if (regenRoomCodeBtn) {
+      regenRoomCodeBtn.addEventListener('click', function () {
+        refreshGeneratedRoomCode();
+        setMultiRoomStatus('新しい招待コードを生成しました', '');
+      });
+    }
+    if (createRoomBtn) {
+      createRoomBtn.addEventListener('click', function () {
+        if (!M) return;
+        if (!generatedRoomCode) refreshGeneratedRoomCode();
+        setMultiRoomStatus('ルーム ' + generatedRoomCode + ' へ接続中...', '');
+        M.connect(generatedRoomCode, currentPlayerName);
+      });
+    }
+    if (joinRoomCodeInput) {
+      joinRoomCodeInput.addEventListener('input', updateJoinCodeCounter);
+      joinRoomCodeInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.isComposing && gameState === 'MULTI_ROOM') {
+          e.preventDefault();
+          if (joinRoomBtn) joinRoomBtn.click();
+        }
+      });
+    }
+    if (joinRoomBtn) {
+      joinRoomBtn.addEventListener('click', function () {
+        if (!M || !joinRoomCodeInput) return;
+        var codeVal = joinRoomCodeInput.value.trim().toLowerCase();
+        if (!M.ROOM_CODE_RE.test(codeVal)) {
+          setMultiRoomStatus('英小文字・数字6桁の招待コードを入力してください', 'error');
+          return;
+        }
+        setMultiRoomStatus('ルーム ' + codeVal + ' へ入室中...', '');
+        M.connect(codeVal, currentPlayerName);
+      });
+    }
+    if (leaveLobbyBtn) {
+      leaveLobbyBtn.addEventListener('click', function () {
+        if (M) M.disconnect();
+        goToMultiRoomScreen();
+      });
+    }
+    if (copyLobbyCodeBtn) {
+      copyLobbyCodeBtn.addEventListener('click', function () {
+        if (M) copyTextSafe(M.getRoomCode(), copyLobbyCodeBtn);
+      });
+    }
+    var skinColorBtns = document.querySelectorAll('.skin-color-btn');
+    for (var sci = 0; sci < skinColorBtns.length; sci++) {
+      skinColorBtns[sci].addEventListener('click', function () {
+        if (!M || !M.isConnected()) return;
+        var cVal = Number(this.getAttribute('data-color'));
+        M.sendSkin(cVal, M.getMyDesign());
+      });
+    }
+    var skinDesignBtns = document.querySelectorAll('.skin-design-btn');
+    for (var sdi = 0; sdi < skinDesignBtns.length; sdi++) {
+      skinDesignBtns[sdi].addEventListener('click', function () {
+        if (!M || !M.isConnected()) return;
+        var dVal = Number(this.getAttribute('data-design'));
+        M.sendSkin(M.getMyColor(), dVal);
+      });
+    }
+    if (lobbyReadyBtn) {
+      lobbyReadyBtn.addEventListener('click', function () {
+        if (!M || !M.isConnected()) return;
+        M.sendReady(!M.getMyReady());
       });
     }
 
@@ -3292,6 +3622,30 @@
         'SKY COREはPC向け（キーボード＆マウス、またはPC接続ゲームパッド）操作専用の3Dゲームです。スマートフォン・タブレットには対応していません。';
       document.getElementById('guardContinueBtn').classList.remove('hidden');
       guardModal.classList.remove('hidden');
+    }
+
+    if (M) {
+      M.setCallbacks({
+        onWelcome: function () {
+          setMultiRoomStatus('入室しました！', 'ok');
+          goToMultiLobbyScreen();
+        },
+        onRoomUpdate: function () {
+          if (gameState === 'MULTI_LOBBY') renderLobbyUI();
+        },
+        onLobbyReset: function () {
+          goToMultiLobbyScreen();
+        },
+        onError: function (code, msg) {
+          setMultiRoomStatus(msg || ('エラー: ' + code), 'error');
+        },
+        onDisconnected: function () {
+          if (gameState === 'MULTI_LOBBY') {
+            goToMultiRoomScreen();
+            setMultiRoomStatus('サーバーとの接続が切断されました', 'error');
+          }
+        }
+      });
     }
 
     bindEvents();
