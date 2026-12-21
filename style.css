@@ -980,6 +980,7 @@ input[type="text"] {
   align-items: center;
   justify-content: center;
   text-align: center;
+  padding-bottom: 54px;
 }
 
 #arenaStageScreen .stage-btn::before {
@@ -1009,7 +1010,10 @@ input[type="text"] {
 }
 
 #arenaStageScreen .stage-level {
-  position: relative;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24px;
   z-index: 1;
   font-family: var(--font-mono);
   font-size: 15px;
@@ -1017,7 +1021,6 @@ input[type="text"] {
   letter-spacing: 0.14em;
   color: rgba(255, 255, 255, 0.92);
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
-  margin-top: 6px;
 }
 
 .stage-badge {
