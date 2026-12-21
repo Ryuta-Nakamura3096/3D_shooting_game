@@ -1590,25 +1590,29 @@ input[type="text"] {
   background: rgba(255, 210, 77, 0.35);
 }
 
+.multi-lobby-hero .game-subtitle {
+  margin-bottom: 16px;
+}
+
 .lobby-grid {
   width: 100%;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 14px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 
 .lobby-card {
-  min-height: 208px;
+  min-height: 186px;
   border-radius: 14px;
-  padding: 14px 12px;
+  padding: 11px 10px;
   background: rgba(12, 22, 42, 0.88);
   border: 2px solid rgba(255, 255, 255, 0.14);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 5px;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
@@ -1652,16 +1656,16 @@ input[type="text"] {
 }
 
 .lobby-avatar-preview {
-  width: 72px;
-  height: 76px;
+  width: 60px;
+  height: 62px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .lobby-avatar-svg {
-  width: 68px;
-  height: 72px;
+  width: 56px;
+  height: 60px;
   filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
 }
 
@@ -1702,18 +1706,18 @@ input[type="text"] {
   background: rgba(0, 0, 0, 0.28);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 14px;
-  padding: 16px 20px;
+  padding: 12px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  flex-wrap: wrap;
+  gap: 14px;
+  flex-wrap: nowrap;
 }
 
 .skin-picker-group {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   text-align: left;
 }
 
@@ -1741,11 +1745,11 @@ input[type="text"] {
 }
 
 .skin-color-btn {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   border: 2px solid rgba(255, 255, 255, 0.35);
   background: transparent;
   cursor: pointer;
@@ -1807,8 +1811,8 @@ input[type="text"] {
 
 .lobby-ready-btn {
   min-width: 196px;
-  padding: 15px 24px;
-  font-size: 17px;
+  padding: 12px 22px;
+  font-size: 16px;
   background: linear-gradient(135deg, #ffd24d, #ff991f);
   color: #1f1202;
 }
@@ -1830,6 +1834,9 @@ input[type="text"] {
   }
   .lobby-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .lobby-controls-bar {
+    flex-wrap: wrap;
   }
 }
 
