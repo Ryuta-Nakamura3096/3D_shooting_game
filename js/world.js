@@ -68,7 +68,7 @@
   }
 
   function addLift(cx, baseY, cz, sx, sy, sz, opts) {
-    var mainBox = addBox(cx, baseY, cz, sx, sy, sz, 0.30, 0.14, 0.11, 0.04, 0.6, 1);
+    var mainBox = addBox(cx, baseY, cz, sx, sy, sz, 0.24, 0.12, 0.10, 0.04, 0.6, 4);
     lifts.push({
       box: mainBox,
       baseX: cx, baseY: baseY, baseZ: cz,
