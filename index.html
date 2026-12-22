@@ -278,9 +278,78 @@
               <div class="skin-row">
                 <span class="skin-label">DESIGN</span>
                 <div class="skin-designs" role="group" aria-label="デザイン選択">
-                  <button type="button" class="skin-design-btn" data-design="0">TYPE-A STRIKER</button>
-                  <button type="button" class="skin-design-btn" data-design="1">TYPE-B VANGUARD</button>
-                  <button type="button" class="skin-design-btn" data-design="2">TYPE-C PHANTOM</button>
+                  <div class="skin-design-item">
+                    <button type="button" class="skin-design-btn" data-design="0">TYPE-A STRIKER</button>
+                    <div class="char-stat-tooltip char-stat-striker" aria-hidden="true">
+                      <div class="char-stat-title">STRIKER</div>
+                      <svg class="char-radar-svg" viewBox="0 0 220 166" xmlns="http://www.w3.org/2000/svg">
+                        <polygon class="radar-grid-outer" points="110,42 155.0,120 65.0,120" />
+                        <polygon class="radar-grid-mid" points="110,55 143.8,113.5 76.2,113.5" />
+                        <polygon class="radar-grid-base" points="110,68 132.5,107 87.5,107" />
+                        <line class="radar-axis" x1="110" y1="94" x2="110" y2="42" />
+                        <line class="radar-axis" x1="110" y1="94" x2="155.0" y2="120" />
+                        <line class="radar-axis" x1="110" y1="94" x2="65.0" y2="120" />
+                        <polygon class="radar-shape radar-striker" points="110,68 132.5,107 87.5,107" />
+                        <circle class="radar-dot radar-dot-striker" cx="110" cy="68" r="3" />
+                        <circle class="radar-dot radar-dot-striker" cx="132.5" cy="107" r="3" />
+                        <circle class="radar-dot radar-dot-striker" cx="87.5" cy="107" r="3" />
+                        <text class="radar-label" x="110" y="18" text-anchor="middle">体力</text>
+                        <text class="radar-mult radar-mult-striker" x="110" y="33" text-anchor="middle">×1.0</text>
+                        <text class="radar-label" x="166" y="138" text-anchor="middle">攻撃力</text>
+                        <text class="radar-mult radar-mult-striker" x="166" y="153" text-anchor="middle">×1.0</text>
+                        <text class="radar-label" x="54" y="138" text-anchor="middle">移動速度</text>
+                        <text class="radar-mult radar-mult-striker" x="54" y="153" text-anchor="middle">×1.0</text>
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="skin-design-item">
+                    <button type="button" class="skin-design-btn" data-design="1">TYPE-B VANGUARD</button>
+                    <div class="char-stat-tooltip char-stat-vanguard" aria-hidden="true">
+                      <div class="char-stat-title">VANGUARD</div>
+                      <svg class="char-radar-svg" viewBox="0 0 220 166" xmlns="http://www.w3.org/2000/svg">
+                        <polygon class="radar-grid-outer" points="110,42 155.0,120 65.0,120" />
+                        <polygon class="radar-grid-mid" points="110,55 143.8,113.5 76.2,113.5" />
+                        <polygon class="radar-grid-base" points="110,68 132.5,107 87.5,107" />
+                        <line class="radar-axis" x1="110" y1="94" x2="110" y2="42" />
+                        <line class="radar-axis" x1="110" y1="94" x2="155.0" y2="120" />
+                        <line class="radar-axis" x1="110" y1="94" x2="65.0" y2="120" />
+                        <polygon class="radar-shape radar-vanguard" points="110,42 126.9,103.8 93.1,103.8" />
+                        <circle class="radar-dot radar-dot-vanguard" cx="110" cy="42" r="3" />
+                        <circle class="radar-dot radar-dot-vanguard" cx="126.9" cy="103.8" r="3" />
+                        <circle class="radar-dot radar-dot-vanguard" cx="93.1" cy="103.8" r="3" />
+                        <text class="radar-label" x="110" y="18" text-anchor="middle">体力</text>
+                        <text class="radar-mult radar-mult-vanguard" x="110" y="33" text-anchor="middle">×2.0</text>
+                        <text class="radar-label" x="166" y="138" text-anchor="middle">攻撃力</text>
+                        <text class="radar-mult radar-mult-vanguard" x="166" y="153" text-anchor="middle">×0.75</text>
+                        <text class="radar-label" x="54" y="138" text-anchor="middle">移動速度</text>
+                        <text class="radar-mult radar-mult-vanguard" x="54" y="153" text-anchor="middle">×0.75</text>
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="skin-design-item">
+                    <button type="button" class="skin-design-btn" data-design="2">TYPE-C PHANTOM</button>
+                    <div class="char-stat-tooltip char-stat-phantom" aria-hidden="true">
+                      <div class="char-stat-title">PHANTOM</div>
+                      <svg class="char-radar-svg" viewBox="0 0 220 166" xmlns="http://www.w3.org/2000/svg">
+                        <polygon class="radar-grid-outer" points="110,42 155.0,120 65.0,120" />
+                        <polygon class="radar-grid-mid" points="110,55 143.8,113.5 76.2,113.5" />
+                        <polygon class="radar-grid-base" points="110,68 132.5,107 87.5,107" />
+                        <line class="radar-axis" x1="110" y1="94" x2="110" y2="42" />
+                        <line class="radar-axis" x1="110" y1="94" x2="155.0" y2="120" />
+                        <line class="radar-axis" x1="110" y1="94" x2="65.0" y2="120" />
+                        <polygon class="radar-shape radar-phantom" points="110,74.5 155.0,120 83.0,109.6" />
+                        <circle class="radar-dot radar-dot-phantom" cx="110" cy="74.5" r="3" />
+                        <circle class="radar-dot radar-dot-phantom" cx="155.0" cy="120" r="3" />
+                        <circle class="radar-dot radar-dot-phantom" cx="83.0" cy="109.6" r="3" />
+                        <text class="radar-label" x="110" y="18" text-anchor="middle">体力</text>
+                        <text class="radar-mult radar-mult-phantom" x="110" y="33" text-anchor="middle">×0.75</text>
+                        <text class="radar-label" x="166" y="138" text-anchor="middle">攻撃力</text>
+                        <text class="radar-mult radar-mult-phantom" x="166" y="153" text-anchor="middle">×2.0</text>
+                        <text class="radar-label" x="54" y="138" text-anchor="middle">移動速度</text>
+                        <text class="radar-mult radar-mult-phantom" x="54" y="153" text-anchor="middle">×1.2</text>
+                      </svg>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

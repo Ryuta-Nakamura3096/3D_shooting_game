@@ -17,6 +17,14 @@
     [0.80, 0.84, 0.89]
   ];
   var DESIGN_NAMES = ['STRIKER', 'VANGUARD', 'PHANTOM'];
+  var DESIGN_SPECS = [
+    { id: 0, name: 'STRIKER', hpMult: 1.0, atkMult: 1.0, spdMult: 1.0 },
+    { id: 1, name: 'VANGUARD', hpMult: 2.0, atkMult: 0.75, spdMult: 0.75 },
+    { id: 2, name: 'PHANTOM', hpMult: 0.75, atkMult: 2.0, spdMult: 1.2 }
+  ];
+  function getDesignSpec(designId) {
+    return DESIGN_SPECS[designId] || DESIGN_SPECS[0];
+  }
   var ROOM_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
   var ROOM_CODE_RE = /^[a-z0-9]{6}$/;
 
@@ -133,12 +141,14 @@
   // Remote player interpolation pool (index 1..4)
   var remotePlayers = [null, null, null, null, null];
   function createRemoteState(slot, meta) {
+    var dId = meta ? meta.design : 0;
+    var mHp = Math.round(100 * getDesignSpec(dId).hpMult);
     return {
       slot: slot,
       active: true,
       name: meta ? meta.name : (slot + 'P'),
       color: meta ? meta.color : (slot - 1),
-      design: meta ? meta.design : 0,
+      design: dId,
       alive: meta ? (meta.alive !== false) : true,
       hasPos: false,
       x: 0, y: 0.5, z: 10,
@@ -146,7 +156,7 @@
       vx: 0, vy: 0, vz: 0,
       yaw: 0, tyaw: 0,
       pitch: 0, tpitch: 0,
-      hp: 100, maxHp: 100,
+      hp: mHp, maxHp: mHp,
       flags: 0,
       walkPhase: 0,
       rightRecoil: 0,
@@ -205,9 +215,12 @@
       if (!existing) {
         remotePlayers[p.slot] = createRemoteState(p.slot, p);
       } else {
+        var newMaxHp = Math.round(100 * getDesignSpec(p.design).hpMult);
         existing.name = p.name;
         existing.color = p.color;
         existing.design = p.design;
+        existing.maxHp = newMaxHp;
+        if (!existing.hasPos) existing.hp = newMaxHp;
         existing.alive = p.alive !== false;
         existing.active = true;
       }
@@ -775,6 +788,8 @@
     COLOR_NAMES: COLOR_NAMES,
     COLOR_RGB: COLOR_RGB,
     DESIGN_NAMES: DESIGN_NAMES,
+    DESIGN_SPECS: DESIGN_SPECS,
+    getDesignSpec: getDesignSpec,
     ROOM_CODE_RE: ROOM_CODE_RE,
 
     generateRoomCode: generateRoomCode,
@@ -875,7 +890,7 @@
       return sendJson({
         t: 'hit',
         i: idx,
-        d: Math.round(dmg),
+        d: +Number(dmg).toFixed(2),
         vx: +(kvx || 0).toFixed(2),
         vy: +(kvy || 0).toFixed(2),
         vz: +(kvz || 0).toFixed(2)
@@ -945,7 +960,7 @@
           i, e.type,
           +e.x.toFixed(2), +e.y.toFixed(2), +e.z.toFixed(2),
           +e.vx.toFixed(1), +e.vy.toFixed(1), +e.vz.toFixed(1),
-          Math.max(0, Math.round(e.hp)), Math.round(e.maxHp),
+          +Math.max(0, e.hp).toFixed(1), Math.round(e.maxHp),
           +e.chargeTime.toFixed(2)
         ]);
       }

@@ -13,7 +13,26 @@
   var HEAL_COOLDOWN = 1.5;
   var HEAL_HOLD_TIME = 0.5;
   var GRAVITY = 26.0;
-  var WALK_SPEED = 11.5;
+  var BASE_MAX_HP = 100;
+  var BASE_PULSE_DAMAGE = 18;
+  var BASE_PLASMA_DAMAGE = 78;
+  var BASE_WALK_SPEED = 11.5;
+
+  var CHAR_STAT_PRESETS = [
+    { name: 'STRIKER', hpMult: 1.0, atkMult: 1.0, spdMult: 1.0 },
+    { name: 'VANGUARD', hpMult: 2.0, atkMult: 0.75, spdMult: 0.75 },
+    { name: 'PHANTOM', hpMult: 0.75, atkMult: 2.0, spdMult: 1.2 }
+  ];
+
+  var currentCharDesign = 0;
+  var charHpMult = 1.0;
+  var charAtkMult = 1.0;
+  var charSpdMult = 1.0;
+
+  var playerMaxHp = BASE_MAX_HP;
+  var playerPulseDamage = BASE_PULSE_DAMAGE;
+  var playerPlasmaDamage = BASE_PLASMA_DAMAGE;
+  var playerWalkSpeed = BASE_WALK_SPEED;
   var JUMP_VEL = 11.4;
   var DOUBLE_JUMP_VEL = 11.2;
   var COYOTE_MAX = 0.12;
@@ -305,6 +324,27 @@
     hurtInvuln: 0,
     hazardCooldown: 0
   };
+
+  function applyCharacterDesignStats(designId) {
+    var idx = (designId === 1 || designId === 2) ? designId : 0;
+    var spec = (M && M.getDesignSpec) ? M.getDesignSpec(idx) : CHAR_STAT_PRESETS[idx];
+    currentCharDesign = idx;
+    charHpMult = spec.hpMult;
+    charAtkMult = spec.atkMult;
+    charSpdMult = spec.spdMult;
+
+    playerMaxHp = Math.round(BASE_MAX_HP * charHpMult);
+    playerPulseDamage = +(BASE_PULSE_DAMAGE * charAtkMult).toFixed(2);
+    playerPlasmaDamage = +(BASE_PLASMA_DAMAGE * charAtkMult).toFixed(2);
+    playerWalkSpeed = +(BASE_WALK_SPEED * charSpdMult).toFixed(3);
+
+    player.maxHp = playerMaxHp;
+    if (gameState !== 'PLAYING' && gameState !== 'PAUSED') {
+      player.hp = playerMaxHp;
+    } else if (player.hp > player.maxHp) {
+      player.hp = player.maxHp;
+    }
+  }
 
   // Fixed Object Pools
   var enemies = [];
@@ -602,7 +642,9 @@
     player.coyoteTimer = 0;
     player.jumpsLeft = 2;
     crosshairAmmoTimer = 0;
-    player.hp = 100;
+    applyCharacterDesignStats(isCoopActive() ? M.getMyDesign() : 0);
+    player.maxHp = playerMaxHp;
+    player.hp = player.maxHp;
     player.energy = 50;
     player.ammo = 30;
     player.reloadTimer = 0;
@@ -1107,6 +1149,7 @@
     var myColor = M.getMyColor();
     var myDesign = M.getMyDesign();
     var myReady = M.getMyReady();
+    applyCharacterDesignStats(myDesign);
     var colorBtns = document.querySelectorAll('.skin-color-btn');
     for (var ci = 0; ci < colorBtns.length; ci++) {
       colorBtns[ci].classList.toggle('active', Number(colorBtns[ci].getAttribute('data-color')) === myColor);
@@ -1450,7 +1493,7 @@
         var cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
         var wx = mx * cy + mz * sy;
         var wz = -mx * sy + mz * cy;
-        var curHoriz = Math.max(WALK_SPEED, Math.hypot(player.vx, player.vz));
+        var curHoriz = Math.max(playerWalkSpeed, Math.hypot(player.vx, player.vz));
         player.vx = wx * curHoriz;
         player.vz = wz * curHoriz;
       }
@@ -1556,7 +1599,7 @@
       var dist = Math.hypot(dx, dy, dz);
       if (dist <= blastR + e.radius) {
         var falloff = Math.max(0.35, 1 - dist / (blastR + e.radius));
-        var pDmg = Math.round(78 * falloff);
+        var pDmg = +(playerPlasmaDamage * falloff).toFixed(2);
         var kvx = 0, kvy = 0, kvz = 0;
         if (dist > 0.05) {
           kvx = (dx / dist) * 14 * falloff;
@@ -1946,7 +1989,7 @@
           wishX = (normX * cy + normZ * sy) * clampedMag;
           wishZ = (-normX * sy + normZ * cy) * clampedMag;
         }
-        var maxSpd = WALK_SPEED;
+        var maxSpd = playerWalkSpeed;
         var accel = player.grounded ? 16.0 : 5.5;
         if (hasMove) {
           player.vx += (wishX * maxSpd - player.vx) * Math.min(1, accel * dt);
@@ -2076,9 +2119,9 @@
             hitEnemy.hitFlash = 0.14;
             hitmarkerTimer = 0.12;
             A.hit();
-            if (hitIdx >= 0) M.sendEnemyHit(hitIdx, 18, 0, 0, 0);
+            if (hitIdx >= 0) M.sendEnemyHit(hitIdx, playerPulseDamage, 0, 0, 0);
           } else {
-            damageEnemy(hitEnemy, 18);
+            damageEnemy(hitEnemy, playerPulseDamage);
           }
           spawnBurst(nx, ny, nz, 5, 5, 0.16, 0.22, 0.3, 0.95, 1.0, 4);
         }
@@ -2483,7 +2526,7 @@
     var hpRounded = Math.ceil(player.hp);
     setTextCached('hpTxt', hudHpText, hpRounded + ' / ' + player.maxHp);
     setScaleXCached('hpFill', hudHpFill, player.hp / player.maxHp);
-    setClassCached('hpLow', hudHpFill, 'low', hpRounded <= 30);
+    setClassCached('hpLow', hudHpFill, 'low', hpRounded <= Math.round(player.maxHp * 0.3));
 
     var enRounded = Math.floor(player.energy);
     setTextCached('enTxt', hudEnergyText, enRounded + ' / ' + player.maxEnergy);
@@ -3906,6 +3949,7 @@
       skinDesignBtns[sdi].addEventListener('click', function () {
         if (!M || !M.isConnected()) return;
         var dVal = Number(this.getAttribute('data-design'));
+        applyCharacterDesignStats(dVal);
         M.sendSkin(M.getMyColor(), dVal);
       });
     }
