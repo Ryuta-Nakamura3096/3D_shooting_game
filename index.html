@@ -21,7 +21,7 @@
 <body>
   <div id="menuBackdrop" class="menu-backdrop" aria-hidden="true"><div class="start-bg-grid"></div></div>
   <div id="menuGamepadBadge" class="gamepad-badge menu-gamepad-badge">PAD: 未検出</div>
-  <div id="appVersionBadge" class="app-version-badge" aria-label="バージョン">ver 3.6.22</div>
+  <div id="appVersionBadge" class="app-version-badge" aria-label="バージョン">ver 3.6.23</div>
 
   <!-- Screen 0: Title Page with Pulsing Fade-In/Out GAME START Button -->
   <section id="titlePage" class="title-page" aria-label="タイトル画面">
@@ -641,8 +641,7 @@
   <!-- Pause Overlay (Esc) -->
   <div id="pauseModal" class="modal-backdrop hidden">
     <div class="modal-card compact-card">
-      <h2>PAUSED — 一時停止</h2>
-      <p id="pauseNotice" class="pause-notice">Escキーで中断しました。マウスクリックで視点ロックに復帰します。</p>
+      <h2 class="modal-heading">PAUSED</h2>
 
       <div class="settings-stack">
         <label class="setting-item">
@@ -670,7 +669,10 @@
       <div id="pauseBackLobbyStatus" class="back-lobby-modal-status hidden"></div>
 
       <div class="modal-actions modal-actions-stack">
-        <button type="button" id="resumeBtn" class="primary-btn modal-btn-full">ゲーム再開</button>
+        <div class="resume-btn-row">
+          <button type="button" id="resumeBtn" class="primary-btn modal-btn-full">ゲーム再開</button>
+          <kbd id="pauseEscBadge" class="pause-esc-kbd" aria-label="Escキー">Esc</kbd>
+        </div>
         <button type="button" id="pauseCharBtn" class="modal-highlight-btn modal-btn-full">キャラ選択へ</button>
         <div class="modal-actions-row">
           <button type="button" id="restartBtn" class="secondary-btn">リスタート</button>
@@ -684,8 +686,7 @@
   <!-- Result Overlay (Victory / Game Over) -->
   <div id="resultModal" class="modal-backdrop hidden">
     <div id="resultModalCard" class="modal-card compact-card">
-      <div id="resultTag" class="result-tag">MISSION COMPLETE</div>
-      <h2 id="resultTitle">アリーナ制覇！</h2>
+      <h2 id="resultTitle" class="modal-heading">GAME CLEAR!</h2>
       <div id="soloResultMeta" class="result-meta">
         <span>PLAYER: <strong id="resPlayerName">GUEST</strong></span>
       </div>

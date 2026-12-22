@@ -162,8 +162,8 @@
         },
         onPeerLeft: function () {
           if (S.gameState === 'PLAYING' && !S.localAlive && !M.hasAliveTeammate()) {
-            M.sendGameOver(false, 'hp', F.serializeCoopStats());
-            F.finishGame(false, 'hp');
+            M.sendGameOver(false, F.serializeCoopStats());
+            F.finishGame(false);
           }
         },
         onHostMigrated: function () {
@@ -278,8 +278,8 @@
         },
         onPlayerStatus: function () {
           if (F.isCoopActive() && S.gameState === 'PLAYING' && !S.localAlive && !M.hasAliveTeammate()) {
-            M.sendGameOver(false, 'hp', F.serializeCoopStats());
-            F.finishGame(false, 'hp');
+            M.sendGameOver(false, F.serializeCoopStats());
+            F.finishGame(false);
           }
         },
         onRemoteAction: function (msg) {
@@ -292,10 +292,10 @@
             F.spawnBurst(msg.x, msg.y + 0.1, msg.z, 8, 4.5, 0.18, 0.3, 0.25, 0.92, 1.0, 2);
           }
         },
-        onGameOver: function (victory, reason, stats) {
+        onGameOver: function (victory, stats) {
           if (F.isCoopActive() && S.gameState !== 'RESULT') {
             if (Array.isArray(stats)) F.applyCoopStatsSnapshot(stats);
-            F.finishGame(victory, reason);
+            F.finishGame(victory);
           }
         },
         onError: function (code, msg) {

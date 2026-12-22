@@ -501,6 +501,9 @@
       D.menuGamepadBadge.textContent = badgeTxt;
       D.menuGamepadBadge.classList.toggle('connected', found);
     }
+    if (D.pauseEscBadge) {
+      D.pauseEscBadge.classList.toggle('hidden', found);
+    }
     if (found && F.isMenuPadState()) {
       F.startPadMenuPoll();
     } else if (!found) {

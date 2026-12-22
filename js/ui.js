@@ -22,10 +22,6 @@
         res.catch(function () {
           // Browser cooldown right after Esc; user can click canvas or Resume again
           S.awaitingLockClick = true;
-          var notice = document.getElementById('pauseNotice');
-          if (notice && S.gameState === 'PAUSED') {
-            notice.textContent = 'ブラウザのロック待機中です。もう一度「ゲーム再開」または画面をクリックしてください。';
-          }
         });
       }
     } catch (err) {
@@ -1018,12 +1014,11 @@
     if (document.pointerLockElement === D.canvas && document.exitPointerLock) {
       document.exitPointerLock();
     }
-    var notice = document.getElementById('pauseNotice');
     var pauseCharBtnEl = document.getElementById('pauseCharBtn');
     var restartBtnEl = document.getElementById('restartBtn');
     var pauseStageBtnEl = document.getElementById('pauseStageBtn');
+    if (D.pauseEscBadge) D.pauseEscBadge.classList.toggle('hidden', !!S.padConnected);
     if (F.isCoopActive()) {
-      if (notice) notice.textContent = 'メニュー表示中（マルチプレイは進行継続します）— クリックで復帰';
       if (pauseCharBtnEl) {
         pauseCharBtnEl.className = 'modal-room-btn modal-btn-full';
         pauseCharBtnEl.textContent = '部屋（ロビー）へ戻る';
@@ -1031,7 +1026,6 @@
       if (restartBtnEl) restartBtnEl.classList.add('hidden');
       if (pauseStageBtnEl) pauseStageBtnEl.textContent = 'ルームを退出';
     } else if (S.gameMode === 'arena') {
-      if (notice) notice.textContent = '一時停止中 — クリックで視点ロック再開（パッドは Menu / A / B で再開）';
       if (pauseCharBtnEl) {
         pauseCharBtnEl.className = 'modal-highlight-btn modal-btn-full';
         pauseCharBtnEl.textContent = 'キャラ選択へ';
@@ -1039,7 +1033,6 @@
       if (restartBtnEl) restartBtnEl.classList.remove('hidden');
       if (pauseStageBtnEl) pauseStageBtnEl.textContent = 'ステージ選択へ';
     } else {
-      if (notice) notice.textContent = '一時停止中 — クリックで視点ロック再開（パッドは Menu / A / B で再開）';
       if (pauseCharBtnEl) pauseCharBtnEl.className = 'modal-highlight-btn modal-btn-full hidden';
       if (restartBtnEl) restartBtnEl.classList.remove('hidden');
       if (pauseStageBtnEl) pauseStageBtnEl.textContent = 'モード選択へ';
@@ -1050,7 +1043,7 @@
     if (S.padConnected) F.startPadMenuPoll();
   }
 
-  F.finishGame = function(victory, reason) {
+  F.finishGame = function(victory) {
     S.gameState = 'RESULT';
     S.mouseLeft = false;
     S.mouseRight = false;
@@ -1068,8 +1061,7 @@
 
     var finalScore = Math.round(S.score);
 
-    var tag = document.getElementById('resultTag');
-    var title = document.getElementById('resultTitle');
+    var title = D.resultTitle || document.getElementById('resultTitle');
     var nextStageBtn = document.getElementById('nextStageBtn');
     var resultCharBtnEl = document.getElementById('resultCharBtn');
     var retryBtnEl = document.getElementById('retryBtn');
@@ -1104,16 +1096,14 @@
       }
       if (resultStageBtnEl) resultStageBtnEl.textContent = 'モード選択へ';
     }
-    if (victory) {
-      tag.textContent = 'MISSION COMPLETE';
-      tag.classList.remove('defeat');
-      title.textContent = F.isCoopActive() ? '協力クリア！' : 'アリーナ制覇！';
-    } else {
-      tag.textContent = 'GAME OVER';
-      tag.classList.add('defeat');
-      title.textContent = F.isCoopActive()
-        ? '全滅 — ゲームオーバー'
-        : (reason === 'fall' ? '落下 — ゲームオーバー' : 'HPゼロ — ゲームオーバー');
+    if (title) {
+      if (victory) {
+        title.textContent = 'GAME CLEAR!';
+        title.classList.remove('defeat');
+      } else {
+        title.textContent = 'GAME OVER';
+        title.classList.add('defeat');
+      }
     }
 
     document.getElementById('resScore').textContent = String(finalScore);

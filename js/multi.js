@@ -496,7 +496,7 @@
       }
 
       case 'over': {
-        if (callbacks.onGameOver) callbacks.onGameOver(!!msg.v, msg.r || 'hp', msg.st || null);
+        if (callbacks.onGameOver) callbacks.onGameOver(!!msg.v, msg.st || null);
         return;
       }
     }
@@ -883,7 +883,7 @@
       return sendJson({ t: 'vote', stage: stage });
     },
     sendBackLobby: function () { return sendJson({ t: 'backLobby' }); },
-    sendPlayerStatus: function (alive, reason) { return sendJson({ t: 'pstat', alive: !!alive, r: reason || 'hp' }); },
+    sendPlayerStatus: function (alive) { return sendJson({ t: 'pstat', alive: !!alive }); },
     sendAction: function (kind, x, y, z, dx, dy, dz) {
       var payload = { t: 'act', k: kind, x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2) };
       if (dx !== undefined) {
@@ -925,8 +925,8 @@
     sendCrystalPicked: function (idx) {
       return sendJson({ t: 'crys', i: idx });
     },
-    sendGameOver: function (victory, reason, stats) {
-      var payload = { t: 'over', v: !!victory, r: reason || 'hp' };
+    sendGameOver: function (victory, stats) {
+      var payload = { t: 'over', v: !!victory };
       if (stats) payload.st = stats;
       return sendJson(payload);
     },

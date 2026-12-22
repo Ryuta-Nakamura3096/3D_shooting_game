@@ -518,8 +518,7 @@ export class CoopRoom extends DurableObject {
           if (entries.length > 0 && entries.every((e) => e.att.alive === false)) {
             this.broadcast({
               t: "over",
-              v: false,
-              r: msg.r || "hp"
+              v: false
             });
           }
         }
@@ -620,8 +619,7 @@ export class CoopRoom extends DurableObject {
     if (meta.phase === "playing" && entries.every((e) => e.att.alive === false)) {
       this.broadcast({
         t: "over",
-        v: false,
-        r: "hp"
+        v: false
       });
     }
 

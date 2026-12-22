@@ -632,6 +632,11 @@
     document.getElementById('resumeBtn').addEventListener('click', function () {
       F.enterPlaying();
     });
+    if (D.pauseEscBadge) {
+      D.pauseEscBadge.addEventListener('click', function () {
+        F.enterPlaying();
+      });
+    }
 
     document.getElementById('pauseCharBtn').addEventListener('click', function () {
       if (F.isCoopActive()) {
