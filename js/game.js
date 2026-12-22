@@ -9,7 +9,7 @@
   // Constants
   // Version display: increment patch (3rd number: 2.4.22, 2.4.23, ...) by +1 on each future minor-update change.
   // Do NOT change major/minor (1st/2nd numbers) unless explicitly instructed by the user.
-  var GAME_VERSION = 'ver 2.4.21';
+  var GAME_VERSION = 'ver 2.4.22';
 
   var PLAYER_RADIUS = 0.42;
   var PLAYER_HEIGHT = 2.35;
@@ -24,7 +24,7 @@
 
   var CHAR_STAT_PRESETS = [
     { name: 'STRIKER', hpMult: 1.0, atkMult: 1.0, spdMult: 1.0 },
-    { name: 'VANGUARD', hpMult: 2.0, atkMult: 0.75, spdMult: 0.75 },
+    { name: 'VANGUARD', hpMult: 2.0, atkMult: 0.5, spdMult: 0.75 },
     { name: 'PHANTOM', hpMult: 0.75, atkMult: 2.0, spdMult: 1.2 }
   ];
 

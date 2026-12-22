@@ -19,7 +19,7 @@
   var DESIGN_NAMES = ['STRIKER', 'VANGUARD', 'PHANTOM'];
   var DESIGN_SPECS = [
     { id: 0, name: 'STRIKER', hpMult: 1.0, atkMult: 1.0, spdMult: 1.0 },
-    { id: 1, name: 'VANGUARD', hpMult: 2.0, atkMult: 0.75, spdMult: 0.75 },
+    { id: 1, name: 'VANGUARD', hpMult: 2.0, atkMult: 0.5, spdMult: 0.75 },
     { id: 2, name: 'PHANTOM', hpMult: 0.75, atkMult: 2.0, spdMult: 1.2 }
   ];
   function getDesignSpec(designId) {
