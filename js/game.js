@@ -519,8 +519,8 @@
     if (w % 5 === 0) {
       // Boss wave + escorts
       var bossType = isForest ? 7 : (isVolcano ? 9 : 3);
-      var bossZ = isVolcano ? -18 : -16;
-      spawnEnemy(bossType, 0, 14.5, bossZ, w);
+      var bossZ = isVolcano ? -2 : -16;
+      spawnEnemy(bossType, 0, isVolcano ? 15.5 : 14.5, bossZ, w);
       var escorts = (isForest || isVolcano) ? (5 + Math.floor(w / 2)) : (3 + Math.floor(w / 2));
       for (var i = 0; i < escorts; i++) {
         var sp = spawns[i % spawns.length];
@@ -536,7 +536,7 @@
       }
     } else if (isVolcanoMidBoss) {
       // Volcano Seum Wave 4 Mid-Boss: Overlord Core (SKY STAGE boss) + 5 Volcano escorts
-      spawnEnemy(3, -3, 14.0, -18, w);
+      spawnEnemy(3, 0, 15.0, -2, w);
       for (var mv = 0; mv < 5; mv++) {
         var msp = spawns[mv % spawns.length];
         var met = mv % 3 === 0 ? 6 : (mv % 2 === 0 ? 1 : 2);
@@ -4028,7 +4028,7 @@
     var views = [
       { id: 'sky', btn: arenaSkyBtn, camX: 24, camY: 18, camZ: 34, lookX: 0, lookY: 4.5, lookZ: -4 },
       { id: 'forest', btn: arenaForestBtn, camX: -14, camY: 15, camZ: 29, lookX: 2, lookY: 6.5, lookZ: -10 },
-      { id: 'volcano', btn: arenaVolcanoBtn, camX: 18, camY: 17, camZ: 29, lookX: -5, lookY: 5.5, lookZ: -8 }
+      { id: 'volcano', btn: arenaVolcanoBtn, camX: 21, camY: 23, camZ: 34, lookX: 0, lookY: 0.5, lookZ: -2 }
     ];
     for (var vi = 0; vi < views.length; vi++) {
       var v = views[vi];
