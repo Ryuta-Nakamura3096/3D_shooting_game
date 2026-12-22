@@ -240,7 +240,7 @@
           <div class="stage-player-badge">PLAYER: <b id="lobbyPlayerName">GUEST</b></div>
         </div>
         <div class="start-topbar-right">
-          <div class="lobby-code-chip">
+          <div id="lobbyCodeChip" class="lobby-code-chip">
             <span>CODE:</span>
             <strong id="lobbyCodeText">------</strong>
             <button type="button" id="copyLobbyCodeBtn" class="lobby-chip-copy-btn">コピー</button>
@@ -251,10 +251,10 @@
 
       <div class="start-hero multi-lobby-hero">
         <div class="card-content">
-          <h2 class="setup-heading multi-heading">PLAYER LOBBY</h2>
+          <h2 id="lobbyHeading" class="setup-heading multi-heading">PLAYER LOBBY</h2>
           <p id="lobbySubtitle" class="game-subtitle">2人以上が参加し、全員が「準備OK」になると自動的にステージ選択へ進みます</p>
 
-          <div class="lobby-grid" aria-label="参加プレイヤー一覧">
+          <div id="lobbyGrid" class="lobby-grid" aria-label="参加プレイヤー一覧">
             <div id="lobbySlot1" class="lobby-card empty"></div>
             <div id="lobbySlot2" class="lobby-card empty"></div>
             <div id="lobbySlot3" class="lobby-card empty"></div>
