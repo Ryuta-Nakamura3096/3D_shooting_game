@@ -3610,6 +3610,8 @@
       }
       if (code === 'Space' && gameState === 'PLAYING') {
         e.preventDefault();
+        keys.Space = true;
+        lastInputSource = 'kb';
         if (!e.repeat) performJump();
         return;
       }
