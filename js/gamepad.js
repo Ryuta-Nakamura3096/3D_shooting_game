@@ -255,7 +255,7 @@
         if (F.isCoopActive()) M.sendBackLobby();
         else if (S.gameMode === 'arena') F.goToArenaCharScreen();
       } else if (justPressed(2) && !F.isCoopActive()) {
-        F.resetRun(S.gameMode, false);
+        F.resetRun(S.gameMode);
         F.enterPlaying();
       }
     } else if (S.gameState === 'RESULT') {
@@ -265,18 +265,18 @@
         } else if (S.gameMode === 'arena') {
           F.goToArenaCharScreen();
         } else {
-          F.resetRun(S.gameMode, false);
+          F.resetRun(S.gameMode);
           F.enterPlaying();
         }
       } else if (justPressed(2) && !F.isCoopActive()) {
-        F.resetRun(S.gameMode, false);
+        F.resetRun(S.gameMode);
         F.enterPlaying();
-      } else if (justPressed(3) && !document.getElementById('endlessBtn').classList.contains('hidden')) {
-        D.resultModal.classList.add('hidden');
-        S.endlessMode = true;
-        S.waveClearTimer = 0;
-        F.startWave(S.wave + 1);
-        F.enterPlaying();
+      } else if (justPressed(3) && !document.getElementById('nextStageBtn').classList.contains('hidden')) {
+        var nextMap = F.getNextArenaMap(S.currentArenaMap);
+        if (nextMap && !F.isCoopActive()) {
+          D.resultModal.classList.add('hidden');
+          F.startArenaMap(nextMap);
+        }
       } else if (justPressed(1)) {
         if (F.isCoopActive()) M.sendBackLobby();
         else if (S.gameMode === 'arena') F.goToArenaCharScreen();

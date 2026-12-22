@@ -208,7 +208,6 @@
     currentArenaMap: 'sky',
     selectedArenaMap: 'sky',
     currentPlayerName: 'GUEST',
-    endlessMode: false,
     totalTime: 0,
     runTime: 0,
     wave: 1,
