@@ -150,7 +150,7 @@
           S.selectedArenaMap = safeMap;
           W.buildStage(safeMap);
           R.setTheme(safeMap);
-          F.resetRun('arena', false);
+          F.resetRun('arena');
           F.enterPlaying();
         },
         onPeerLeft: function () {

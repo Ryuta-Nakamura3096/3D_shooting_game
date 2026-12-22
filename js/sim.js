@@ -600,7 +600,7 @@
     // Wave progression in Arena Mode (Host-only when in Co-op)
     if (S.gameMode === 'arena' && (!coop || coopHost)) {
       if (activeEnemyCount === 0) {
-        if (S.wave === 5 && !S.endlessMode) {
+        if (S.wave === 5) {
           if (S.waveClearTimer === 0) {
             A.waveClear();
             S.score += 1000;

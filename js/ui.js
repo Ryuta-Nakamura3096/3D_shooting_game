@@ -281,7 +281,7 @@
     F.highlightArenaMapButton(safeMap, false);
     W.buildStage(safeMap);
     R.setTheme(safeMap);
-    F.resetRun('arena', false);
+    F.resetRun('arena');
     F.enterPlaying();
   }
 
@@ -302,7 +302,7 @@
     W.buildStage('sky');
     R.setTheme('sky');
     F.highlightStageButton('free', false);
-    F.resetRun('free', false);
+    F.resetRun('free');
     F.enterPlaying();
   }
 
@@ -890,10 +890,13 @@
 
     var tag = document.getElementById('resultTag');
     var title = document.getElementById('resultTitle');
-    var endlessBtn = document.getElementById('endlessBtn');
+    var nextStageBtn = document.getElementById('nextStageBtn');
     var resultCharBtnEl = document.getElementById('resultCharBtn');
     var retryBtnEl = document.getElementById('retryBtn');
     var resultStageBtnEl = document.getElementById('resultStageBtn');
+    var nextMap = F.getNextArenaMap(S.currentArenaMap);
+    var canAdvance = !!(victory && !F.isCoopActive() && S.gameMode === 'arena' && nextMap);
+    if (nextStageBtn) nextStageBtn.classList.toggle('hidden', !canAdvance);
     if (F.isCoopActive()) {
       if (resultCharBtnEl) {
         resultCharBtnEl.className = 'modal-room-btn modal-btn-full';
@@ -903,7 +906,9 @@
       if (resultStageBtnEl) resultStageBtnEl.textContent = 'ルームを退出';
     } else if (S.gameMode === 'arena') {
       if (resultCharBtnEl) {
-        resultCharBtnEl.className = 'primary-btn modal-btn-full';
+        resultCharBtnEl.className = canAdvance
+          ? 'modal-highlight-btn modal-btn-full'
+          : 'primary-btn modal-btn-full';
         resultCharBtnEl.textContent = 'キャラ選択へ';
       }
       if (retryBtnEl) {
@@ -923,14 +928,12 @@
       tag.textContent = 'MISSION COMPLETE';
       tag.classList.remove('defeat');
       title.textContent = F.isCoopActive() ? '協力クリア！' : 'アリーナ制覇！';
-      endlessBtn.classList.toggle('hidden', F.isCoopActive());
     } else {
       tag.textContent = 'GAME OVER';
       tag.classList.add('defeat');
       title.textContent = F.isCoopActive()
         ? '全滅 — ゲームオーバー'
         : (reason === 'fall' ? '落下 — ゲームオーバー' : 'HPゼロ — ゲームオーバー');
-      endlessBtn.classList.add('hidden');
     }
 
     document.getElementById('resScore').textContent = String(finalScore);
@@ -945,8 +948,14 @@
     D.resultModal.classList.remove('hidden');
   }
 
+  F.getNextArenaMap = function(mapId) {
+    var idx = C.ARENA_MAPS.indexOf(mapId);
+    if (idx < 0 || idx + 1 >= C.ARENA_MAPS.length) return null;
+    return C.ARENA_MAPS[idx + 1];
+  }
+
   F.updateHud = function(activeEnemyCount) {
-    F.setTextCached('wave', D.hudWave, S.endlessMode ? String(S.wave) + ' (∞)' : S.wave + ' / 5');
+    F.setTextCached('wave', D.hudWave, S.wave + ' / 5');
     F.setTextCached('enemies', D.hudEnemies, String(activeEnemyCount));
     F.setTextCached('score', D.hudScore, String(Math.round(S.score)));
 

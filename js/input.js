@@ -592,7 +592,7 @@
     });
 
     document.getElementById('restartBtn').addEventListener('click', function () {
-      F.resetRun(S.gameMode, false);
+      F.resetRun(S.gameMode);
       F.enterPlaying();
     });
 
@@ -632,17 +632,19 @@
         M.sendBackLobby();
         return;
       }
-      F.resetRun(S.gameMode, false);
+      F.resetRun(S.gameMode);
       F.enterPlaying();
     });
 
-    document.getElementById('endlessBtn').addEventListener('click', function () {
-      D.resultModal.classList.add('hidden');
-      S.endlessMode = true;
-      S.waveClearTimer = 0;
-      F.startWave(S.wave + 1);
-      F.enterPlaying();
-    });
+    var nextStageBtn = document.getElementById('nextStageBtn');
+    if (nextStageBtn) {
+      nextStageBtn.addEventListener('click', function () {
+        var nextMap = F.getNextArenaMap(S.currentArenaMap);
+        if (!nextMap || F.isCoopActive()) return;
+        D.resultModal.classList.add('hidden');
+        F.startArenaMap(nextMap);
+      });
+    }
 
     document.getElementById('resultStageBtn').addEventListener('click', function () {
       if (F.isCoopActive()) {

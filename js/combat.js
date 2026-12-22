@@ -81,9 +81,9 @@
     S.wave = w;
     var isForest = S.currentArenaMap === 'forest';
     var isVolcano = S.currentArenaMap === 'volcano';
-    var isVolcanoMidBoss = isVolcano && w === 4 && !S.endlessMode;
+    var isVolcanoMidBoss = isVolcano && w === 4;
 
-    if (w % 5 === 0) {
+    if (w === 5) {
       D.waveBanner.textContent = isForest
         ? 'FINAL WAVE 5 — SYLVAN WARDEN'
         : (isVolcano ? 'FINAL WAVE 5 — IGNIS COLOSSUS' : 'FINAL WAVE 5 — OVERLORD CORE');
@@ -99,7 +99,7 @@
     }
 
     var spawns = W.enemySpawns;
-    if (w % 5 === 0) {
+    if (w === 5) {
       // Boss wave + escorts
       var bossType = isForest ? 7 : (isVolcano ? 9 : 3);
       var bossZ = isVolcano ? -2 : -16;
@@ -160,9 +160,8 @@
     }
   }
 
-  F.resetRun = function(mode, keepEndless) {
+  F.resetRun = function(mode) {
     S.gameMode = mode;
-    S.endlessMode = !!keepEndless;
     S.runTime = 0;
     S.wave = 1;
     S.score = 0;
