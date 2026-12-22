@@ -1540,16 +1540,30 @@
       document.exitPointerLock();
     }
     var notice = document.getElementById('pauseNotice');
+    var pauseCharBtnEl = document.getElementById('pauseCharBtn');
     var restartBtnEl = document.getElementById('restartBtn');
     var pauseStageBtnEl = document.getElementById('pauseStageBtn');
     if (isCoopActive()) {
       if (notice) notice.textContent = 'メニュー表示中（マルチプレイは進行継続します）— クリックで復帰';
+      if (pauseCharBtnEl) {
+        pauseCharBtnEl.className = 'modal-room-btn modal-btn-full';
+        pauseCharBtnEl.textContent = '部屋（ロビー）へ戻る';
+      }
       if (restartBtnEl) restartBtnEl.classList.add('hidden');
       if (pauseStageBtnEl) pauseStageBtnEl.textContent = 'ルームを退出';
-    } else {
-      if (notice) notice.textContent = '一時停止中 — クリックで視点ロック再開（パッドは Menu / A で再開）';
+    } else if (gameMode === 'arena') {
+      if (notice) notice.textContent = '一時停止中 — クリックで視点ロック再開（パッドは Menu / A / B で再開）';
+      if (pauseCharBtnEl) {
+        pauseCharBtnEl.className = 'modal-highlight-btn modal-btn-full';
+        pauseCharBtnEl.textContent = 'キャラ選択へ';
+      }
       if (restartBtnEl) restartBtnEl.classList.remove('hidden');
       if (pauseStageBtnEl) pauseStageBtnEl.textContent = 'ステージ選択へ';
+    } else {
+      if (notice) notice.textContent = '一時停止中 — クリックで視点ロック再開（パッドは Menu / A / B で再開）';
+      if (pauseCharBtnEl) pauseCharBtnEl.className = 'modal-highlight-btn modal-btn-full hidden';
+      if (restartBtnEl) restartBtnEl.classList.remove('hidden');
+      if (pauseStageBtnEl) pauseStageBtnEl.textContent = 'モード選択へ';
     }
     syncPadButtonsSnapshot();
     pauseModal.classList.remove('hidden');
@@ -1572,14 +1586,33 @@
     var tag = document.getElementById('resultTag');
     var title = document.getElementById('resultTitle');
     var endlessBtn = document.getElementById('endlessBtn');
+    var resultCharBtnEl = document.getElementById('resultCharBtn');
     var retryBtnEl = document.getElementById('retryBtn');
     var resultStageBtnEl = document.getElementById('resultStageBtn');
     if (isCoopActive()) {
-      if (retryBtnEl) retryBtnEl.textContent = 'ロビーへ戻る';
-      if (resultStageBtnEl) resultStageBtnEl.textContent = 'ルーム退出';
-    } else {
-      if (retryBtnEl) retryBtnEl.textContent = 'もう一度プレイ';
+      if (resultCharBtnEl) {
+        resultCharBtnEl.className = 'modal-room-btn modal-btn-full';
+        resultCharBtnEl.textContent = '部屋（ロビー）へ戻る';
+      }
+      if (retryBtnEl) retryBtnEl.classList.add('hidden');
+      if (resultStageBtnEl) resultStageBtnEl.textContent = 'ルームを退出';
+    } else if (gameMode === 'arena') {
+      if (resultCharBtnEl) {
+        resultCharBtnEl.className = 'primary-btn modal-btn-full';
+        resultCharBtnEl.textContent = 'キャラ選択へ';
+      }
+      if (retryBtnEl) {
+        retryBtnEl.className = 'secondary-btn';
+        retryBtnEl.textContent = 'もう一度プレイ';
+      }
       if (resultStageBtnEl) resultStageBtnEl.textContent = 'ステージ選択へ';
+    } else {
+      if (resultCharBtnEl) resultCharBtnEl.className = 'primary-btn modal-btn-full hidden';
+      if (retryBtnEl) {
+        retryBtnEl.className = 'primary-btn';
+        retryBtnEl.textContent = 'もう一度プレイ';
+      }
+      if (resultStageBtnEl) resultStageBtnEl.textContent = 'モード選択へ';
     }
     if (victory) {
       tag.textContent = 'MISSION COMPLETE';
@@ -3489,16 +3522,26 @@
         }
       }
     } else if (gameState === 'PAUSED') {
-      if (justPressed(0) || justPressed(9)) {
+      if (justPressed(0) || justPressed(9) || justPressed(1)) {
         enterPlaying();
-      } else if (justPressed(2)) {
+      } else if (justPressed(3)) {
+        if (isCoopActive()) M.sendBackLobby();
+        else if (gameMode === 'arena') goToArenaCharScreen();
+      } else if (justPressed(2) && !isCoopActive()) {
         resetRun(gameMode, false);
         enterPlaying();
-      } else if (justPressed(1)) {
-        goToTitleScreen();
       }
     } else if (gameState === 'RESULT') {
       if (justPressed(0) || justPressed(9)) {
+        if (isCoopActive()) {
+          M.sendBackLobby();
+        } else if (gameMode === 'arena') {
+          goToArenaCharScreen();
+        } else {
+          resetRun(gameMode, false);
+          enterPlaying();
+        }
+      } else if (justPressed(2) && !isCoopActive()) {
         resetRun(gameMode, false);
         enterPlaying();
       } else if (justPressed(3) && !document.getElementById('endlessBtn').classList.contains('hidden')) {
@@ -3508,7 +3551,9 @@
         startWave(wave + 1);
         enterPlaying();
       } else if (justPressed(1)) {
-        goToTitleScreen();
+        if (isCoopActive()) M.sendBackLobby();
+        else if (gameMode === 'arena') goToArenaCharScreen();
+        else goToStageScreen();
       }
     }
 
@@ -4210,6 +4255,14 @@
       enterPlaying();
     });
 
+    document.getElementById('pauseCharBtn').addEventListener('click', function () {
+      if (isCoopActive()) {
+        M.sendBackLobby();
+        return;
+      }
+      goToArenaCharScreen();
+    });
+
     document.getElementById('restartBtn').addEventListener('click', function () {
       resetRun(gameMode, false);
       enterPlaying();
@@ -4236,6 +4289,14 @@
         if (coopRespawnBanner) coopRespawnBanner.classList.add('hidden');
       }
       goToTitleScreen();
+    });
+
+    document.getElementById('resultCharBtn').addEventListener('click', function () {
+      if (isCoopActive()) {
+        M.sendBackLobby();
+        return;
+      }
+      goToArenaCharScreen();
     });
 
     document.getElementById('retryBtn').addEventListener('click', function () {

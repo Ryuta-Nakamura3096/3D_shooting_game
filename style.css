@@ -1398,6 +1398,84 @@ input[type="text"] {
   gap: 14px;
 }
 
+.modal-actions-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.modal-btn-full {
+  width: 100%;
+}
+
+.modal-actions-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.modal-actions-row > button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.modal-highlight-btn {
+  border: 1px solid rgba(56, 232, 255, 0.7);
+  border-radius: 11px;
+  padding: 13px 22px;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  background: rgba(56, 232, 255, 0.18);
+  color: #e8fcff;
+  box-shadow: 0 0 18px rgba(56, 232, 255, 0.18);
+  transition: transform 0.1s, background 0.15s, border-color 0.15s;
+}
+
+.modal-highlight-btn:hover {
+  background: rgba(56, 232, 255, 0.28);
+  border-color: var(--accent-cyan);
+  transform: translateY(-1px);
+}
+
+.modal-room-btn {
+  border: none;
+  border-radius: 11px;
+  padding: 14px 24px;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  background: linear-gradient(135deg, #ffd24d, #ff991f);
+  color: #1f1202;
+  box-shadow: 0 8px 24px rgba(255, 180, 40, 0.34);
+  transition: transform 0.1s, opacity 0.15s;
+}
+
+.modal-room-btn:hover {
+  opacity: 0.94;
+  transform: translateY(-1px);
+}
+
+.modal-quiet-btn {
+  align-self: center;
+  margin-top: 4px;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(160, 182, 210, 0.62);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.modal-quiet-btn:hover {
+  color: rgba(220, 232, 248, 0.92);
+  background: rgba(255, 255, 255, 0.06);
+}
+
 .result-tag {
   font-family: var(--font-mono);
   font-size: 12px;

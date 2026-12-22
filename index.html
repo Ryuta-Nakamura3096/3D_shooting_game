@@ -627,11 +627,14 @@
         </label>
       </div>
 
-      <div class="modal-actions">
-        <button type="button" id="resumeBtn" class="primary-btn">ゲーム再開</button>
-        <button type="button" id="restartBtn" class="secondary-btn">リスタート</button>
-        <button type="button" id="pauseStageBtn" class="secondary-btn">ステージ選択へ</button>
-        <button type="button" id="backTitleBtn" class="secondary-btn">タイトルへ戻る</button>
+      <div class="modal-actions modal-actions-stack">
+        <button type="button" id="resumeBtn" class="primary-btn modal-btn-full">ゲーム再開</button>
+        <button type="button" id="pauseCharBtn" class="modal-highlight-btn modal-btn-full">キャラ選択へ</button>
+        <div class="modal-actions-row">
+          <button type="button" id="restartBtn" class="secondary-btn">リスタート</button>
+          <button type="button" id="pauseStageBtn" class="secondary-btn">ステージ選択へ</button>
+        </div>
+        <button type="button" id="backTitleBtn" class="modal-quiet-btn">タイトルへ戻る</button>
       </div>
     </div>
   </div>
@@ -650,11 +653,14 @@
         <div class="stat-box"><span>撃破数</span><strong id="resKills">0</strong></div>
         <div class="stat-box"><span>タイム</span><strong id="resTime">00:00</strong></div>
       </div>
-      <div class="modal-actions">
-        <button type="button" id="endlessBtn" class="primary-btn hidden">エンドレスモード続行</button>
-        <button type="button" id="retryBtn" class="primary-btn">もう一度プレイ</button>
-        <button type="button" id="resultStageBtn" class="secondary-btn">ステージ選択へ</button>
-        <button type="button" id="resultTitleBtn" class="secondary-btn">タイトルへ戻る</button>
+      <div class="modal-actions modal-actions-stack">
+        <button type="button" id="endlessBtn" class="primary-btn modal-btn-full hidden">エンドレスモード続行</button>
+        <button type="button" id="resultCharBtn" class="primary-btn modal-btn-full">キャラ選択へ</button>
+        <div class="modal-actions-row">
+          <button type="button" id="retryBtn" class="secondary-btn">もう一度プレイ</button>
+          <button type="button" id="resultStageBtn" class="secondary-btn">ステージ選択へ</button>
+        </div>
+        <button type="button" id="resultTitleBtn" class="modal-quiet-btn">タイトルへ戻る</button>
       </div>
     </div>
   </div>
