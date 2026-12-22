@@ -610,9 +610,9 @@
     }
   }
 
-  F.handleLocalDown = function(reason) {
+  F.handleLocalDown = function() {
     if (!F.isCoopActive()) {
-      F.finishGame(false, reason);
+      F.finishGame(false);
       return;
     }
     if (!S.localAlive) return;
@@ -628,14 +628,14 @@
     S.player.vy = 0;
     S.player.vz = 0;
     if (S.player.y < -24.5) S.player.y = -24.5;
-    M.sendPlayerStatus(false, reason);
+    M.sendPlayerStatus(false);
 
     if (M.hasAliveTeammate()) {
       if (D.coopRespawnBanner) D.coopRespawnBanner.classList.remove('hidden');
       if (D.coopRespawnText) D.coopRespawnText.textContent = '味方が戦闘中 — 自由飛行 (WASD+視点 / Space:上昇 / Shift:下降)';
     } else {
-      M.sendGameOver(false, reason || 'hp', F.serializeCoopStats());
-      F.finishGame(false, reason || 'hp');
+      M.sendGameOver(false, F.serializeCoopStats());
+      F.finishGame(false);
     }
   }
 
@@ -660,7 +660,7 @@
     F.rumblePad(180, 0.4, 0.65);
     if (S.player.hp <= 0) {
       S.player.hp = 0;
-      F.handleLocalDown('hp');
+      F.handleLocalDown();
     }
   }
 
@@ -678,7 +678,7 @@
     F.rumblePad(160, 0.45, 0.6);
     if (S.player.hp <= 0) {
       S.player.hp = 0;
-      F.handleLocalDown('hp');
+      F.handleLocalDown();
     }
   }
 

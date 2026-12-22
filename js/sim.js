@@ -25,8 +25,8 @@
         F.setTextCached('coopInfo', D.hudCoopInfo, M.getMySlot() + 'P' + (S.localAlive ? '' : ' [GHOST]') + ' / ' + M.getConnectedCount() + '人');
       }
       if (!S.localAlive && !M.hasAliveTeammate()) {
-        M.sendGameOver(false, 'hp');
-        F.finishGame(false, 'hp');
+        M.sendGameOver(false, F.serializeCoopStats());
+        F.finishGame(false);
         return;
       }
     } else if (D.coopPlayersPill) {
@@ -232,7 +232,7 @@
         S.player.grappleActive = false;
         F.triggerFlash('damage');
         A.hurt();
-        F.handleLocalDown('fall');
+        F.handleLocalDown();
         if (!coop || S.gameState === 'RESULT') return;
       }
     }
@@ -784,7 +784,7 @@
           }
           S.waveClearTimer += dt;
           if (S.waveClearTimer >= 1.4) {
-            if (coop) M.sendGameOver(true, 'clear', F.serializeCoopStats());
+            if (coop) M.sendGameOver(true, F.serializeCoopStats());
             F.finishGame(true);
             return;
           }
