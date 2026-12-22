@@ -21,7 +21,7 @@
 <body>
   <div id="menuBackdrop" class="menu-backdrop" aria-hidden="true"><div class="start-bg-grid"></div></div>
   <div id="menuGamepadBadge" class="gamepad-badge menu-gamepad-badge">PAD: 未検出</div>
-  <div id="appVersionBadge" class="app-version-badge" aria-label="バージョン">ver 2.5.22</div>
+  <div id="appVersionBadge" class="app-version-badge" aria-label="バージョン">ver 3.5.22</div>
 
   <!-- Screen 0: Title Page with Pulsing Fade-In/Out GAME START Button -->
   <section id="titlePage" class="title-page" aria-label="タイトル画面">
@@ -153,6 +153,12 @@
           <span class="vote-timer-label">TIME</span>
           <strong id="multiVoteTimerVal">20</strong>
         </div>
+        <button type="button" id="stagePagePrevBtn" class="stage-page-edge-btn stage-page-prev" aria-label="前のステージページ" disabled>
+          <svg viewBox="0 0 24 36" aria-hidden="true"><polygon points="20,4 4,18 20,32" /></svg>
+        </button>
+        <button type="button" id="stagePageNextBtn" class="stage-page-edge-btn stage-page-next" aria-label="次のステージページ">
+          <svg viewBox="0 0 24 36" aria-hidden="true"><polygon points="4,4 20,18 4,32" /></svg>
+        </button>
         <div class="card-content">
           <h2 class="setup-heading">SELECT STAGE</h2>
           <p id="arenaStageSubtitle" class="game-subtitle">プレイするステージを選択してください</p>
@@ -174,6 +180,24 @@
               <span class="stage-vote-badges" data-vote-for="volcano"></span>
               <span class="stage-title">VOLCANO SEUM</span>
               <span class="stage-level">LEVEL : 3</span>
+            </button>
+
+            <button type="button" id="arenaPyramidBtn" class="stage-btn arena-map-pyramid hidden" data-map="pyramid">
+              <span class="stage-vote-badges" data-vote-for="pyramid"></span>
+              <span class="stage-title">SOLAR<br>PYRAMID</span>
+              <span class="stage-level">LEVEL : 4</span>
+            </button>
+
+            <button type="button" id="arenaFungusBtn" class="stage-btn arena-map-fungus hidden" data-map="fungus">
+              <span class="stage-vote-badges" data-vote-for="fungus"></span>
+              <span class="stage-title">SILVER<br>SPORE</span>
+              <span class="stage-level">LEVEL : 5</span>
+            </button>
+
+            <button type="button" id="arenaAbyssBtn" class="stage-btn arena-map-abyss hidden" data-map="abyss">
+              <span class="stage-vote-badges" data-vote-for="abyss"></span>
+              <span class="stage-title">ABYSS<br>CITADEL</span>
+              <span class="stage-level">LEVEL : 6</span>
             </button>
           </div>
 

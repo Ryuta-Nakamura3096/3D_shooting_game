@@ -13,23 +13,29 @@
   var A = window.SkyAudio;
   var M = window.SkyMulti;
 
-  F.spawnEnemy = function(type, x, y, z, waveScale) {
+  F.spawnEnemy = function(type, x, y, z, waveScale, hpScale) {
     for (var k = 0; k < C.MAX_ENEMIES; k++) {
       var e = P.enemies[k];
       if (!e.active) {
         e.active = true;
-        e.type = type; // 0: Scout, 1: Charger, 2: Sniper, 3: Overlord Boss, 4: Dummy, 5: Thorn Weaver, 6: Magma Laser Striker, 7: Sylvan Warden Boss, 8: Canopy Stalker, 9: Ignis Colossus Boss
+        e.type = type; // 0: Scout, 1: Charger, 2: Sniper, 3: Overlord Boss, 4: Dummy, 5: Thorn Weaver, 6: Magma Laser Striker, 7: Sylvan Warden, 8: Canopy Stalker, 9: Ignis Colossus, 10: Solar Scarab, 11: Pharaoh Ra-Core, 12: Spore Drifter, 13: Mycelia Sovereign, 14: Abyss Archon
         e.x = x; e.y = y; e.z = z;
         e.vx = 0; e.vy = 0; e.vz = 0;
         e.phase = Math.random() * 6.28;
         e.hitFlash = 0;
         e.chargeTime = 0;
         e.dummyRespawn = 0;
+        e.enraged = false;
 
-        var stageHpMult = (S.gameMode === 'arena' && S.currentArenaMap === 'volcano')
-          ? 1.32
-          : ((S.gameMode === 'arena' && S.currentArenaMap === 'forest') ? 1.15 : 1.0);
-        var mult = (1 + (waveScale - 1) * 0.16) * stageHpMult;
+        var stageHpMult = 1.0;
+        if (S.gameMode === 'arena') {
+          if (S.currentArenaMap === 'abyss') stageHpMult = 1.48;
+          else if (S.currentArenaMap === 'fungus') stageHpMult = 1.44;
+          else if (S.currentArenaMap === 'pyramid') stageHpMult = 1.38;
+          else if (S.currentArenaMap === 'volcano') stageHpMult = 1.32;
+          else if (S.currentArenaMap === 'forest') stageHpMult = 1.15;
+        }
+        var mult = (1 + (waveScale - 1) * 0.16) * stageHpMult * (hpScale || 1.0);
         if (type === 0) { // Scout Drone
           e.maxHp = Math.round(45 * mult);
           e.radius = 0.95;
@@ -66,6 +72,26 @@
           e.maxHp = Math.round(1150 * mult);
           e.radius = 2.8;
           e.fireTimer = 1.25;
+        } else if (type === 10) { // LV4 Solar Pyramid: Solar Scarab
+          e.maxHp = Math.round(94 * mult);
+          e.radius = 1.2;
+          e.fireTimer = 1.7 + Math.random() * 0.8;
+        } else if (type === 11) { // LV4 Boss: Pharaoh Ra-Core
+          e.maxHp = Math.round(1320 * mult);
+          e.radius = 2.75;
+          e.fireTimer = 1.05;
+        } else if (type === 12) { // LV5 Silver Spore: Spore Drifter
+          e.maxHp = Math.round(102 * mult);
+          e.radius = 1.22;
+          e.fireTimer = 1.55 + Math.random() * 0.8;
+        } else if (type === 13) { // LV5 Boss: Mycelia Sovereign
+          e.maxHp = Math.round(1520 * mult);
+          e.radius = 2.85;
+          e.fireTimer = 0.98;
+        } else if (type === 14) { // LV6 Final Boss: Abyss Archon (Phase 1 -> Phase 2 at 50% HP)
+          e.maxHp = Math.round(2200 * mult);
+          e.radius = 3.0;
+          e.fireTimer = 0.92;
         } else { // Target Dummy (Free mode)
           e.maxHp = 80;
           e.radius = 1.05;
@@ -79,14 +105,27 @@
 
   F.startWave = function(w) {
     S.wave = w;
-    var isForest = S.currentArenaMap === 'forest';
-    var isVolcano = S.currentArenaMap === 'volcano';
+    var mapId = S.currentArenaMap;
+    var isForest = mapId === 'forest';
+    var isVolcano = mapId === 'volcano';
+    var isPyramid = mapId === 'pyramid';
+    var isFungus = mapId === 'fungus';
+    var isAbyss = mapId === 'abyss';
     var isVolcanoMidBoss = isVolcano && w === 4;
 
     if (w === 5) {
-      D.waveBanner.textContent = isForest
-        ? 'FINAL WAVE 5 — SYLVAN WARDEN'
-        : (isVolcano ? 'FINAL WAVE 5 — IGNIS COLOSSUS' : 'FINAL WAVE 5 — OVERLORD CORE');
+      D.waveBanner.textContent = isAbyss
+        ? 'FINAL WAVE 5 — ABYSS ARCHON'
+        : (isFungus
+          ? 'FINAL WAVE 5 — MYCELIA SOVEREIGN'
+          : (isPyramid
+            ? 'FINAL WAVE 5 — PHARAOH RA-CORE'
+            : (isForest
+              ? 'FINAL WAVE 5 — SYLVAN WARDEN'
+              : (isVolcano ? 'FINAL WAVE 5 — IGNIS COLOSSUS' : 'FINAL WAVE 5 — OVERLORD CORE'))));
+    } else if (isAbyss) {
+      var rushNames = ['', 'SYLVAN WARDEN', 'IGNIS COLOSSUS', 'PHARAOH RA-CORE', 'MYCELIA SOVEREIGN'];
+      D.waveBanner.textContent = 'WAVE ' + w + ' — BOSS: ' + (rushNames[w] || 'GUARDIAN');
     } else if (isVolcanoMidBoss) {
       D.waveBanner.textContent = 'WAVE 4 — MID-BOSS: OVERLORD CORE';
     } else {
@@ -99,40 +138,77 @@
     }
 
     var spawns = W.enemySpawns;
+    if (isAbyss) {
+      if (w === 5) {
+        // LV6 Final Wave: SOLO phase-shifting boss (1 body only, 0 escorts)
+        F.spawnEnemy(14, 0, 15.5, -14, w, 1.0);
+      } else {
+        // LV6 Waves 1-4: Boss rush (LV2-LV5 bosses) + escorts
+        var rushBosses = [0, 7, 9, 11, 13];
+        var rushEscorts = [
+          [],
+          [0, 5, 8, 2],
+          [6, 1, 2, 6],
+          [10, 1, 2, 10, 0],
+          [12, 5, 8, 12, 2]
+        ];
+        F.spawnEnemy(rushBosses[w] || 7, 0, 15.0, -14, w, 0.68);
+        var eList = rushEscorts[w] || [0, 1, 2];
+        for (var ai = 0; ai < eList.length; ai++) {
+          var asp = spawns[ai % spawns.length];
+          var aet = eList[ai];
+          F.spawnEnemy(aet, asp.x, asp.y + (aet === 6 || aet === 10 || aet === 12 ? 2.5 : 0), asp.z, w, 1.0);
+        }
+      }
+      return;
+    }
+
     if (w === 5) {
       // Boss wave + escorts
-      var bossType = isForest ? 7 : (isVolcano ? 9 : 3);
-      var bossZ = isVolcano ? -2 : -16;
-      F.spawnEnemy(bossType, 0, isVolcano ? 15.5 : 14.5, bossZ, w);
-      var escorts = (isForest || isVolcano) ? (5 + Math.floor(w / 2)) : (3 + Math.floor(w / 2));
+      var bossType = isFungus ? 13 : (isPyramid ? 11 : (isForest ? 7 : (isVolcano ? 9 : 3)));
+      var bossZ = isVolcano ? -2 : (isFungus ? -4 : (isPyramid ? -6 : -16));
+      F.spawnEnemy(bossType, 0, (isVolcano || isPyramid || isFungus) ? 16.0 : 14.5, bossZ, w, 1.0);
+      var escorts = isFungus ? 7 : ((isPyramid || isForest || isVolcano) ? 6 : 5);
       for (var i = 0; i < escorts; i++) {
         var sp = spawns[i % spawns.length];
         var et;
-        if (isForest) {
+        if (isFungus) {
+          et = i % 3 === 0 ? 12 : (i % 3 === 1 ? 8 : 5);
+        } else if (isPyramid) {
+          et = i % 3 === 0 ? 10 : (i % 3 === 1 ? 2 : 1);
+        } else if (isForest) {
           et = i % 4 === 0 ? 8 : (i % 3 === 0 ? 5 : (i % 2 === 0 ? 2 : 0));
         } else if (isVolcano) {
           et = i % 3 === 0 ? 6 : (i % 2 === 0 ? 1 : 2);
         } else {
           et = i % 2 === 0 ? 0 : 2;
         }
-        F.spawnEnemy(et, sp.x, sp.y + (et === 6 ? 2.5 : 0), sp.z, w);
+        F.spawnEnemy(et, sp.x, sp.y + (et === 6 || et === 10 || et === 12 ? 2.5 : 0), sp.z, w, 1.0);
       }
     } else if (isVolcanoMidBoss) {
       // Volcano Seum Wave 4 Mid-Boss: Overlord Core (SKY STAGE boss) + 5 Volcano escorts
-      F.spawnEnemy(3, 0, 15.0, -2, w);
+      F.spawnEnemy(3, 0, 15.0, -2, w, 1.0);
       for (var mv = 0; mv < 5; mv++) {
         var msp = spawns[mv % spawns.length];
         var met = mv % 3 === 0 ? 6 : (mv % 2 === 0 ? 1 : 2);
-        F.spawnEnemy(met, msp.x, msp.y + (met === 6 || met === 2 ? 2.5 : 0), msp.z, w);
+        F.spawnEnemy(met, msp.x, msp.y + (met === 6 || met === 2 ? 2.5 : 0), msp.z, w, 1.0);
       }
     } else {
-      var total = isForest ? (6 + w * 2) : (isVolcano ? (5 + w * 2) : (4 + w * 2));
+      var total = isFungus ? (6 + w * 2) : (isPyramid ? (6 + w * 2) : (isForest ? (6 + w * 2) : (isVolcano ? (5 + w * 2) : (4 + w * 2))));
       for (var j = 0; j < total; j++) {
         var s = spawns[j % spawns.length];
         var jitterX = (Math.random() - 0.5) * 6;
         var jitterZ = (Math.random() - 0.5) * 6;
         var t = 0;
-        if (isForest) {
+        if (isFungus) {
+          if (j % 3 === 0) t = 12;     // Spore Drifter
+          else if (j % 3 === 1) t = 5; // Thorn Weaver
+          else t = 8;                  // Canopy Stalker
+        } else if (isPyramid) {
+          if (j % 3 === 0) t = 10;     // Solar Scarab
+          else if (j % 3 === 1) t = 1;
+          else t = 2;
+        } else if (isForest) {
           if (j % 4 === 1) t = 5;      // Thorn Weaver
           else if (j % 4 === 2) t = 8; // Canopy Stalker
           else if (w >= 2 && j % 5 === 3) t = 1;
@@ -145,7 +221,7 @@
           if (w >= 2 && j % 3 === 1) t = 1;
           if (w >= 3 && j % 4 === 2) t = 2;
         }
-        F.spawnEnemy(t, s.x + jitterX, s.y + (t === 2 || t === 6 ? 3.5 : 0), s.z + jitterZ, w);
+        F.spawnEnemy(t, s.x + jitterX, s.y + (t === 2 || t === 6 || t === 10 || t === 12 ? 3.5 : 0), s.z + jitterZ, w, 1.0);
       }
     }
   }
@@ -451,6 +527,20 @@
       A.hit();
     }
 
+    // LV6 Final Boss Phase 2 Transformation at 50% HP
+    if (e.type === 14 && !e.enraged && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
+      e.enraged = true;
+      e.fireTimer = Math.min(e.fireTimer, 0.45);
+      F.spawnBurst(e.x, e.y, e.z, 48, 15.0, 0.44, 0.65, 0.96, 0.24, 1.0, 4);
+      A.explode();
+      D.waveBanner.textContent = 'WARNING — ABYSS ARCHON AWAKENED!';
+      D.waveBanner.classList.remove('hidden');
+      S.waveBannerTimer = 2.8;
+      if (F.isCoopActive() && M.isHost()) {
+        M.sendWaveEvent('phase2', S.wave, D.waveBanner.textContent);
+      }
+    }
+
     if (e.hp <= 0) {
       if (e.type === 4) {
         // Free mode dummy respawns after 2.5s
@@ -470,18 +560,18 @@
       S.kills++;
       S.combo = Math.min(5.0, S.combo + 0.25);
       S.comboTimer = 5.0;
-      var isBossKill = e.type === 3 || e.type === 7 || e.type === 9;
-      var basePts = e.type === 9 ? 2200 : (isBossKill ? 1200 : (e.type === 6 ? 260 : (e.type === 8 ? 210 : (e.type === 5 ? 190 : (e.type === 2 ? 220 : (e.type === 1 ? 160 : 120))))));
+      var isBossKill = e.type === 3 || e.type === 7 || e.type === 9 || e.type === 11 || e.type === 13 || e.type === 14;
+      var basePts = e.type === 14 ? 5000 : (e.type === 13 ? 2800 : (e.type === 11 ? 2400 : (e.type === 9 ? 2200 : (isBossKill ? 1200 : (e.type === 12 ? 300 : (e.type === 10 ? 280 : (e.type === 6 ? 260 : (e.type === 8 ? 210 : (e.type === 5 ? 190 : (e.type === 2 ? 220 : (e.type === 1 ? 160 : 120)))))))))));
       var ptsGained = Math.round(basePts * S.combo);
       S.score += ptsGained;
       if (!fromRemote) {
         S.player.energy = Math.min(S.player.maxEnergy, S.player.energy + (isBossKill ? 40 : 10));
       }
 
-      var colR = e.type === 7 ? 0.30 : (e.type === 5 ? 0.25 : (e.type === 8 ? 0.72 : 1.0));
-      var colG = e.type === 7 ? 0.98 : (e.type === 5 ? 0.95 : (e.type === 8 ? 0.96 : (e.type === 3 ? 0.35 : (e.type === 9 ? 0.38 : 0.45))));
-      var colB = e.type === 7 ? 0.50 : (e.type === 5 ? 0.42 : (e.type === 8 ? 0.22 : (e.type === 3 ? 0.85 : (e.type === 9 ? 0.08 : 0.16))));
-      F.spawnBurst(e.x, e.y, e.z, e.type === 9 ? 44 : (isBossKill ? 36 : 16), 10, 0.34, 0.5, colR, colG, colB, 10);
+      var colR = (e.type === 14 || e.type === 13 || e.type === 12) ? 0.88 : ((e.type === 11 || e.type === 10) ? 1.0 : (e.type === 7 ? 0.30 : (e.type === 5 ? 0.25 : (e.type === 8 ? 0.72 : 1.0))));
+      var colG = (e.type === 14) ? 0.24 : ((e.type === 13 || e.type === 12) ? 0.78 : ((e.type === 11 || e.type === 10) ? 0.86 : (e.type === 7 ? 0.98 : (e.type === 5 ? 0.95 : (e.type === 8 ? 0.96 : (e.type === 3 ? 0.35 : (e.type === 9 ? 0.38 : 0.45)))))));
+      var colB = (e.type === 14) ? 1.0 : ((e.type === 13 || e.type === 12) ? 0.96 : ((e.type === 11 || e.type === 10) ? 0.22 : (e.type === 7 ? 0.50 : (e.type === 5 ? 0.42 : (e.type === 8 ? 0.22 : (e.type === 3 ? 0.85 : (e.type === 9 ? 0.08 : 0.16)))))));
+      F.spawnBurst(e.x, e.y, e.z, e.type === 14 ? 56 : (isBossKill ? 38 : 16), 10, 0.34, 0.5, colR, colG, colB, 10);
       A.explode();
 
       if (F.isCoopActive() && M.isHost()) {

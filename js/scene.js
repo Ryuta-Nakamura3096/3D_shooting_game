@@ -309,6 +309,183 @@
             0.92, 0, 0
           );
         }
+      } else if (e.type === 10) { // LV4 Solar Scarab (Golden octahedron core + wide sun wings)
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_OCTA,
+          e.x, e.y, e.z,
+          1.95, 1.55, 1.95,
+          yaw + S.totalTime * 1.4, 0.2, 0,
+          flash ? 1 : 1.0, flash ? 1 : 0.80, flash ? 1 : 0.14, 1.0,
+          0.55 + e.chargeTime * 0.4 + flash * 0.4, 0, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y + 0.1, e.z,
+          3.1, 0.22, 0.9,
+          yaw, 0.15, Math.sin(S.totalTime * 8.0 + e.phase) * 0.22,
+          flash ? 1 : 0.92, flash ? 1 : 0.68, flash ? 1 : 0.10, 1.0,
+          0.42 + flash * 0.5, 0.5, 0
+        );
+      } else if (e.type === 11) { // LV4 Boss: Pharaoh Ra-Core (Stepped golden pyramid core + solar halo + 6 obelisk shards)
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_PRISM,
+          e.x, e.y, e.z,
+          4.8, 5.2, 4.8,
+          S.totalTime * 0.65, 0, 0,
+          flash ? 1 : 0.98, flash ? 1 : 0.78, flash ? 1 : 0.14, 1.0,
+          0.55 + flash * 0.45, 0.4, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_OCTA,
+          e.x, e.y + 0.8, e.z,
+          3.0, 3.0, 3.0,
+          -S.totalTime * 1.6, 0.3, 0,
+          1.0, 0.96, 0.52, 1.0,
+          0.95, 0, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y, e.z,
+          7.8, 0.34, 7.8,
+          -S.totalTime * 0.85, 0.4, 0.25,
+          1.0, 0.86, 0.20, 1.0,
+          0.78, 0.5, 0
+        );
+        for (var ra = 0; ra < 6; ra++) {
+          var raa = S.totalTime * 1.9 + ra * (Math.PI / 3);
+          R.pushInstance(
+            R.PASS_OPAQUE, R.MESH_PRISM,
+            e.x + Math.cos(raa) * 4.4, e.y + Math.sin(raa * 2.0) * 1.0, e.z + Math.sin(raa) * 4.4,
+            0.9, 2.2, 0.9,
+            -raa, 0, 0,
+            1.0, 0.88, 0.28, 1.0,
+            0.88, 0, 0
+          );
+        }
+      } else if (e.type === 12) { // LV5 Spore Drifter (Metallic silver mushroom cap + glowing violet spore stem)
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y + 0.45, e.z,
+          2.4, 0.65, 2.4,
+          S.totalTime * 1.4 + e.phase, 0.12, 0,
+          flash ? 1 : 0.82, flash ? 1 : 0.86, flash ? 1 : 0.94, 1.0,
+          0.35 + flash * 0.65, 0.5, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_OCTA,
+          e.x, e.y - 0.3, e.z,
+          1.4, 1.8, 1.4,
+          -S.totalTime * 1.8, 0, 0,
+          flash ? 1 : 0.80, flash ? 1 : 0.32, flash ? 1 : 1.0, 1.0,
+          0.72 + flash * 0.28, 0, 0
+        );
+      } else if (e.type === 13) { // LV5 Boss: Mycelia Sovereign (Colossal silver poison mushroom + glowing gills + 6 spore pods)
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y + 1.1, e.z,
+          6.8, 1.5, 6.8,
+          S.totalTime * 0.55, 0.10, 0,
+          flash ? 1 : 0.84, flash ? 1 : 0.88, flash ? 1 : 0.95, 1.0,
+          0.38 + flash * 0.62, 0.6, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y + 2.2, e.z,
+          4.4, 1.0, 4.4,
+          S.totalTime * 0.55, 0.10, 0,
+          flash ? 1 : 0.90, flash ? 1 : 0.94, flash ? 1 : 1.0, 1.0,
+          0.45 + flash * 0.55, 0.4, 0
+        );
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_PRISM,
+          e.x, e.y - 0.9, e.z,
+          2.6, 4.0, 2.6,
+          -S.totalTime * 1.1, 0, 0,
+          flash ? 1 : 0.78, flash ? 1 : 0.28, flash ? 1 : 0.98, 1.0,
+          0.78, 0, 0
+        );
+        for (var ms = 0; ms < 6; ms++) {
+          var msa = S.totalTime * 1.8 + ms * (Math.PI / 3);
+          R.pushInstance(
+            R.PASS_OPAQUE, R.MESH_OCTA,
+            e.x + Math.cos(msa) * 4.6, e.y - 0.2 + Math.sin(msa * 2.2) * 1.1, e.z + Math.sin(msa) * 4.6,
+            1.1, 1.5, 1.1,
+            -msa, 0, 0,
+            ms % 2 === 0 ? 0.86 : 0.64, ms % 2 === 0 ? 0.30 : 0.98, ms % 2 === 0 ? 1.0 : 0.82, 1.0,
+            0.88, 0, 0
+          );
+        }
+      } else if (e.type === 14) { // LV6 Final Boss: Abyss Archon (Phase 1 Void Sovereign -> Phase 2 Awakened Seraphim!)
+        var p2Vis = !!e.enraged;
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_OCTA,
+          e.x, e.y, e.z,
+          p2Vis ? 5.6 : 4.8, p2Vis ? 6.2 : 5.2, p2Vis ? 5.6 : 4.8,
+          S.totalTime * (p2Vis ? 1.4 : 0.7), 0.25, 0,
+          flash ? 1 : (p2Vis ? 1.0 : 0.56), flash ? 1 : (p2Vis ? 0.16 : 0.14), flash ? 1 : (p2Vis ? 0.88 : 0.92), 1.0,
+          0.65 + (p2Vis ? 0.3 : 0) + flash * 0.35, 0, 0
+        );
+        // Inner dark armor diamond
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y, e.z,
+          p2Vis ? 4.4 : 3.8, p2Vis ? 4.4 : 3.8, p2Vis ? 4.4 : 3.8,
+          -S.totalTime * (p2Vis ? 1.8 : 0.9), 0.55, 0.45,
+          0.14, 0.04, 0.22, 1.0,
+          0.35 + (p2Vis ? 0.3 : 0), 0.8, 0
+        );
+        // Dual Seraphim Wings (dramatically widen & turn crimson-magenta in Phase 2)
+        var wingSpan = p2Vis ? 9.6 : 6.8;
+        var wingFlap = Math.sin(S.totalTime * (p2Vis ? 6.5 : 2.8)) * (p2Vis ? 0.42 : 0.18);
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y + 0.5, e.z,
+          wingSpan, p2Vis ? 0.75 : 0.55, p2Vis ? 1.5 : 1.1,
+          yaw, 0.12, wingFlap,
+          p2Vis ? 1.0 : 0.78, p2Vis ? 0.28 : 0.38, 1.0, 1.0,
+          p2Vis ? 0.95 : 0.72, 0, 0
+        );
+        if (p2Vis) {
+          R.pushInstance(
+            R.PASS_OPAQUE, R.MESH_CUBE,
+            e.x, e.y + 0.5, e.z,
+            8.4, 0.62, 1.2,
+            yaw, -0.12, -wingFlap - 0.38,
+            1.0, 0.52, 0.96, 1.0,
+            0.96, 0, 0
+          );
+          // Second counter-rotating eclipse ring in Phase 2
+          R.pushInstance(
+            R.PASS_OPAQUE, R.MESH_CUBE,
+            e.x, e.y, e.z,
+            8.8, 0.34, 8.8,
+            -S.totalTime * 1.9, -0.5, 0.35,
+            1.0, 0.22, 0.82, 1.0,
+            0.90, 0.5, 0
+          );
+        }
+        // Main halo ring
+        R.pushInstance(
+          R.PASS_OPAQUE, R.MESH_CUBE,
+          e.x, e.y, e.z,
+          p2Vis ? 8.2 : 7.0, 0.32, p2Vis ? 8.2 : 7.0,
+          S.totalTime * (p2Vis ? 1.6 : 0.85), 0.45, 0.28,
+          p2Vis ? 0.98 : 0.76, p2Vis ? 0.26 : 0.34, 1.0, 1.0,
+          0.86, 0.5, 0
+        );
+        var shardN = p2Vis ? 8 : 5;
+        var shardR = p2Vis ? 5.2 : 4.2;
+        for (var aa = 0; aa < shardN; aa++) {
+          var aaa = S.totalTime * (p2Vis ? 3.2 : 1.7) + aa * ((Math.PI * 2) / shardN);
+          R.pushInstance(
+            R.PASS_OPAQUE, R.MESH_PRISM,
+            e.x + Math.cos(aaa) * shardR, e.y + Math.sin(aaa * 2.3) * (p2Vis ? 1.6 : 1.0), e.z + Math.sin(aaa) * shardR,
+            p2Vis ? 0.95 : 0.8, p2Vis ? 2.4 : 1.9, p2Vis ? 0.95 : 0.8,
+            -aaa, 0.3, 0,
+            p2Vis ? 1.0 : 0.86, p2Vis ? 0.36 : 0.42, 1.0, 1.0,
+            0.96, 0, 0
+          );
+        }
       } else { // Target Dummy
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_OCTA,
@@ -322,9 +499,9 @@
 
       // 3D Overhead HP Gauge (camera-billboarded, unlit style=3)
       if (e.maxHp > 0) {
-        var isBoss = e.type === 3 || e.type === 7 || e.type === 9;
+        var isBoss = e.type === 3 || e.type === 7 || e.type === 9 || e.type === 11 || e.type === 13 || e.type === 14;
         var hpRatio = Math.max(0, Math.min(1, e.hp / e.maxHp));
-        var topOffset = e.type === 9 ? 3.6 : (isBoss ? 3.3 : (e.type === 2 ? 1.85 : (e.type === 6 ? 1.80 : 1.48)));
+        var topOffset = e.type === 14 ? 4.3 : ((e.type === 9 || e.type === 11 || e.type === 13) ? 3.7 : (isBoss ? 3.3 : (e.type === 2 ? 1.85 : (e.type === 6 || e.type === 10 || e.type === 12 ? 1.85 : 1.48))));
         var distToCam = Math.hypot(e.x - camX, e.y - camY, e.z - camZ);
         var sBoost = Math.max(1.0, Math.min(1.85, distToCam * 0.04));
         var barW = (isBoss ? 3.6 : 1.65) * sBoost;
@@ -557,14 +734,17 @@
     var views = [
       { id: 'sky', btn: D.arenaSkyBtn, camX: 24, camY: 18, camZ: 34, lookX: 0, lookY: 4.5, lookZ: -4 },
       { id: 'forest', btn: D.arenaForestBtn, camX: -14, camY: 15, camZ: 29, lookX: 2, lookY: 6.5, lookZ: -10 },
-      { id: 'volcano', btn: D.arenaVolcanoBtn, camX: 21, camY: 23, camZ: 34, lookX: 0, lookY: 0.5, lookZ: -2 }
+      { id: 'volcano', btn: D.arenaVolcanoBtn, camX: 21, camY: 23, camZ: 34, lookX: 0, lookY: 0.5, lookZ: -2 },
+      { id: 'pyramid', btn: D.arenaPyramidBtn, camX: 26, camY: 22, camZ: 32, lookX: 0, lookY: 6.0, lookZ: -6 },
+      { id: 'fungus', btn: D.arenaFungusBtn, camX: 24, camY: 20, camZ: 32, lookX: 0, lookY: 5.5, lookZ: -4 },
+      { id: 'abyss', btn: D.arenaAbyssBtn, camX: 26, camY: 21, camZ: 34, lookX: 0, lookY: 4.5, lookZ: 0 }
     ];
     for (var vi = 0; vi < views.length; vi++) {
       var v = views[vi];
       if (!v.btn) continue;
       W.buildStage(v.id);
       R.setTheme(v.id);
-      if (v.id === 'volcano') {
+      if (v.id === 'volcano' || v.id === 'pyramid' || v.id === 'fungus' || v.id === 'abyss') {
         W.update(2.2, 0.016, null, 0, 0);
       }
       var dx = v.lookX - v.camX;

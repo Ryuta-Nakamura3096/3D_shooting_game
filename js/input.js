@@ -559,6 +559,18 @@
         F.goToArenaCharScreen();
       });
     }
+    if (D.stagePagePrevBtn) {
+      D.stagePagePrevBtn.addEventListener('click', function () {
+        F.clearArenaMapFocusRing();
+        F.setArenaStagePage(0);
+      });
+    }
+    if (D.stagePageNextBtn) {
+      D.stagePageNextBtn.addEventListener('click', function () {
+        F.clearArenaMapFocusRing();
+        F.setArenaStagePage(1);
+      });
+    }
     if (D.arenaSkyBtn) {
       D.arenaSkyBtn.addEventListener('mouseenter', F.clearArenaMapFocusRing);
       D.arenaSkyBtn.addEventListener('click', function () {
@@ -575,6 +587,24 @@
       D.arenaVolcanoBtn.addEventListener('mouseenter', F.clearArenaMapFocusRing);
       D.arenaVolcanoBtn.addEventListener('click', function () {
         F.startArenaMap('volcano');
+      });
+    }
+    if (D.arenaPyramidBtn) {
+      D.arenaPyramidBtn.addEventListener('mouseenter', F.clearArenaMapFocusRing);
+      D.arenaPyramidBtn.addEventListener('click', function () {
+        F.startArenaMap('pyramid');
+      });
+    }
+    if (D.arenaFungusBtn) {
+      D.arenaFungusBtn.addEventListener('mouseenter', F.clearArenaMapFocusRing);
+      D.arenaFungusBtn.addEventListener('click', function () {
+        F.startArenaMap('fungus');
+      });
+    }
+    if (D.arenaAbyssBtn) {
+      D.arenaAbyssBtn.addEventListener('mouseenter', F.clearArenaMapFocusRing);
+      D.arenaAbyssBtn.addEventListener('click', function () {
+        F.startArenaMap('abyss');
       });
     }
 

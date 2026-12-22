@@ -1003,6 +1003,109 @@ input[type="text"] {
   box-shadow: 0 0 0 3px rgba(255, 122, 56, 0.38), 0 12px 28px rgba(168, 46, 20, 0.44);
 }
 
+.arena-map-pyramid {
+  background: linear-gradient(160deg, #b88b12 0%, #543a04 100%);
+  border-color: rgba(255, 218, 72, 0.78);
+  box-shadow: 0 12px 28px rgba(184, 139, 18, 0.36);
+}
+
+.arena-map-pyramid:hover,
+.arena-map-pyramid:focus-visible {
+  border-color: #ffe875;
+  box-shadow: 0 0 0 3px rgba(255, 218, 72, 0.34), 0 16px 34px rgba(184, 139, 18, 0.54);
+}
+
+.arena-map-pyramid.pad-selected {
+  border-color: #ffe875;
+  box-shadow: 0 0 0 3px rgba(255, 218, 72, 0.40), 0 12px 28px rgba(184, 139, 18, 0.46);
+}
+
+.arena-map-fungus {
+  background: linear-gradient(160deg, #647182 0%, #262e3a 100%);
+  border-color: rgba(210, 222, 238, 0.72);
+  box-shadow: 0 12px 28px rgba(120, 136, 158, 0.34);
+}
+
+.arena-map-fungus:hover,
+.arena-map-fungus:focus-visible {
+  border-color: #e6effa;
+  box-shadow: 0 0 0 3px rgba(210, 222, 238, 0.32), 0 16px 34px rgba(130, 146, 168, 0.50);
+}
+
+.arena-map-fungus.pad-selected {
+  border-color: #e6effa;
+  box-shadow: 0 0 0 3px rgba(210, 222, 238, 0.38), 0 12px 28px rgba(120, 136, 158, 0.42);
+}
+
+.arena-map-abyss {
+  background: linear-gradient(160deg, #5a1c96 0%, #240742 100%);
+  border-color: rgba(186, 108, 255, 0.76);
+  box-shadow: 0 12px 28px rgba(102, 32, 172, 0.38);
+}
+
+.arena-map-abyss:hover,
+.arena-map-abyss:focus-visible {
+  border-color: #d494ff;
+  box-shadow: 0 0 0 3px rgba(186, 108, 255, 0.34), 0 16px 34px rgba(112, 36, 192, 0.56);
+}
+
+.arena-map-abyss.pad-selected {
+  border-color: #d494ff;
+  box-shadow: 0 0 0 3px rgba(186, 108, 255, 0.40), 0 12px 28px rgba(102, 32, 172, 0.48);
+}
+
+.arena-stage-hero {
+  position: relative;
+  padding-left: 60px;
+  padding-right: 60px;
+}
+
+.stage-page-edge-btn {
+  position: absolute;
+  top: 53%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 245px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 232, 255, 0.42);
+  background: rgba(12, 26, 48, 0.72);
+  color: rgba(212, 238, 255, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  z-index: 6;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+}
+
+.stage-page-edge-btn svg {
+  width: 18px;
+  height: 28px;
+  fill: currentColor;
+  filter: drop-shadow(0 0 6px rgba(56, 232, 255, 0.45));
+}
+
+.stage-page-prev {
+  left: 11px;
+}
+
+.stage-page-next {
+  right: 11px;
+}
+
+.stage-page-edge-btn:hover:not(:disabled),
+.stage-page-edge-btn:focus-visible:not(:disabled) {
+  background: rgba(34, 78, 128, 0.88);
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 16px rgba(56, 232, 255, 0.36);
+}
+
+.stage-page-edge-btn:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
 #arenaStageScreen .stage-btn {
   overflow: hidden;
   align-items: center;

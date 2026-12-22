@@ -6,10 +6,10 @@
   var M = window.SkyMulti;
 
   // Constants
-  // Version display: increment patch (3rd number: 2.5.23, 2.5.24, ...) by +1 on each future minor-update change.
+  // Version display: increment patch (3rd number: 3.5.23, 3.5.24, ...) by +1 on each future minor-update change.
   // Do NOT change major/minor (1st/2nd numbers) unless explicitly instructed by the user.
   var C = {
-    GAME_VERSION: 'ver 2.5.22',
+    GAME_VERSION: 'ver 3.5.22',
 
     PLAYER_RADIUS: 0.42,
     PLAYER_HEIGHT: 2.35,
@@ -43,8 +43,15 @@
     LS_SETTINGS: 'skycore_settings_v1',
     MAX_PLAYER_NAME_LEN: 5,
 
-    ARENA_MAPS: ['sky', 'forest', 'volcano'],
-    ARENA_MAP_LABELS: { sky: 'SKY STADIUM', forest: 'FORESTALIS', volcano: 'VOLCANO SEUM' }
+    ARENA_MAPS: ['sky', 'forest', 'volcano', 'pyramid', 'fungus', 'abyss'],
+    ARENA_MAP_LABELS: {
+      sky: 'SKY STADIUM',
+      forest: 'FORESTALIS',
+      volcano: 'VOLCANO SEUM',
+      pyramid: 'SOLAR PYRAMID',
+      fungus: 'SILVER SPORE',
+      abyss: 'ABYSS CITADEL'
+    }
   };
 
   // DOM References
@@ -108,6 +115,11 @@
     arenaSkyBtn: document.getElementById('arenaSkyBtn'),
     arenaForestBtn: document.getElementById('arenaForestBtn'),
     arenaVolcanoBtn: document.getElementById('arenaVolcanoBtn'),
+    arenaPyramidBtn: document.getElementById('arenaPyramidBtn'),
+    arenaFungusBtn: document.getElementById('arenaFungusBtn'),
+    arenaAbyssBtn: document.getElementById('arenaAbyssBtn'),
+    stagePagePrevBtn: document.getElementById('stagePagePrevBtn'),
+    stagePageNextBtn: document.getElementById('stagePageNextBtn'),
     stageDecidedModal: document.getElementById('stageDecidedModal'),
     decidedStageNameEl: document.getElementById('decidedStageName'),
     decidedProgressFillEl: document.getElementById('decidedProgressFill'),
@@ -207,6 +219,7 @@
     generatedRoomCode: '',
     currentArenaMap: 'sky',
     selectedArenaMap: 'sky',
+    arenaStagePage: 0,
     currentPlayerName: 'GUEST',
     totalTime: 0,
     runTime: 0,
@@ -298,7 +311,7 @@
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
       hp: 0, maxHp: 0, radius: 0.9,
       fireTimer: 0, phase: 0, hitFlash: 0,
-      chargeTime: 0, dummyRespawn: 0
+      chargeTime: 0, dummyRespawn: 0, enraged: false
     });
   }
 
