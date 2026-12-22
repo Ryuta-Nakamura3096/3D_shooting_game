@@ -89,8 +89,11 @@
   var lobbyHeadingEl = document.getElementById('lobbyHeading');
   var lobbySubtitleEl = document.getElementById('lobbySubtitle');
   var lobbyGridEl = document.getElementById('lobbyGrid');
+  var lobbyReadyWrapEl = document.getElementById('lobbyReadyWrap');
   var lobbyReadyBtn = document.getElementById('lobbyReadyBtn');
   var lobbyReadyHintEl = document.getElementById('lobbyReadyHint');
+  var soloReadyWrapEl = document.getElementById('soloReadyWrap');
+  var soloReadyBtn = document.getElementById('soloReadyBtn');
 
   var arenaStageScreen = document.getElementById('arenaStageScreen');
   var backToModeBtn = document.getElementById('backToModeBtn');
@@ -1182,7 +1185,6 @@
       var soloColHex = M.COLOR_HEX[soloColor] || M.COLOR_HEX[0];
       var soloColTxt = M.COLOR_TEXT[soloColor] || '#ffffff';
       var soloDesignName = M.DESIGN_NAMES[soloDesign] || 'STRIKER';
-      var soloSpec = M.getDesignSpec ? M.getDesignSpec(soloDesign) : CHAR_STAT_PRESETS[soloDesign];
       if (soloCard) {
         soloCard.className = 'lobby-card solo-me';
         soloCard.innerHTML =
@@ -1192,8 +1194,7 @@
           '</div>' +
           '<div class="lobby-avatar-preview">' + M.buildAvatarSvg(soloDesign, soloColor) + '</div>' +
           '<div class="lobby-player-name"></div>' +
-          '<div class="lobby-skin-meta">' + soloDesignName + '</div>' +
-          '<div class="lobby-ready-pill ok">HP×' + soloSpec.hpMult + ' / ATK×' + soloSpec.atkMult + ' / SPD×' + soloSpec.spdMult + '</div>';
+          '<div class="lobby-skin-meta">' + soloDesignName + '</div>';
         var soloNameNode = soloCard.querySelector('.lobby-player-name');
         if (soloNameNode) soloNameNode.textContent = currentPlayerName;
       }
@@ -1207,14 +1208,8 @@
       for (var sdi2 = 0; sdi2 < sDesignBtns.length; sdi2++) {
         sDesignBtns[sdi2].classList.toggle('active', Number(sDesignBtns[sdi2].getAttribute('data-design')) === soloDesign);
       }
-      if (lobbyReadyBtn) {
-        lobbyReadyBtn.classList.remove('is-ready');
-        lobbyReadyBtn.classList.add('solo-proceed-btn');
-        lobbyReadyBtn.textContent = 'ステージ選択へ →';
-      }
-      if (lobbyReadyHintEl) {
-        lobbyReadyHintEl.textContent = '←→ でキャラ切替 / Enter・A ボタンで決定';
-      }
+      if (lobbyReadyWrapEl) lobbyReadyWrapEl.classList.add('hidden');
+      if (soloReadyWrapEl) soloReadyWrapEl.classList.remove('hidden');
       return;
     }
 
@@ -1229,7 +1224,8 @@
       lobbySubtitleEl.textContent = '2人以上が参加し、全員が「準備OK」になると自動的にステージ選択へ進みます';
     }
     if (lobbyGridEl) lobbyGridEl.classList.remove('solo-grid');
-    if (lobbyReadyBtn) lobbyReadyBtn.classList.remove('solo-proceed-btn');
+    if (lobbyReadyWrapEl) lobbyReadyWrapEl.classList.remove('hidden');
+    if (soloReadyWrapEl) soloReadyWrapEl.classList.add('hidden');
     for (var rs = 1; rs <= 4; rs++) {
       var showCard = document.getElementById('lobbySlot' + rs);
       if (showCard) showCard.classList.remove('hidden');
@@ -4133,6 +4129,7 @@
     for (var sdi = 0; sdi < skinDesignBtns.length; sdi++) {
       skinDesignBtns[sdi].addEventListener('click', function () {
         var dVal = Number(this.getAttribute('data-design'));
+        this.blur();
         if (lobbyScreenMode === 'solo' || gameState === 'ARENA_CHAR_SELECT') {
           soloDesign = (dVal === 1 || dVal === 2) ? dVal : 0;
           applyCharacterDesignStats(soloDesign);
@@ -4152,6 +4149,13 @@
         }
         if (!M || !M.isConnected()) return;
         M.sendReady(!M.getMyReady());
+      });
+    }
+    if (soloReadyBtn) {
+      soloReadyBtn.addEventListener('click', function () {
+        if (lobbyScreenMode === 'solo' || gameState === 'ARENA_CHAR_SELECT') {
+          goToArenaStageScreen();
+        }
       });
     }
 
