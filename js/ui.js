@@ -1,0 +1,1005 @@
+// SKY CORE — UI Transitions, Lobby, Stage Vote, Modals & HUD
+(function () {
+  'use strict';
+
+  var G = window.SkyCore;
+  var C = G.C;
+  var D = G.dom;
+  var S = G.state;
+  var P = G.pools;
+  var F = G.fn;
+  var R = window.SkyRenderer;
+  var W = window.SkyWorld;
+  var A = window.SkyAudio;
+  var M = window.SkyMulti;
+
+  F.requestLockSafe = function() {
+    if (!D.canvas.requestPointerLock) return;
+    S.pointerLockRequestedAt = performance.now();
+    try {
+      var res = D.canvas.requestPointerLock();
+      if (res && typeof res.catch === 'function') {
+        res.catch(function () {
+          // Browser cooldown right after Esc; user can click canvas or Resume again
+          S.awaitingLockClick = true;
+          var notice = document.getElementById('pauseNotice');
+          if (notice && S.gameState === 'PAUSED') {
+            notice.textContent = 'ブラウザのロック待機中です。もう一度「ゲーム再開」または画面をクリックしてください。';
+          }
+        });
+      }
+    } catch (err) {
+      S.awaitingLockClick = true;
+    }
+  }
+
+  F.clearMenuTransition = function() {
+    if (S.menuTransitionTimer) {
+      clearTimeout(S.menuTransitionTimer);
+      S.menuTransitionTimer = 0;
+    }
+    var screens = [D.titlePage, D.nameScreen, D.stageScreen, D.arenaStageScreen, D.multiRoomScreen, D.multiLobbyScreen];
+    for (var i = 0; i < screens.length; i++) {
+      var content = screens[i] ? screens[i].querySelector('.card-content') : null;
+      if (content) {
+        content.classList.remove('menu-fade-out');
+        content.classList.remove('menu-fade-in');
+      }
+    }
+  }
+
+  F.hideAllMenuScreens = function() {
+    D.titlePage.classList.add('hidden');
+    D.nameScreen.classList.add('hidden');
+    D.stageScreen.classList.add('hidden');
+    if (D.arenaStageScreen) D.arenaStageScreen.classList.add('hidden');
+    if (D.multiRoomScreen) D.multiRoomScreen.classList.add('hidden');
+    if (D.multiLobbyScreen) D.multiLobbyScreen.classList.add('hidden');
+  }
+
+  F.transitionMenuScreen = function(fromEl, toEl, nextState, onShown) {
+    if (S.menuTransitionTimer) return;
+    if (D.menuBackdrop) D.menuBackdrop.classList.remove('hidden');
+
+    var fromContent = fromEl ? fromEl.querySelector('.card-content') : null;
+    var toContent = toEl ? toEl.querySelector('.card-content') : null;
+    if (!fromEl || fromEl.classList.contains('hidden') || !fromContent) {
+      F.clearMenuTransition();
+      F.hideAllMenuScreens();
+      toEl.classList.remove('hidden');
+      if (toContent) {
+        toContent.classList.remove('menu-fade-out', 'menu-fade-in');
+        void toContent.offsetWidth;
+        toContent.classList.add('menu-fade-in');
+      }
+      S.gameState = nextState;
+      F.syncPadButtonsSnapshot();
+      if (onShown) onShown();
+      return;
+    }
+
+    fromContent.classList.remove('menu-fade-in');
+    fromContent.classList.add('menu-fade-out');
+
+    S.menuTransitionTimer = setTimeout(function () {
+      S.menuTransitionTimer = 0;
+      fromEl.classList.add('hidden');
+      fromContent.classList.remove('menu-fade-out');
+      if (D.menuBackdrop) D.menuBackdrop.classList.remove('hidden');
+      toEl.classList.remove('hidden');
+      if (toContent) {
+        toContent.classList.remove('menu-fade-out', 'menu-fade-in');
+        void toContent.offsetWidth;
+        toContent.classList.add('menu-fade-in');
+      }
+      S.gameState = nextState;
+      F.syncPadButtonsSnapshot();
+      if (onShown) onShown();
+    }, 160);
+  }
+
+  F.clearStageFocusRing = function() {
+    if (D.stageArenaBtn) D.stageArenaBtn.classList.remove('pad-selected');
+    if (D.stageMultiBtn) D.stageMultiBtn.classList.remove('pad-selected');
+    if (D.stagePracticeBtn) D.stagePracticeBtn.classList.remove('pad-selected');
+  }
+
+  F.highlightStageButton = function(stage, showFocusRing) {
+    S.selectedStage = (stage === 'free' || stage === 'multi') ? stage : 'arena';
+    if (D.stageArenaBtn) {
+      D.stageArenaBtn.classList.toggle('pad-selected', !!showFocusRing && S.selectedStage === 'arena');
+    }
+    if (D.stageMultiBtn) {
+      D.stageMultiBtn.classList.toggle('pad-selected', !!showFocusRing && S.selectedStage === 'multi');
+    }
+    if (D.stagePracticeBtn) {
+      D.stagePracticeBtn.classList.toggle('pad-selected', !!showFocusRing && S.selectedStage === 'free');
+    }
+  }
+
+  F.clearArenaMapFocusRing = function() {
+    if (D.arenaSkyBtn) D.arenaSkyBtn.classList.remove('pad-selected');
+    if (D.arenaForestBtn) D.arenaForestBtn.classList.remove('pad-selected');
+    if (D.arenaVolcanoBtn) D.arenaVolcanoBtn.classList.remove('pad-selected');
+  }
+
+  F.highlightArenaMapButton = function(mapId, showFocusRing) {
+    S.selectedArenaMap = (mapId === 'forest' || mapId === 'volcano') ? mapId : 'sky';
+    if (D.arenaSkyBtn) D.arenaSkyBtn.classList.toggle('pad-selected', !!showFocusRing && S.selectedArenaMap === 'sky');
+    if (D.arenaForestBtn) D.arenaForestBtn.classList.toggle('pad-selected', !!showFocusRing && S.selectedArenaMap === 'forest');
+    if (D.arenaVolcanoBtn) D.arenaVolcanoBtn.classList.toggle('pad-selected', !!showFocusRing && S.selectedArenaMap === 'volcano');
+  }
+
+  F.cycleArenaMap = function(dir) {
+    var idx = C.ARENA_MAPS.indexOf(S.selectedArenaMap);
+    if (idx < 0) idx = 0;
+    var nextIdx = (idx + dir + C.ARENA_MAPS.length) % C.ARENA_MAPS.length;
+    F.highlightArenaMapButton(C.ARENA_MAPS[nextIdx], true);
+  }
+
+  F.stopMultiTimers = function() {
+    if (S.multiVoteInterval) {
+      clearInterval(S.multiVoteInterval);
+      S.multiVoteInterval = 0;
+    }
+    if (S.multiCountdownInterval) {
+      clearInterval(S.multiCountdownInterval);
+      S.multiCountdownInterval = 0;
+    }
+  }
+
+  F.clearStageVoteBadges = function() {
+    var containers = document.querySelectorAll('.stage-vote-badges');
+    for (var i = 0; i < containers.length; i++) {
+      containers[i].innerHTML = '';
+    }
+    if (D.arenaSkyBtn) D.arenaSkyBtn.classList.remove('voted-by-me');
+    if (D.arenaForestBtn) D.arenaForestBtn.classList.remove('voted-by-me');
+    if (D.arenaVolcanoBtn) D.arenaVolcanoBtn.classList.remove('voted-by-me');
+  }
+
+  F.renderVoteBadges = function(voteList) {
+    if (!M) return;
+    F.clearStageVoteBadges();
+    var mySlot = M.getMySlot();
+    var sorted = (voteList || []).slice().sort(function (a, b) { return a.slot - b.slot; });
+    for (var i = 0; i < sorted.length; i++) {
+      var v = sorted[i];
+      if (!v || !v.stage) continue;
+      var box = document.querySelector('.stage-vote-badges[data-vote-for="' + v.stage + '"]');
+      if (box) {
+        var badge = document.createElement('span');
+        badge.className = 'vote-badge-circle';
+        badge.style.background = M.COLOR_HEX[v.color] || M.COLOR_HEX[0];
+        badge.style.color = M.COLOR_TEXT[v.color] || '#ffffff';
+        badge.textContent = v.slot + 'P';
+        box.appendChild(badge);
+      }
+      if (v.slot === mySlot) {
+        if (v.stage === 'sky' && D.arenaSkyBtn) D.arenaSkyBtn.classList.add('voted-by-me');
+        if (v.stage === 'forest' && D.arenaForestBtn) D.arenaForestBtn.classList.add('voted-by-me');
+        if (v.stage === 'volcano' && D.arenaVolcanoBtn) D.arenaVolcanoBtn.classList.add('voted-by-me');
+      }
+    }
+  }
+
+  F.resetArenaStageScreenToSolo = function() {
+    F.stopMultiTimers();
+    F.clearStageVoteBadges();
+    if (D.multiVoteTimerEl) {
+      D.multiVoteTimerEl.classList.add('hidden');
+      D.multiVoteTimerEl.classList.remove('urgent');
+    }
+    if (D.stageDecidedModal) D.stageDecidedModal.classList.add('hidden');
+    if (D.backToModeBtn) D.backToModeBtn.textContent = '← キャラ選択へ';
+    if (D.arenaStageSubtitleEl) D.arenaStageSubtitleEl.textContent = 'プレイするステージを選択してください';
+    if (D.arenaStageHintEl) D.arenaStageHintEl.textContent = 'クリック / ←→・Enter・A ボタンで出撃（Esc・B でキャラ選択へ）';
+  }
+
+  F.goToMultiStageVoteScreen = function(deadline) {
+    if (!D.arenaStageScreen || !M) return;
+    F.stopMultiTimers();
+    F.clearStageVoteBadges();
+    if (D.stageDecidedModal) D.stageDecidedModal.classList.add('hidden');
+    if (D.multiVoteTimerEl) {
+      D.multiVoteTimerEl.classList.remove('hidden', 'urgent');
+    }
+    if (D.backToModeBtn) D.backToModeBtn.textContent = '← ルーム退出';
+    if (D.arenaStageSubtitleEl) D.arenaStageSubtitleEl.textContent = '多数決でステージを決定！（クリックで投票 / 同票・未投票はランダム）';
+    if (D.arenaStageHintEl) D.arenaStageHintEl.textContent = 'クリック / ←→・Enter・A ボタンで投票（制限時間終了で決定）';
+
+    var updateTimer = function () {
+      var remainMs = Math.max(0, deadline - M.getServerNow());
+      var secs = Math.ceil(remainMs / 1000);
+      if (D.multiVoteTimerValEl) D.multiVoteTimerValEl.textContent = String(secs);
+      if (D.multiVoteTimerEl) D.multiVoteTimerEl.classList.toggle('urgent', secs <= 5);
+    };
+    updateTimer();
+    S.multiVoteInterval = setInterval(updateTimer, 100);
+
+    var fromEl = (S.gameState === 'MULTI_LOBBY' && D.multiLobbyScreen && !D.multiLobbyScreen.classList.contains('hidden'))
+      ? D.multiLobbyScreen
+      : null;
+
+    var afterShow = function () {
+      var metas = M.getPlayersMeta();
+      var initVotes = [];
+      for (var i = 0; i < metas.length; i++) {
+        initVotes.push({ slot: metas[i].slot, color: metas[i].color, stage: metas[i].vote || null });
+      }
+      F.renderVoteBadges(initVotes);
+      if (S.padConnected) F.startPadMenuPoll();
+    };
+
+    if (fromEl && !S.menuTransitionTimer) {
+      F.transitionMenuScreen(fromEl, D.arenaStageScreen, 'MULTI_STAGE_VOTE', afterShow);
+    } else {
+      F.clearMenuTransition();
+      if (D.menuBackdrop) D.menuBackdrop.classList.remove('hidden');
+      F.hideAllMenuScreens();
+      D.arenaStageScreen.classList.remove('hidden');
+      if (D.appVersionBadge) D.appVersionBadge.classList.remove('hidden');
+      S.gameState = 'MULTI_STAGE_VOTE';
+      F.syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  F.showStageDecidedPopup = function(stage, startAtMs) {
+    F.stopMultiTimers();
+    if (!D.stageDecidedModal || !M) return;
+    if (D.decidedStageNameEl) {
+      D.decidedStageNameEl.textContent = C.ARENA_MAP_LABELS[stage] || stage.toUpperCase();
+    }
+    D.stageDecidedModal.classList.remove('hidden');
+
+    var totalMs = Math.max(1000, startAtMs - M.getServerNow());
+    var tickPopup = function () {
+      var remainMs = Math.max(0, startAtMs - M.getServerNow());
+      var ratio = Math.max(0, Math.min(1, remainMs / totalMs));
+      if (D.decidedProgressFillEl) D.decidedProgressFillEl.style.transform = 'scaleX(' + ratio.toFixed(3) + ')';
+      if (D.decidedCountdownTextEl) {
+        D.decidedCountdownTextEl.textContent = remainMs > 0
+          ? ('開始まで ' + Math.ceil(remainMs / 1000) + ' 秒...')
+          : '出撃中...';
+      }
+    };
+    tickPopup();
+    S.multiCountdownInterval = setInterval(tickPopup, 60);
+  }
+
+  F.startArenaMap = function(mapId) {
+    var safeMap = (mapId === 'forest' || mapId === 'volcano') ? mapId : 'sky';
+    if (S.gameState === 'MULTI_STAGE_VOTE' && M && M.isActive()) {
+      S.selectedArenaMap = safeMap;
+      F.highlightArenaMapButton(safeMap, false);
+      M.sendVote(safeMap);
+      return;
+    }
+    S.currentArenaMap = safeMap;
+    S.selectedArenaMap = safeMap;
+    F.highlightArenaMapButton(safeMap, false);
+    W.buildStage(safeMap);
+    R.setTheme(safeMap);
+    F.resetRun('arena', false);
+    F.enterPlaying();
+  }
+
+  F.startStage = function(stage) {
+    if (stage === 'multi') {
+      F.highlightStageButton('multi', false);
+      F.goToMultiRoomScreen();
+      return;
+    }
+    if (stage === 'arena') {
+      S.isCoopSession = false;
+      F.highlightStageButton('arena', false);
+      F.goToArenaCharScreen();
+      return;
+    }
+    S.isCoopSession = false;
+    S.currentArenaMap = 'sky';
+    W.buildStage('sky');
+    R.setTheme('sky');
+    F.highlightStageButton('free', false);
+    F.resetRun('free', false);
+    F.enterPlaying();
+  }
+
+  F.setMultiRoomStatus = function(text, kind) {
+    if (!D.multiRoomStatusEl) return;
+    D.multiRoomStatusEl.textContent = text;
+    D.multiRoomStatusEl.classList.remove('error', 'ok');
+    if (kind === 'error' || kind === 'ok') D.multiRoomStatusEl.classList.add(kind);
+  }
+
+  F.refreshGeneratedRoomCode = function() {
+    if (!M) return;
+    S.generatedRoomCode = M.generateRoomCode();
+    if (D.generatedRoomCodeEl) D.generatedRoomCodeEl.textContent = S.generatedRoomCode;
+  }
+
+  F.copyTextSafe = function(text, btnEl) {
+    if (!text) return;
+    var done = function () {
+      if (!btnEl) return;
+      var orig = btnEl.textContent;
+      btnEl.textContent = 'コピー済!';
+      setTimeout(function () { btnEl.textContent = orig; }, 1200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(done);
+    } else {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) {}
+      done();
+    }
+  }
+
+  F.updateJoinCodeCounter = function() {
+    if (!D.joinRoomCodeInput || !D.joinCodeCountEl) return;
+    var cleaned = D.joinRoomCodeInput.value.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6);
+    if (D.joinRoomCodeInput.value !== cleaned) D.joinRoomCodeInput.value = cleaned;
+    D.joinCodeCountEl.textContent = cleaned.length + ' / 6';
+  }
+
+  F.goToMultiRoomScreen = function() {
+    if (S.menuTransitionTimer || !D.multiRoomScreen) return;
+    var fromEl = null;
+    if (S.gameState === 'STAGE_SELECT' && !D.stageScreen.classList.contains('hidden')) {
+      fromEl = D.stageScreen;
+    } else if (S.gameState === 'MULTI_LOBBY' && D.multiLobbyScreen && !D.multiLobbyScreen.classList.contains('hidden')) {
+      fromEl = D.multiLobbyScreen;
+    }
+    S.mouseLeft = false;
+    S.mouseRight = false;
+    F.stopLoop();
+    F.closeStageModals();
+    F.syncPlayerNameUI();
+    if (!S.generatedRoomCode) F.refreshGeneratedRoomCode();
+    if (D.joinRoomCodeInput) {
+      D.joinRoomCodeInput.value = '';
+      F.updateJoinCodeCounter();
+    }
+    F.setMultiRoomStatus('英小文字・数字6桁（[a-z0-9]{6}）のコードで最大4人まで参加できます', '');
+    D.pauseModal.classList.add('hidden');
+    D.resultModal.classList.add('hidden');
+    D.hudEl.classList.add('hidden');
+    D.gameScreen.classList.add('hidden');
+    if (D.menuGamepadBadge) D.menuGamepadBadge.classList.remove('hidden');
+    if (D.appVersionBadge) D.appVersionBadge.classList.remove('hidden');
+
+    var afterShow = function () {
+      if (S.padConnected) F.startPadMenuPoll();
+    };
+    if (fromEl) {
+      F.transitionMenuScreen(fromEl, D.multiRoomScreen, 'MULTI_ROOM', afterShow);
+    } else {
+      F.clearMenuTransition();
+      if (D.menuBackdrop) D.menuBackdrop.classList.remove('hidden');
+      F.hideAllMenuScreens();
+      D.multiRoomScreen.classList.remove('hidden');
+      S.gameState = 'MULTI_ROOM';
+      F.syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  F.goToArenaCharScreen = function() {
+    if (S.menuTransitionTimer || !D.multiLobbyScreen) return;
+    var fromEl = null;
+    if (S.gameState === 'STAGE_SELECT' && !D.stageScreen.classList.contains('hidden')) {
+      fromEl = D.stageScreen;
+    } else if (S.gameState === 'ARENA_STAGE_SELECT' && D.arenaStageScreen && !D.arenaStageScreen.classList.contains('hidden')) {
+      fromEl = D.arenaStageScreen;
+    }
+    S.lobbyScreenMode = 'solo';
+    S.isCoopSession = false;
+    S.mouseLeft = false;
+    S.mouseRight = false;
+    S.player.healHoldTimer = 0;
+    for (var k in S.keys) S.keys[k] = false;
+    if (document.pointerLockElement === D.canvas && document.exitPointerLock) {
+      document.exitPointerLock();
+    }
+    F.stopLoop();
+    F.closeStageModals();
+    F.syncPlayerNameUI();
+    D.pauseModal.classList.add('hidden');
+    D.resultModal.classList.add('hidden');
+    D.hudEl.classList.add('hidden');
+    D.gameScreen.classList.add('hidden');
+    if (D.menuGamepadBadge) D.menuGamepadBadge.classList.remove('hidden');
+    if (D.appVersionBadge) D.appVersionBadge.classList.remove('hidden');
+    F.renderLobbyUI();
+
+    var afterShow = function () {
+      if (S.padConnected) F.startPadMenuPoll();
+    };
+    if (fromEl) {
+      F.transitionMenuScreen(fromEl, D.multiLobbyScreen, 'ARENA_CHAR_SELECT', afterShow);
+    } else {
+      F.clearMenuTransition();
+      if (D.menuBackdrop) D.menuBackdrop.classList.remove('hidden');
+      F.hideAllMenuScreens();
+      D.multiLobbyScreen.classList.remove('hidden');
+      S.gameState = 'ARENA_CHAR_SELECT';
+      F.syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  F.goToMultiLobbyScreen = function() {
+    if (!D.multiLobbyScreen) return;
+    var fromEl = null;
+    if (S.gameState === 'MULTI_ROOM' && D.multiRoomScreen && !D.multiRoomScreen.classList.contains('hidden')) {
+      fromEl = D.multiRoomScreen;
+    } else if (S.gameState === 'MULTI_STAGE_VOTE' && D.arenaStageScreen && !D.arenaStageScreen.classList.contains('hidden')) {
+      fromEl = D.arenaStageScreen;
+    }
+    S.lobbyScreenMode = 'multi';
+    S.mouseLeft = false;
+    S.mouseRight = false;
+    F.stopLoop();
+    F.closeStageModals();
+    F.syncPlayerNameUI();
+    if (D.lobbyCodeTextEl && M) D.lobbyCodeTextEl.textContent = M.getRoomCode();
+    D.pauseModal.classList.add('hidden');
+    D.resultModal.classList.add('hidden');
+    D.hudEl.classList.add('hidden');
+    D.gameScreen.classList.add('hidden');
+    if (D.menuGamepadBadge) D.menuGamepadBadge.classList.remove('hidden');
+    if (D.appVersionBadge) D.appVersionBadge.classList.remove('hidden');
+    F.renderLobbyUI();
+
+    var afterShow = function () {
+      if (S.padConnected) F.startPadMenuPoll();
+    };
+    if (fromEl && !S.menuTransitionTimer) {
+      F.transitionMenuScreen(fromEl, D.multiLobbyScreen, 'MULTI_LOBBY', afterShow);
+    } else {
+      F.clearMenuTransition();
+      if (D.menuBackdrop) D.menuBackdrop.classList.remove('hidden');
+      F.hideAllMenuScreens();
+      D.multiLobbyScreen.classList.remove('hidden');
+      S.gameState = 'MULTI_LOBBY';
+      F.syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  F.renderLobbyUI = function() {
+    if (!M || !D.multiLobbyScreen) return;
+
+    if (S.lobbyScreenMode === 'solo') {
+      if (D.multiLobbyHeroEl) D.multiLobbyHeroEl.classList.add('solo-mode');
+      if (D.leaveLobbyBtn) D.leaveLobbyBtn.textContent = '← モード選択へ';
+      if (D.lobbyCodeChipEl) D.lobbyCodeChipEl.classList.add('hidden');
+      if (D.lobbyHeadingEl) {
+        D.lobbyHeadingEl.textContent = 'SELECT CHARACTER';
+        D.lobbyHeadingEl.classList.remove('multi-heading');
+      }
+      if (D.lobbySubtitleEl) {
+        D.lobbySubtitleEl.textContent = '出撃するキャラクターとカラーを選択してください（デザインホバーで能力値表示）';
+      }
+      if (D.lobbyGridEl) D.lobbyGridEl.classList.add('solo-grid');
+
+      for (var hs = 2; hs <= 4; hs++) {
+        var hideCard = document.getElementById('lobbySlot' + hs);
+        if (hideCard) hideCard.classList.add('hidden');
+      }
+      var soloCard = document.getElementById('lobbySlot1');
+      var soloColHex = M.COLOR_HEX[S.soloColor] || M.COLOR_HEX[0];
+      var soloColTxt = M.COLOR_TEXT[S.soloColor] || '#ffffff';
+      var soloDesignName = M.DESIGN_NAMES[S.soloDesign] || 'STRIKER';
+      if (soloCard) {
+        soloCard.className = 'lobby-card solo-me';
+        soloCard.innerHTML =
+          '<div class="lobby-slot-head">' +
+            '<span class="lobby-slot-tag" style="background:' + soloColHex + ';color:' + soloColTxt + '">1P</span>' +
+            '<span class="lobby-me-tag solo-tag">SOLO</span>' +
+          '</div>' +
+          '<div class="lobby-avatar-preview">' + M.buildAvatarSvg(S.soloDesign, S.soloColor) + '</div>' +
+          '<div class="lobby-player-name"></div>' +
+          '<div class="lobby-skin-meta">' + soloDesignName + '</div>';
+        var soloNameNode = soloCard.querySelector('.lobby-player-name');
+        if (soloNameNode) soloNameNode.textContent = S.currentPlayerName;
+      }
+
+      F.applyCharacterDesignStats(S.soloDesign);
+      var sColorBtns = document.querySelectorAll('.skin-color-btn');
+      for (var sci2 = 0; sci2 < sColorBtns.length; sci2++) {
+        sColorBtns[sci2].classList.toggle('active', Number(sColorBtns[sci2].getAttribute('data-color')) === S.soloColor);
+      }
+      var sDesignBtns = document.querySelectorAll('.skin-design-btn');
+      for (var sdi2 = 0; sdi2 < sDesignBtns.length; sdi2++) {
+        sDesignBtns[sdi2].classList.toggle('active', Number(sDesignBtns[sdi2].getAttribute('data-design')) === S.soloDesign);
+      }
+      if (D.lobbyReadyWrapEl) D.lobbyReadyWrapEl.classList.add('hidden');
+      if (D.soloReadyWrapEl) D.soloReadyWrapEl.classList.remove('hidden');
+      return;
+    }
+
+    if (D.multiLobbyHeroEl) D.multiLobbyHeroEl.classList.remove('solo-mode');
+    if (D.leaveLobbyBtn) D.leaveLobbyBtn.textContent = '← ルーム退出';
+    if (D.lobbyCodeChipEl) D.lobbyCodeChipEl.classList.remove('hidden');
+    if (D.lobbyHeadingEl) {
+      D.lobbyHeadingEl.textContent = 'PLAYER LOBBY';
+      D.lobbyHeadingEl.classList.add('multi-heading');
+    }
+    if (D.lobbySubtitleEl) {
+      D.lobbySubtitleEl.textContent = '2人以上が参加し、全員が「準備OK」になると自動的にステージ選択へ進みます';
+    }
+    if (D.lobbyGridEl) D.lobbyGridEl.classList.remove('solo-grid');
+    if (D.lobbyReadyWrapEl) D.lobbyReadyWrapEl.classList.remove('hidden');
+    if (D.soloReadyWrapEl) D.soloReadyWrapEl.classList.add('hidden');
+    for (var rs = 1; rs <= 4; rs++) {
+      var showCard = document.getElementById('lobbySlot' + rs);
+      if (showCard) showCard.classList.remove('hidden');
+    }
+
+    var players = M.getPlayersMeta();
+    var mySlot = M.getMySlot();
+    var bySlot = [null, null, null, null, null];
+    var readyCount = 0;
+    for (var i = 0; i < players.length; i++) {
+      var p = players[i];
+      if (p && p.slot >= 1 && p.slot <= 4) {
+        bySlot[p.slot] = p;
+        if (p.ready) readyCount++;
+      }
+    }
+
+    for (var s = 1; s <= 4; s++) {
+      var card = document.getElementById('lobbySlot' + s);
+      if (!card) continue;
+      var pl = bySlot[s];
+      if (!pl) {
+        card.className = 'lobby-card empty';
+        card.innerHTML = '<div class="lobby-slot-tag" style="background:rgba(255,255,255,0.12);color:#93abc7">' + s + 'P</div><div>空きスロット</div>';
+        continue;
+      }
+      var colHex = M.COLOR_HEX[pl.color] || M.COLOR_HEX[0];
+      var colTxt = M.COLOR_TEXT[pl.color] || '#ffffff';
+      var designName = M.DESIGN_NAMES[pl.design] || 'STRIKER';
+      var isMe = pl.slot === mySlot;
+      card.className = 'lobby-card' + (isMe ? ' is-me' : '') + (pl.ready ? ' ready' : '');
+      card.innerHTML =
+        '<div class="lobby-slot-head">' +
+          '<span class="lobby-slot-tag" style="background:' + colHex + ';color:' + colTxt + '">' + pl.slot + 'P</span>' +
+          (isMe ? '<span class="lobby-me-tag">YOU</span>' : (pl.slot === M.getHostSlot() ? '<span class="lobby-me-tag">HOST</span>' : '')) +
+        '</div>' +
+        '<div class="lobby-avatar-preview">' + M.buildAvatarSvg(pl.design, pl.color) + '</div>' +
+        '<div class="lobby-player-name"></div>' +
+        '<div class="lobby-skin-meta">' + designName + '</div>' +
+        '<div class="lobby-ready-pill' + (pl.ready ? ' ok' : '') + '">' + (pl.ready ? '準備OK' : '準備中') + '</div>';
+      var nameNode = card.querySelector('.lobby-player-name');
+      if (nameNode) nameNode.textContent = pl.name;
+    }
+
+    var myColor = M.getMyColor();
+    var myDesign = M.getMyDesign();
+    var myReady = M.getMyReady();
+    F.applyCharacterDesignStats(myDesign);
+    var colorBtns = document.querySelectorAll('.skin-color-btn');
+    for (var ci = 0; ci < colorBtns.length; ci++) {
+      colorBtns[ci].classList.toggle('active', Number(colorBtns[ci].getAttribute('data-color')) === myColor);
+    }
+    var designBtns = document.querySelectorAll('.skin-design-btn');
+    for (var di = 0; di < designBtns.length; di++) {
+      designBtns[di].classList.toggle('active', Number(designBtns[di].getAttribute('data-design')) === myDesign);
+    }
+    if (D.lobbyReadyBtn) {
+      D.lobbyReadyBtn.classList.toggle('is-ready', myReady);
+      D.lobbyReadyBtn.textContent = myReady ? '準備OK！（解除）' : '準備OKにする';
+    }
+    if (D.lobbyReadyHintEl) {
+      if (players.length < 2) {
+        D.lobbyReadyHintEl.textContent = 'あと ' + (2 - players.length) + ' 人以上必要 (' + players.length + ' / 4人)';
+      } else {
+        D.lobbyReadyHintEl.textContent = '準備OK: ' + readyCount + ' / ' + players.length + '人';
+      }
+    }
+  }
+
+  F.isStageModalOpen = function() {
+    var controlsOpen = D.controlsModal && !D.controlsModal.classList.contains('hidden');
+    var settingsOpen = D.settingsModal && !D.settingsModal.classList.contains('hidden');
+    return !!(controlsOpen || settingsOpen);
+  }
+
+  F.closeStageModals = function() {
+    if (D.controlsModal) D.controlsModal.classList.add('hidden');
+    if (D.settingsModal) D.settingsModal.classList.add('hidden');
+    if (D.toggleControlsBtn) D.toggleControlsBtn.setAttribute('aria-expanded', 'false');
+    if (D.toggleSettingsBtn) D.toggleSettingsBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  F.enterPlaying = function() {
+    F.clearMenuTransition();
+    F.closeStageModals();
+    A.unlock();
+    var entered = F.savePlayerName(D.playerNameInput ? D.playerNameInput.value : S.currentPlayerName);
+    S.currentPlayerName = entered || 'GUEST';
+    F.syncPlayerNameUI();
+
+    if (D.menuBackdrop) D.menuBackdrop.classList.add('hidden');
+    if (D.menuGamepadBadge) D.menuGamepadBadge.classList.add('hidden');
+    if (D.appVersionBadge) D.appVersionBadge.classList.add('hidden');
+    F.hideAllMenuScreens();
+    D.gameScreen.classList.remove('hidden');
+    F.stopPadMenuPoll();
+    R.resize();
+    D.pauseModal.classList.add('hidden');
+    D.resultModal.classList.add('hidden');
+    D.hudEl.classList.remove('hidden');
+    S.gameState = 'PLAYING';
+    S.mouseLeft = false;
+    S.mouseRight = false;
+    F.syncPadButtonsSnapshot();
+    F.requestLockSafe();
+    F.startLoop();
+  }
+
+  F.goToNameScreen = function() {
+    if (S.menuTransitionTimer) return;
+    var fromEl = null;
+    if (S.gameState === 'TITLE' && !D.titlePage.classList.contains('hidden')) {
+      fromEl = D.titlePage;
+    } else if (S.gameState === 'STAGE_SELECT' && !D.stageScreen.classList.contains('hidden')) {
+      fromEl = D.stageScreen;
+    }
+
+    S.mouseLeft = false;
+    S.mouseRight = false;
+    S.player.healHoldTimer = 0;
+    for (var k in S.keys) S.keys[k] = false;
+    if (document.pointerLockElement === D.canvas && document.exitPointerLock) {
+      document.exitPointerLock();
+    }
+    F.stopLoop();
+    F.closeStageModals();
+    F.syncPlayerNameUI();
+    F.updateNameCounter();
+    D.pauseModal.classList.add('hidden');
+    D.resultModal.classList.add('hidden');
+    D.hudEl.classList.add('hidden');
+    D.gameScreen.classList.add('hidden');
+    if (D.menuGamepadBadge) D.menuGamepadBadge.classList.remove('hidden');
+    if (D.appVersionBadge) D.appVersionBadge.classList.remove('hidden');
+
+    var afterShow = function () {
+      if (D.playerNameInput && S.lastInputSource !== 'pad') {
+        D.playerNameInput.focus();
+      }
+      if (S.padConnected) F.startPadMenuPoll();
+    };
+
+    if (fromEl) {
+      F.transitionMenuScreen(fromEl, D.nameScreen, 'NAME_ENTRY', afterShow);
+    } else {
+      F.clearMenuTransition();
+      if (D.menuBackdrop) D.menuBackdrop.classList.remove('hidden');
+      F.hideAllMenuScreens();
+      D.nameScreen.classList.remove('hidden');
+      S.gameState = 'NAME_ENTRY';
+      F.syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  F.goToStageScreen = function() {
+    if (S.menuTransitionTimer) return;
+    var fromEl = null;
+    if (S.gameState === 'NAME_ENTRY' && !D.nameScreen.classList.contains('hidden')) {
+      fromEl = D.nameScreen;
+    } else if (S.gameState === 'ARENA_CHAR_SELECT' && D.multiLobbyScreen && !D.multiLobbyScreen.classList.contains('hidden')) {
+      fromEl = D.multiLobbyScreen;
+    } else if (S.gameState === 'ARENA_STAGE_SELECT' && D.arenaStageScreen && !D.arenaStageScreen.classList.contains('hidden')) {
+      fromEl = D.arenaStageScreen;
+    } else if (S.gameState === 'MULTI_ROOM' && D.multiRoomScreen && !D.multiRoomScreen.classList.contains('hidden')) {
+      fromEl = D.multiRoomScreen;
+    }
+
+    var entered = F.savePlayerName(D.playerNameInput ? D.playerNameInput.value : S.currentPlayerName);
+    S.currentPlayerName = entered || 'GUEST';
+    S.mouseLeft = false;
+    S.mouseRight = false;
+    S.player.healHoldTimer = 0;
+    for (var k in S.keys) S.keys[k] = false;
+    if (document.pointerLockElement === D.canvas && document.exitPointerLock) {
+      document.exitPointerLock();
+    }
+    F.stopLoop();
+    F.closeStageModals();
+    F.syncPlayerNameUI();
+    F.highlightStageButton(S.selectedStage, false);
+    D.pauseModal.classList.add('hidden');
+    D.resultModal.classList.add('hidden');
+    D.hudEl.classList.add('hidden');
+    D.gameScreen.classList.add('hidden');
+    if (D.menuGamepadBadge) D.menuGamepadBadge.classList.remove('hidden');
+    if (D.appVersionBadge) D.appVersionBadge.classList.remove('hidden');
+
+    var afterShow = function () {
+      if (S.padConnected) F.startPadMenuPoll();
+    };
+
+    if (fromEl) {
+      F.transitionMenuScreen(fromEl, D.stageScreen, 'STAGE_SELECT', afterShow);
+    } else {
+      F.clearMenuTransition();
+      if (D.menuBackdrop) D.menuBackdrop.classList.remove('hidden');
+      F.hideAllMenuScreens();
+      D.stageScreen.classList.remove('hidden');
+      S.gameState = 'STAGE_SELECT';
+      F.syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  F.goToArenaStageScreen = function() {
+    if (S.menuTransitionTimer || !D.arenaStageScreen) return;
+    var fromEl = null;
+    if (S.gameState === 'STAGE_SELECT' && !D.stageScreen.classList.contains('hidden')) {
+      fromEl = D.stageScreen;
+    } else if (S.gameState === 'ARENA_CHAR_SELECT' && D.multiLobbyScreen && !D.multiLobbyScreen.classList.contains('hidden')) {
+      fromEl = D.multiLobbyScreen;
+    }
+
+    S.mouseLeft = false;
+    S.mouseRight = false;
+    S.player.healHoldTimer = 0;
+    for (var k in S.keys) S.keys[k] = false;
+    if (document.pointerLockElement === D.canvas && document.exitPointerLock) {
+      document.exitPointerLock();
+    }
+    F.stopLoop();
+    F.closeStageModals();
+    F.resetArenaStageScreenToSolo();
+    F.syncPlayerNameUI();
+    F.highlightArenaMapButton(S.selectedArenaMap, false);
+    D.pauseModal.classList.add('hidden');
+    D.resultModal.classList.add('hidden');
+    D.hudEl.classList.add('hidden');
+    D.gameScreen.classList.add('hidden');
+    if (D.menuGamepadBadge) D.menuGamepadBadge.classList.remove('hidden');
+    if (D.appVersionBadge) D.appVersionBadge.classList.remove('hidden');
+
+    var afterShow = function () {
+      if (S.padConnected) F.startPadMenuPoll();
+    };
+
+    if (fromEl) {
+      F.transitionMenuScreen(fromEl, D.arenaStageScreen, 'ARENA_STAGE_SELECT', afterShow);
+    } else {
+      F.clearMenuTransition();
+      if (D.menuBackdrop) D.menuBackdrop.classList.remove('hidden');
+      F.hideAllMenuScreens();
+      D.arenaStageScreen.classList.remove('hidden');
+      S.gameState = 'ARENA_STAGE_SELECT';
+      F.syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  F.goToTitleScreen = function() {
+    if (S.menuTransitionTimer) return;
+    var fromEl = null;
+    if (S.gameState === 'NAME_ENTRY' && !D.nameScreen.classList.contains('hidden')) {
+      fromEl = D.nameScreen;
+    }
+
+    S.mouseLeft = false;
+    S.mouseRight = false;
+    S.player.healHoldTimer = 0;
+    for (var k in S.keys) S.keys[k] = false;
+    if (document.pointerLockElement === D.canvas && document.exitPointerLock) {
+      document.exitPointerLock();
+    }
+    F.stopLoop();
+    F.stopMultiTimers();
+    if (D.stageDecidedModal) D.stageDecidedModal.classList.add('hidden');
+    F.closeStageModals();
+    F.syncPlayerNameUI();
+    D.pauseModal.classList.add('hidden');
+    D.resultModal.classList.add('hidden');
+    D.hudEl.classList.add('hidden');
+    D.gameScreen.classList.add('hidden');
+    if (D.menuGamepadBadge) D.menuGamepadBadge.classList.remove('hidden');
+    if (D.appVersionBadge) D.appVersionBadge.classList.remove('hidden');
+
+    var afterShow = function () {
+      if (S.padConnected) F.startPadMenuPoll();
+    };
+
+    if (fromEl) {
+      F.transitionMenuScreen(fromEl, D.titlePage, 'TITLE', afterShow);
+    } else {
+      F.clearMenuTransition();
+      if (D.menuBackdrop) D.menuBackdrop.classList.remove('hidden');
+      F.hideAllMenuScreens();
+      D.titlePage.classList.remove('hidden');
+      S.gameState = 'TITLE';
+      F.syncPadButtonsSnapshot();
+      afterShow();
+    }
+  }
+
+  F.pauseGame = function() {
+    if (S.gameState !== 'PLAYING') return;
+    S.gameState = 'PAUSED';
+    S.mouseLeft = false;
+    S.mouseRight = false;
+    S.player.healHoldTimer = 0;
+    for (var k in S.keys) S.keys[k] = false;
+    if (document.pointerLockElement === D.canvas && document.exitPointerLock) {
+      document.exitPointerLock();
+    }
+    var notice = document.getElementById('pauseNotice');
+    var pauseCharBtnEl = document.getElementById('pauseCharBtn');
+    var restartBtnEl = document.getElementById('restartBtn');
+    var pauseStageBtnEl = document.getElementById('pauseStageBtn');
+    if (F.isCoopActive()) {
+      if (notice) notice.textContent = 'メニュー表示中（マルチプレイは進行継続します）— クリックで復帰';
+      if (pauseCharBtnEl) {
+        pauseCharBtnEl.className = 'modal-room-btn modal-btn-full';
+        pauseCharBtnEl.textContent = '部屋（ロビー）へ戻る';
+      }
+      if (restartBtnEl) restartBtnEl.classList.add('hidden');
+      if (pauseStageBtnEl) pauseStageBtnEl.textContent = 'ルームを退出';
+    } else if (S.gameMode === 'arena') {
+      if (notice) notice.textContent = '一時停止中 — クリックで視点ロック再開（パッドは Menu / A / B で再開）';
+      if (pauseCharBtnEl) {
+        pauseCharBtnEl.className = 'modal-highlight-btn modal-btn-full';
+        pauseCharBtnEl.textContent = 'キャラ選択へ';
+      }
+      if (restartBtnEl) restartBtnEl.classList.remove('hidden');
+      if (pauseStageBtnEl) pauseStageBtnEl.textContent = 'ステージ選択へ';
+    } else {
+      if (notice) notice.textContent = '一時停止中 — クリックで視点ロック再開（パッドは Menu / A / B で再開）';
+      if (pauseCharBtnEl) pauseCharBtnEl.className = 'modal-highlight-btn modal-btn-full hidden';
+      if (restartBtnEl) restartBtnEl.classList.remove('hidden');
+      if (pauseStageBtnEl) pauseStageBtnEl.textContent = 'モード選択へ';
+    }
+    F.syncPadButtonsSnapshot();
+    D.pauseModal.classList.remove('hidden');
+  }
+
+  F.finishGame = function(victory, reason) {
+    S.gameState = 'RESULT';
+    S.mouseLeft = false;
+    S.mouseRight = false;
+    S.player.healHoldTimer = 0;
+    if (D.coopRespawnBanner) D.coopRespawnBanner.classList.add('hidden');
+    for (var k in S.keys) S.keys[k] = false;
+    if (document.pointerLockElement === D.canvas && document.exitPointerLock) {
+      document.exitPointerLock();
+    }
+    F.syncPadButtonsSnapshot();
+
+    var finalScore = Math.round(S.score);
+
+    var tag = document.getElementById('resultTag');
+    var title = document.getElementById('resultTitle');
+    var endlessBtn = document.getElementById('endlessBtn');
+    var resultCharBtnEl = document.getElementById('resultCharBtn');
+    var retryBtnEl = document.getElementById('retryBtn');
+    var resultStageBtnEl = document.getElementById('resultStageBtn');
+    if (F.isCoopActive()) {
+      if (resultCharBtnEl) {
+        resultCharBtnEl.className = 'modal-room-btn modal-btn-full';
+        resultCharBtnEl.textContent = '部屋（ロビー）へ戻る';
+      }
+      if (retryBtnEl) retryBtnEl.classList.add('hidden');
+      if (resultStageBtnEl) resultStageBtnEl.textContent = 'ルームを退出';
+    } else if (S.gameMode === 'arena') {
+      if (resultCharBtnEl) {
+        resultCharBtnEl.className = 'primary-btn modal-btn-full';
+        resultCharBtnEl.textContent = 'キャラ選択へ';
+      }
+      if (retryBtnEl) {
+        retryBtnEl.className = 'secondary-btn';
+        retryBtnEl.textContent = 'もう一度プレイ';
+      }
+      if (resultStageBtnEl) resultStageBtnEl.textContent = 'ステージ選択へ';
+    } else {
+      if (resultCharBtnEl) resultCharBtnEl.className = 'primary-btn modal-btn-full hidden';
+      if (retryBtnEl) {
+        retryBtnEl.className = 'primary-btn';
+        retryBtnEl.textContent = 'もう一度プレイ';
+      }
+      if (resultStageBtnEl) resultStageBtnEl.textContent = 'モード選択へ';
+    }
+    if (victory) {
+      tag.textContent = 'MISSION COMPLETE';
+      tag.classList.remove('defeat');
+      title.textContent = F.isCoopActive() ? '協力クリア！' : 'アリーナ制覇！';
+      endlessBtn.classList.toggle('hidden', F.isCoopActive());
+    } else {
+      tag.textContent = 'GAME OVER';
+      tag.classList.add('defeat');
+      title.textContent = F.isCoopActive()
+        ? '全滅 — ゲームオーバー'
+        : (reason === 'fall' ? '落下 — ゲームオーバー' : 'HPゼロ — ゲームオーバー');
+      endlessBtn.classList.add('hidden');
+    }
+
+    document.getElementById('resScore').textContent = String(finalScore);
+    document.getElementById('resWave').textContent = S.gameMode === 'arena' ? String(S.wave) : '-';
+    document.getElementById('resKills').textContent = String(S.kills);
+    var mins = Math.floor(S.runTime / 60);
+    var secs = Math.floor(S.runTime % 60);
+    document.getElementById('resTime').textContent =
+      (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
+    F.syncPlayerNameUI();
+
+    D.resultModal.classList.remove('hidden');
+  }
+
+  F.updateHud = function(activeEnemyCount) {
+    F.setTextCached('wave', D.hudWave, S.endlessMode ? String(S.wave) + ' (∞)' : S.wave + ' / 5');
+    F.setTextCached('enemies', D.hudEnemies, String(activeEnemyCount));
+    F.setTextCached('score', D.hudScore, String(Math.round(S.score)));
+
+    var showCombo = S.combo > 1.05;
+    F.setClassCached('comboShow', D.comboPill, 'hidden', !showCombo);
+    if (showCombo) {
+      F.setTextCached('combo', D.hudCombo, 'x' + S.combo.toFixed(1));
+    }
+
+    var hpRounded = Math.ceil(S.player.hp);
+    F.setTextCached('hpTxt', D.hudHpText, hpRounded + ' / ' + S.player.maxHp);
+    F.setScaleXCached('hpFill', D.hudHpFill, S.player.hp / S.player.maxHp);
+    F.setClassCached('hpLow', D.hudHpFill, 'low', hpRounded <= Math.round(S.player.maxHp * 0.3));
+
+    var enRounded = Math.floor(S.player.energy);
+    F.setTextCached('enTxt', D.hudEnergyText, enRounded + ' / ' + S.player.maxEnergy);
+    F.setScaleXCached('enFill', D.hudEnergyFill, S.player.energy / S.player.maxEnergy);
+
+    F.setClassCached('jp1', D.jumpPip1, 'active', S.player.jumpsLeft >= 1);
+    F.setClassCached('jp2', D.jumpPip2, 'active', S.player.jumpsLeft >= 2);
+
+    F.setTextCached('ammo', D.hudAmmo, String(S.player.ammo));
+    F.setTextCached('chAmmo', D.crosshairAmmo, String(S.player.ammo));
+    F.setClassCached('chAmmoVis', D.crosshairAmmo, 'visible', S.mouseLeft || S.padFireHeld || S.crosshairAmmoTimer > 0);
+    F.setClassCached('reloadHint', D.reloadHint, 'hidden', S.player.reloadTimer <= 0);
+    F.setClassCached('hitmarker', D.hitmarker, 'active', S.hitmarkerTimer > 0);
+
+    F.setClassCached('canGrapple', D.crosshair, 'can-grapple', S.player.canGrapple);
+    F.setClassCached('grappleHint', D.grappleHint, 'hidden', !S.player.canGrapple);
+    var moving = Math.hypot(S.player.vx, S.player.vz) > 1.8;
+    F.setClassCached('chMove', D.crosshair, 'moving', moving);
+
+    // Ability cards & cooldown bars
+    F.setScaleXCached('cdLmb', D.cdLmb, S.player.reloadTimer > 0 ? 1 - S.player.reloadTimer / 0.72 : S.player.ammo / S.player.maxAmmo);
+    F.setClassCached('readyLmb', D.cardLmb, 'ready', S.player.reloadTimer <= 0 && S.player.ammo > 0);
+
+    F.setScaleXCached('cdRmb', D.cdRmb, 1 - S.player.plasmaCooldown / 1.6);
+    F.setClassCached('readyRmb', D.cardRmb, 'ready', S.player.plasmaCooldown <= 0);
+
+    F.setScaleXCached('cdGrap', D.cdGrapple, 1 - S.player.grappleCooldown / 2.2);
+    F.setClassCached('readyGrap', D.cardGrapple, 'ready', S.player.grappleCooldown <= 0);
+
+    var isHealingHold = S.player.healHoldTimer > 0;
+    F.setClassCached('healHint', D.healHint, 'hidden', !isHealingHold);
+    F.setClassCached('healCharge', D.cdHeal, 'charging', isHealingHold);
+    var healBar = isHealingHold
+      ? S.player.healHoldTimer / C.HEAL_HOLD_TIME
+      : (S.player.healCooldown > 0
+        ? 1 - S.player.healCooldown / C.HEAL_COOLDOWN
+        : Math.min(1, S.player.energy / 25));
+    F.setScaleXCached('cdHeal', D.cdHeal, healBar);
+    F.setClassCached('readyHeal', D.cardHeal, 'ready',
+      S.player.healCooldown <= 0 && S.player.energy >= 25 && S.player.hp < S.player.maxHp);
+  }
+
+})();
