@@ -174,6 +174,144 @@
       clearInterval(S.multiCountdownInterval);
       S.multiCountdownInterval = 0;
     }
+    F.clearBackLobbyCountdown();
+  }
+
+  F.escapeHtml = function(str) {
+    return String(str || '').replace(/[&<>"']/g, function (ch) {
+      return ch === '&' ? '&amp;' : (ch === '<' ? '&lt;' : (ch === '>' ? '&gt;' : (ch === '"' ? '&quot;' : '&#39;')));
+    });
+  }
+
+  F.clearBackLobbyCountdown = function() {
+    if (S.backLobbyInterval) {
+      clearInterval(S.backLobbyInterval);
+      S.backLobbyInterval = 0;
+    }
+    S.backLobbyDeadline = 0;
+    S.backLobbySlots = [];
+    S.backLobbyTotal = 0;
+    if (D.backLobbyBanner) D.backLobbyBanner.classList.add('hidden');
+    if (D.pauseBackLobbyStatus) D.pauseBackLobbyStatus.classList.add('hidden');
+    if (D.resultBackLobbyStatus) D.resultBackLobbyStatus.classList.add('hidden');
+    if (F.isCoopActive()) {
+      var pauseCharBtnEl = document.getElementById('pauseCharBtn');
+      var resultCharBtnEl = document.getElementById('resultCharBtn');
+      if (pauseCharBtnEl && S.gameState === 'PAUSED') pauseCharBtnEl.textContent = '部屋（ロビー）へ戻る';
+      if (resultCharBtnEl && S.gameState === 'RESULT') resultCharBtnEl.textContent = '部屋（ロビー）へ戻る';
+    }
+  }
+
+  F.renderBackLobbyCountdown = function() {
+    if (!S.backLobbyDeadline || !M || !F.isCoopActive()) {
+      if (D.backLobbyBanner) D.backLobbyBanner.classList.add('hidden');
+      if (D.pauseBackLobbyStatus) D.pauseBackLobbyStatus.classList.add('hidden');
+      if (D.resultBackLobbyStatus) D.resultBackLobbyStatus.classList.add('hidden');
+      return;
+    }
+    var remainMs = Math.max(0, S.backLobbyDeadline - M.getServerNow());
+    var secs = Math.ceil(remainMs / 1000);
+    var count = S.backLobbySlots ? S.backLobbySlots.length : 0;
+    var total = S.backLobbyTotal || (M.getPlayersMeta ? M.getPlayersMeta().length : 0);
+    var mySlot = M.getMySlot();
+    var iVoted = S.backLobbySlots && S.backLobbySlots.indexOf(mySlot) >= 0;
+    var statusTxt = 'ロビーへ戻るまで 残り ' + secs + ' 秒（' + count + '/' + total + '人）' + (iVoted ? ' — 待機中' : '');
+
+    if (D.backLobbyBanner) {
+      D.backLobbyBanner.textContent = statusTxt;
+      D.backLobbyBanner.classList.toggle('hidden', S.gameState !== 'PLAYING');
+    }
+    if (D.pauseBackLobbyStatus) {
+      D.pauseBackLobbyStatus.textContent = statusTxt;
+      D.pauseBackLobbyStatus.classList.toggle('hidden', S.gameState !== 'PAUSED');
+    }
+    if (D.resultBackLobbyStatus) {
+      D.resultBackLobbyStatus.textContent = statusTxt;
+      D.resultBackLobbyStatus.classList.toggle('hidden', S.gameState !== 'RESULT');
+    }
+    var btnTxt = iVoted
+      ? ('ロビー戻り待機中… (' + secs + '秒 / ' + count + '/' + total + ')')
+      : ('部屋（ロビー）へ戻る (' + secs + '秒 / ' + count + '/' + total + ')');
+    var pauseCharBtnEl = document.getElementById('pauseCharBtn');
+    var resultCharBtnEl = document.getElementById('resultCharBtn');
+    if (pauseCharBtnEl && S.gameState === 'PAUSED') pauseCharBtnEl.textContent = btnTxt;
+    if (resultCharBtnEl && S.gameState === 'RESULT') resultCharBtnEl.textContent = btnTxt;
+  }
+
+  F.startBackLobbyCountdown = function(deadline, slots, total) {
+    S.backLobbyDeadline = deadline || 0;
+    S.backLobbySlots = Array.isArray(slots) ? slots.slice() : [];
+    S.backLobbyTotal = total || 0;
+    F.renderBackLobbyCountdown();
+    if (!S.backLobbyInterval) {
+      S.backLobbyInterval = setInterval(F.renderBackLobbyCountdown, 150);
+    }
+  }
+
+  F.getCoopRankingEntries = function() {
+    if (!M) return [];
+    var metas = M.getPlayersMeta() || [];
+    var mySlot = M.getMySlot();
+    var list = [];
+    for (var i = 0; i < metas.length; i++) {
+      var p = metas[i];
+      if (!p || p.slot < 1 || p.slot > 4) continue;
+      var st = S.coopStats[p.slot] || { score: 0, kills: 0, dmg: 0 };
+      list.push({
+        slot: p.slot,
+        name: p.name || (p.slot + 'P'),
+        color: p.color || 0,
+        score: Math.round(st.score || 0),
+        kills: st.kills || 0,
+        dmg: Math.round(st.dmg || 0),
+        alive: p.slot === mySlot ? !!S.localAlive : (p.alive !== false),
+        isMe: p.slot === mySlot
+      });
+    }
+    list.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      if (b.kills !== a.kills) return b.kills - a.kills;
+      if (b.dmg !== a.dmg) return b.dmg - a.dmg;
+      return a.slot - b.slot;
+    });
+    return list;
+  }
+
+  F.updateCoopStatsHud = function() {
+    if (!D.coopStatsPanel || !D.coopStatsRows) return;
+    var active = F.isCoopActive() && S.gameMode === 'arena';
+    F.setClassCached('coopStatsShow', D.coopStatsPanel, 'hidden', !active);
+    if (!active) return;
+
+    var entries = F.getCoopRankingEntries();
+    var sig = '';
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      sig += e.slot + ':' + e.color + ':' + e.name + ':' + e.score + ':' + e.kills + ':' + e.dmg + ':' + (e.alive ? 1 : 0) + '|';
+    }
+    if (S.hudCache.coopStatsSig === sig) return;
+    S.hudCache.coopStatsSig = sig;
+
+    var html = '';
+    for (var j = 0; j < entries.length; j++) {
+      var r = entries[j];
+      var colHex = M.COLOR_HEX[r.color] || M.COLOR_HEX[0];
+      var colTxt = M.COLOR_TEXT[r.color] || '#ffffff';
+      var rowCls = 'coop-stat-row' + (r.isMe ? ' is-me' : '') + (!r.alive ? ' is-ghost' : '');
+      var subHtml = r.alive
+        ? ('K:' + r.kills + ' / D:' + r.dmg)
+        : 'GHOST';
+      html +=
+        '<div class="' + rowCls + '">' +
+          '<span class="coop-stat-slot" style="background:' + colHex + ';color:' + colTxt + '">' + r.slot + 'P</span>' +
+          '<div class="coop-stat-mid">' +
+            '<span class="coop-stat-name">' + F.escapeHtml(r.name) + '</span>' +
+            '<span class="coop-stat-sub' + (!r.alive ? ' ghost' : '') + '">' + subHtml + '</span>' +
+          '</div>' +
+          '<span class="coop-stat-score">' + r.score.toLocaleString() + '</span>' +
+        '</div>';
+    }
+    D.coopStatsRows.innerHTML = html;
   }
 
   F.clearStageVoteBadges = function() {
@@ -676,6 +814,7 @@
     D.pauseModal.classList.add('hidden');
     D.resultModal.classList.add('hidden');
     D.hudEl.classList.remove('hidden');
+    if (F.hidePadVirtualCursor) F.hidePadVirtualCursor();
     S.gameState = 'PLAYING';
     S.mouseLeft = false;
     S.mouseRight = false;
@@ -907,6 +1046,8 @@
     }
     F.syncPadButtonsSnapshot();
     D.pauseModal.classList.remove('hidden');
+    F.renderBackLobbyCountdown();
+    if (S.padConnected) F.startPadMenuPoll();
   }
 
   F.finishGame = function(victory, reason) {
@@ -915,6 +1056,10 @@
     S.mouseRight = false;
     S.player.healHoldTimer = 0;
     if (D.coopRespawnBanner) D.coopRespawnBanner.classList.add('hidden');
+    if (D.backLobbyBanner) D.backLobbyBanner.classList.add('hidden');
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
     for (var k in S.keys) S.keys[k] = false;
     if (document.pointerLockElement === D.canvas && document.exitPointerLock) {
       document.exitPointerLock();
@@ -976,11 +1121,45 @@
     document.getElementById('resKills').textContent = String(S.kills);
     var mins = Math.floor(S.runTime / 60);
     var secs = Math.floor(S.runTime % 60);
-    document.getElementById('resTime').textContent =
-      (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
+    var timeStr = (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
+    document.getElementById('resTime').textContent = timeStr;
     F.syncPlayerNameUI();
 
+    var isCoopRes = F.isCoopActive();
+    if (D.resultModalCard) D.resultModalCard.classList.toggle('ranking-wide', isCoopRes);
+    if (D.soloResultMeta) D.soloResultMeta.classList.toggle('hidden', isCoopRes);
+    if (D.soloResultStats) D.soloResultStats.classList.toggle('hidden', isCoopRes);
+    if (D.coopRankingSection) D.coopRankingSection.classList.toggle('hidden', !isCoopRes);
+    if (isCoopRes && D.coopRankingList) {
+      var rankEntries = F.getCoopRankingEntries();
+      var teamTotal = 0;
+      var rankHtml = '';
+      var rankLabels = ['1ST', '2ND', '3RD', '4TH'];
+      for (var ri = 0; ri < rankEntries.length; ri++) {
+        var re = rankEntries[ri];
+        teamTotal += re.score;
+        var rColHex = M.COLOR_HEX[re.color] || M.COLOR_HEX[0];
+        var rColTxt = M.COLOR_TEXT[re.color] || '#ffffff';
+        var rCls = 'coop-rank-row rank-' + (ri + 1) + (re.isMe ? ' is-me' : '');
+        rankHtml +=
+          '<div class="' + rCls + '">' +
+            '<span class="coop-rank-pos">' + (rankLabels[ri] || ((ri + 1) + 'TH')) + '</span>' +
+            '<span class="coop-rank-slot" style="background:' + rColHex + ';color:' + rColTxt + '">' + re.slot + 'P</span>' +
+            '<span class="coop-rank-name">' + F.escapeHtml(re.name) + (re.isMe ? ' (YOU)' : '') + '</span>' +
+            '<span class="coop-rank-metric"><small>KILL</small><strong>' + re.kills + '</strong></span>' +
+            '<span class="coop-rank-metric"><small>DMG</small><strong>' + re.dmg + '</strong></span>' +
+            '<span class="coop-rank-metric score"><small>SCORE</small><strong>' + re.score.toLocaleString() + '</strong></span>' +
+          '</div>';
+      }
+      D.coopRankingList.innerHTML = rankHtml;
+      if (D.coopTeamTotalScore) D.coopTeamTotalScore.textContent = teamTotal.toLocaleString();
+      if (D.coopResWave) D.coopResWave.textContent = String(S.wave);
+      if (D.coopResTime) D.coopResTime.textContent = timeStr;
+    }
+
     D.resultModal.classList.remove('hidden');
+    F.renderBackLobbyCountdown();
+    if (S.padConnected) F.startPadMenuPoll();
   }
 
   F.getNextArenaMap = function(mapId) {
@@ -1020,6 +1199,18 @@
 
     F.setClassCached('canGrapple', D.crosshair, 'can-grapple', S.player.canGrapple);
     F.setClassCached('grappleHint', D.grappleHint, 'hidden', !S.player.canGrapple);
+    var usePadHud = !!S.padConnected;
+    if (S.hudCache.usePadHud !== usePadHud) {
+      S.hudCache.usePadHud = usePadHud;
+      if (D.hudReloadKey) D.hudReloadKey.textContent = usePadHud ? 'X / □' : 'R';
+      if (D.abKeyLmb) D.abKeyLmb.textContent = usePadHud ? 'RT / R2' : '左クリック';
+      if (D.abKeyRmb) D.abKeyRmb.textContent = usePadHud ? 'LT / L2' : '右クリック';
+      if (D.abKeyGrapple) D.abKeyGrapple.textContent = usePadHud ? 'LB / L1' : 'E';
+      if (D.abKeyHeal) D.abKeyHeal.textContent = usePadHud ? 'RB/Y 長押し' : 'F 長押し';
+      if (D.hudTabKey) D.hudTabKey.innerHTML = usePadHud ? '<kbd>View</kbd> 操作' : '<kbd>Tab</kbd> 操作';
+      if (D.grappleHint) D.grappleHint.textContent = usePadHud ? '[LB] グラップル可能' : '[E] グラップル可能';
+    }
+    F.updateCoopStatsHud();
     var moving = Math.hypot(S.player.vx, S.player.vz) > 1.8;
     F.setClassCached('chMove', D.crosshair, 'moving', moving);
 

@@ -9,7 +9,7 @@
   // Version display: increment patch (3rd number: 3.5.23, 3.5.24, ...) by +1 on each future minor-update change.
   // Do NOT change major/minor (1st/2nd numbers) unless explicitly instructed by the user.
   var C = {
-    GAME_VERSION: 'ver 3.5.22',
+    GAME_VERSION: 'ver 3.6.22',
 
     PLAYER_RADIUS: 0.42,
     PLAYER_HEIGHT: 2.35,
@@ -146,6 +146,26 @@
     enemiesPill: document.getElementById('enemiesPill'),
     coopPlayersPill: document.getElementById('coopPlayersPill'),
     hudCoopInfo: document.getElementById('hudCoopInfo'),
+    coopStatsPanel: document.getElementById('coopStatsPanel'),
+    coopStatsRows: document.getElementById('coopStatsRows'),
+    backLobbyBanner: document.getElementById('backLobbyBanner'),
+    pauseBackLobbyStatus: document.getElementById('pauseBackLobbyStatus'),
+    resultBackLobbyStatus: document.getElementById('resultBackLobbyStatus'),
+    resultModalCard: document.getElementById('resultModalCard'),
+    soloResultMeta: document.getElementById('soloResultMeta'),
+    soloResultStats: document.getElementById('soloResultStats'),
+    coopRankingSection: document.getElementById('coopRankingSection'),
+    coopTeamTotalScore: document.getElementById('coopTeamTotalScore'),
+    coopResWave: document.getElementById('coopResWave'),
+    coopResTime: document.getElementById('coopResTime'),
+    coopRankingList: document.getElementById('coopRankingList'),
+    hudTabKey: document.getElementById('hudTabKey'),
+    hudReloadKey: document.getElementById('hudReloadKey'),
+    abKeyLmb: document.getElementById('abKeyLmb'),
+    abKeyRmb: document.getElementById('abKeyRmb'),
+    abKeyGrapple: document.getElementById('abKeyGrapple'),
+    abKeyHeal: document.getElementById('abKeyHeal'),
+    padVirtualCursor: document.getElementById('padVirtualCursor'),
     coopRespawnBanner: document.getElementById('coopRespawnBanner'),
     coopRespawnText: document.getElementById('coopRespawnText'),
     hudWave: document.getElementById('hudWave'),
@@ -206,6 +226,17 @@
 
     multiVoteInterval: 0,
     multiCountdownInterval: 0,
+    backLobbyInterval: 0,
+    backLobbyDeadline: 0,
+    backLobbySlots: [],
+    backLobbyTotal: 0,
+    coopStats: [
+      null,
+      { score: 0, kills: 0, dmg: 0 },
+      { score: 0, kills: 0, dmg: 0 },
+      { score: 0, kills: 0, dmg: 0 },
+      { score: 0, kills: 0, dmg: 0 }
+    ],
 
     // TITLE | NAME_ENTRY | STAGE_SELECT | ARENA_CHAR_SELECT | ARENA_STAGE_SELECT | MULTI_ROOM | MULTI_LOBBY | MULTI_STAGE_VOTE | PLAYING | PAUSED | RESULT
     gameState: 'TITLE',
@@ -260,6 +291,13 @@
     padHealHeld: false,
     padMenuStickLatch: false,
     padMenuRafId: 0,
+    padCursorX: typeof window !== 'undefined' ? window.innerWidth * 0.5 : 640,
+    padCursorY: typeof window !== 'undefined' ? window.innerHeight * 0.5 : 360,
+    padCursorVisible: false,
+    padHoveredEl: null,
+    padDpadLatchX: 0,
+    padDpadLatchY: 0,
+    padSyntheticClick: false,
 
     // Player State (reused object)
     player: {
@@ -425,6 +463,44 @@
 
   F.isCoopActive = function() {
     return S.isCoopSession && M && M.isActive();
+  }
+
+  F.resetCoopStats = function() {
+    for (var s = 1; s <= 4; s++) {
+      S.coopStats[s].score = 0;
+      S.coopStats[s].kills = 0;
+      S.coopStats[s].dmg = 0;
+    }
+    S.hudCache.coopStatsSig = '';
+  }
+
+  F.serializeCoopStats = function() {
+    var out = [];
+    for (var s = 1; s <= 4; s++) {
+      var st = S.coopStats[s];
+      out.push([s, Math.round(st.score), st.kills, Math.round(st.dmg)]);
+    }
+    return out;
+  }
+
+  F.applyCoopStatsSnapshot = function(ps) {
+    if (!Array.isArray(ps)) return;
+    for (var i = 0; i < ps.length; i++) {
+      var row = ps[i];
+      if (!row || row.length < 4) continue;
+      var slot = row[0];
+      if (slot < 1 || slot > 4) continue;
+      S.coopStats[slot].score = row[1] || 0;
+      S.coopStats[slot].kills = row[2] || 0;
+      S.coopStats[slot].dmg = row[3] || 0;
+    }
+    if (F.isCoopActive()) {
+      var mySlot = M.getMySlot();
+      if (mySlot >= 1 && mySlot <= 4) {
+        S.score = S.coopStats[mySlot].score;
+        S.kills = S.coopStats[mySlot].kills;
+      }
+    }
   }
 
   F.applyCharacterDesignStats = function(designId) {

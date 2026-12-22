@@ -4,6 +4,7 @@ const ROOM_CODE_RE = /^[a-z0-9]{6}$/;
 const STAGES = ["sky", "forest", "volcano", "pyramid", "fungus", "abyss"];
 const VOTE_DURATION_MS = 20000;
 const COUNTDOWN_DURATION_MS = 5000;
+const BACK_LOBBY_DURATION_MS = 5000;
 const ALL_VOTE_GRACE_MS = 650;
 const MAX_PLAYERS = 4;
 
@@ -72,7 +73,8 @@ export class CoopRoom extends DurableObject {
         phase: "lobby", // lobby | voting | countdown | playing
         voteDeadline: 0,
         selectedStage: "sky",
-        startAt: 0
+        startAt: 0,
+        backLobbyDeadline: 0
       };
       await this.ctx.storage.put("meta", stored);
     } else if (roomFallback && !stored.room) {
@@ -149,6 +151,7 @@ export class CoopRoom extends DurableObject {
       voteDeadline: meta.voteDeadline || 0,
       selectedStage: meta.selectedStage || "sky",
       startAt: meta.startAt || 0,
+      backLobbyDeadline: meta.backLobbyDeadline || 0,
       players
     };
   }
@@ -184,6 +187,28 @@ export class CoopRoom extends DurableObject {
         state: this.buildSnapshot(meta, entries)
       });
     }
+  }
+
+  async executeLobbyReset(meta, entries) {
+    const list = entries || this.getPeerEntries();
+    meta.phase = "lobby";
+    meta.voteDeadline = 0;
+    meta.startAt = 0;
+    meta.backLobbyDeadline = 0;
+    await this.ctx.storage.deleteAlarm();
+    await this.saveMeta(meta);
+    for (let i = 0; i < list.length; i++) {
+      list[i].att.ready = false;
+      list[i].att.vote = null;
+      list[i].att.alive = true;
+      list[i].att.backLobby = false;
+      list[i].ws.serializeAttachment(list[i].att);
+    }
+    this.broadcast({
+      t: "lobbyReset",
+      serverNow: Date.now(),
+      state: this.buildSnapshot(meta, list)
+    });
   }
 
   async finalizeStageVote(meta) {
@@ -225,9 +250,11 @@ export class CoopRoom extends DurableObject {
     meta.phase = "countdown";
     meta.selectedStage = chosen;
     meta.voteDeadline = 0;
+    meta.backLobbyDeadline = 0;
     meta.startAt = Date.now() + COUNTDOWN_DURATION_MS;
     for (let i = 0; i < entries.length; i++) {
       entries[i].att.alive = true;
+      entries[i].att.backLobby = false;
       entries[i].ws.serializeAttachment(entries[i].att);
     }
     await this.saveMeta(meta);
@@ -258,6 +285,7 @@ export class CoopRoom extends DurableObject {
       meta.phase = "lobby";
       meta.voteDeadline = 0;
       meta.startAt = 0;
+      meta.backLobbyDeadline = 0;
       await this.saveMeta(meta);
       await this.ctx.storage.deleteAlarm();
     }
@@ -301,7 +329,8 @@ export class CoopRoom extends DurableObject {
       design: 0,       // 0:STRIKER, 1:VANGUARD, 2:PHANTOM
       ready: false,
       vote: null,
-      alive: true
+      alive: true,
+      backLobby: false
     };
     server.serializeAttachment(att);
 
@@ -410,26 +439,34 @@ export class CoopRoom extends DurableObject {
       case "backLobby": {
         const entries = this.getPeerEntries();
         if (meta.phase === "playing" || meta.phase === "countdown") {
-          meta.phase = "lobby";
-          meta.voteDeadline = 0;
-          meta.startAt = 0;
-          await this.ctx.storage.deleteAlarm();
-          await this.saveMeta(meta);
+          att.backLobby = true;
+          ws.serializeAttachment(att);
+          const votedSlots = [];
           for (let i = 0; i < entries.length; i++) {
-            entries[i].att.ready = false;
-            entries[i].att.vote = null;
-            entries[i].att.alive = true;
-            entries[i].ws.serializeAttachment(entries[i].att);
+            if (entries[i].att.backLobby) votedSlots.push(entries[i].att.slot);
+          }
+          if (entries.length > 0 && votedSlots.length >= entries.length) {
+            await this.executeLobbyReset(meta, entries);
+            return;
+          }
+          const now = Date.now();
+          if (!meta.backLobbyDeadline || meta.backLobbyDeadline <= now) {
+            meta.backLobbyDeadline = now + BACK_LOBBY_DURATION_MS;
+            await this.saveMeta(meta);
+            await this.ctx.storage.setAlarm(meta.backLobbyDeadline);
           }
           this.broadcast({
-            t: "lobbyReset",
-            serverNow: Date.now(),
-            state: this.buildSnapshot(meta, entries)
+            t: "backLobbyWait",
+            deadline: meta.backLobbyDeadline,
+            slots: votedSlots,
+            total: entries.length,
+            serverNow: now
           });
         } else {
           att.ready = false;
           att.vote = null;
           att.alive = true;
+          att.backLobby = false;
           ws.serializeAttachment(att);
           this.broadcast({
             t: "room",
@@ -496,6 +533,18 @@ export class CoopRoom extends DurableObject {
 
   async alarm() {
     const meta = await this.loadMeta("");
+    if ((meta.phase === "playing" || meta.phase === "countdown") && meta.backLobbyDeadline > 0) {
+      const entries = this.getPeerEntries();
+      if (entries.length === 0) {
+        meta.phase = "lobby";
+        meta.startAt = 0;
+        meta.backLobbyDeadline = 0;
+        await this.saveMeta(meta);
+        return;
+      }
+      await this.executeLobbyReset(meta, entries);
+      return;
+    }
     if (meta.phase === "voting") {
       await this.finalizeStageVote(meta);
     } else if (meta.phase === "countdown") {
@@ -503,10 +552,12 @@ export class CoopRoom extends DurableObject {
       if (entries.length === 0) {
         meta.phase = "lobby";
         meta.startAt = 0;
+        meta.backLobbyDeadline = 0;
         await this.saveMeta(meta);
         return;
       }
       meta.phase = "playing";
+      meta.backLobbyDeadline = 0;
       await this.saveMeta(meta);
       this.broadcast({
         t: "gameStart",
@@ -533,6 +584,7 @@ export class CoopRoom extends DurableObject {
       meta.phase = "lobby";
       meta.voteDeadline = 0;
       meta.startAt = 0;
+      meta.backLobbyDeadline = 0;
       await this.saveMeta(meta);
       await this.ctx.storage.deleteAlarm();
       return;
@@ -546,6 +598,24 @@ export class CoopRoom extends DurableObject {
       serverNow: Date.now(),
       state: snap
     });
+
+    if ((meta.phase === "playing" || meta.phase === "countdown") && meta.backLobbyDeadline > 0) {
+      const votedSlots = [];
+      for (let i = 0; i < entries.length; i++) {
+        if (entries[i].att.backLobby) votedSlots.push(entries[i].att.slot);
+      }
+      if (votedSlots.length >= entries.length) {
+        await this.executeLobbyReset(meta, entries);
+        return;
+      }
+      this.broadcast({
+        t: "backLobbyWait",
+        deadline: meta.backLobbyDeadline,
+        slots: votedSlots,
+        total: entries.length,
+        serverNow: Date.now()
+      });
+    }
 
     if (meta.phase === "playing" && entries.every((e) => e.att.alive === false)) {
       this.broadcast({

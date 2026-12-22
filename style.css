@@ -2039,7 +2039,8 @@ input[type="text"] {
   transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
 }
 
-.skin-design-item:hover .char-stat-tooltip {
+.skin-design-item:hover .char-stat-tooltip,
+.skin-design-item.pad-hover .char-stat-tooltip {
   opacity: 1;
   visibility: visible;
   transform: translateX(-50%) translateY(0);
@@ -2413,4 +2414,297 @@ input[type="text"] {
   font-weight: 700;
   color: rgba(237, 245, 255, 0.9);
   white-space: nowrap;
+}
+
+/* ================================
+   CO-OP LIVE TEAM STATS (ver 3.6.22)
+   ================================ */
+.coop-stats-panel {
+  position: fixed;
+  left: 18px;
+  top: 72px;
+  z-index: 10;
+  pointer-events: none;
+  min-width: 228px;
+  max-width: 268px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(7, 14, 28, 0.72);
+  border: 1px solid rgba(116, 178, 255, 0.34);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+}
+
+.coop-stats-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #8fd4ff;
+  margin-bottom: 7px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(120, 180, 255, 0.2);
+}
+
+.coop-stats-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.coop-stat-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.coop-stat-row.is-me {
+  background: rgba(56, 232, 255, 0.12);
+  border-color: rgba(56, 232, 255, 0.48);
+}
+
+.coop-stat-row.is-ghost {
+  opacity: 0.68;
+}
+
+.coop-stat-slot {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 5px;
+  line-height: 1.3;
+}
+
+.coop-stat-mid {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.coop-stat-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: #f4f8ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coop-stat-sub {
+  font-size: 9px;
+  color: rgba(206, 224, 248, 0.78);
+  white-space: nowrap;
+}
+
+.coop-stat-sub.ghost {
+  color: #7ee8ff;
+  font-weight: 800;
+}
+
+.coop-stat-score {
+  text-align: right;
+  font-size: 12px;
+  font-weight: 900;
+  color: #ffe285;
+  white-space: nowrap;
+}
+
+/* ================================
+   CO-OP RANKING & BACK-LOBBY COUNTDOWN
+   ================================ */
+.modal-card.ranking-wide {
+  max-width: 560px;
+  width: min(560px, 94vw);
+}
+
+.coop-ranking-section {
+  margin: 12px 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coop-ranking-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 210, 77, 0.35);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(235, 244, 255, 0.88);
+}
+
+.coop-ranking-summary strong {
+  color: #ffe285;
+  font-weight: 900;
+}
+
+.coop-ranking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coop-rank-row {
+  display: grid;
+  grid-template-columns: 38px 34px 1fr repeat(3, auto);
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(12, 22, 42, 0.75);
+  border: 1px solid rgba(126, 178, 255, 0.25);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.coop-rank-row.rank-1 {
+  background: linear-gradient(90deg, rgba(255, 210, 77, 0.22), rgba(20, 32, 56, 0.85));
+  border-color: rgba(255, 210, 77, 0.75);
+}
+
+.coop-rank-row.is-me {
+  box-shadow: inset 0 0 0 1px rgba(56, 232, 255, 0.65);
+}
+
+.coop-rank-pos {
+  font-size: 14px;
+  font-weight: 900;
+  color: #d4e4fa;
+  text-align: center;
+}
+
+.coop-rank-row.rank-1 .coop-rank-pos {
+  color: #ffd85d;
+}
+
+.coop-rank-row.rank-2 .coop-rank-pos {
+  color: #e4ecff;
+}
+
+.coop-rank-row.rank-3 .coop-rank-pos {
+  color: #f0b37e;
+}
+
+.coop-rank-slot {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 5px;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.coop-rank-name {
+  font-weight: 800;
+  color: #f5f9ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coop-rank-metric {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 50px;
+}
+
+.coop-rank-metric small {
+  font-size: 9px;
+  color: rgba(186, 206, 232, 0.75);
+  letter-spacing: 0.06em;
+}
+
+.coop-rank-metric strong {
+  font-size: 12px;
+  color: #edf5ff;
+}
+
+.coop-rank-metric.score strong {
+  color: #ffe285;
+  font-size: 13px;
+}
+
+.back-lobby-banner {
+  position: fixed;
+  left: 50%;
+  top: 126px;
+  transform: translateX(-50%);
+  z-index: 16;
+  pointer-events: none;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(42, 30, 8, 0.88);
+  border: 1px solid rgba(255, 210, 77, 0.82);
+  color: #ffe89e;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+.back-lobby-modal-status {
+  margin: 4px 0 10px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: rgba(255, 210, 77, 0.14);
+  border: 1px solid rgba(255, 210, 77, 0.58);
+  color: #ffe89e;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* ================================
+   VIRTUAL GAMEPAD MENU CURSOR
+   ================================ */
+.pad-virtual-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  border-radius: 50%;
+  border: 2px solid #5ef2ff;
+  background: radial-gradient(circle, rgba(94, 242, 255, 0.36) 0%, rgba(94, 242, 255, 0.08) 65%, transparent 100%);
+  box-shadow: 0 0 14px rgba(94, 242, 255, 0.78), inset 0 0 6px rgba(255, 255, 255, 0.65);
+  pointer-events: none;
+  z-index: 9999;
+  will-change: transform;
+}
+
+.pad-virtual-cursor::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.pad-cursor-hover {
+  outline: 2px solid rgba(94, 242, 255, 0.92) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 18px rgba(94, 242, 255, 0.45) !important;
 }

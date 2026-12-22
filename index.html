@@ -21,7 +21,7 @@
 <body>
   <div id="menuBackdrop" class="menu-backdrop" aria-hidden="true"><div class="start-bg-grid"></div></div>
   <div id="menuGamepadBadge" class="gamepad-badge menu-gamepad-badge">PAD: 未検出</div>
-  <div id="appVersionBadge" class="app-version-badge" aria-label="バージョン">ver 3.5.22</div>
+  <div id="appVersionBadge" class="app-version-badge" aria-label="バージョン">ver 3.6.22</div>
 
   <!-- Screen 0: Title Page with Pulsing Fade-In/Out GAME START Button -->
   <section id="titlePage" class="title-page" aria-label="タイトル画面">
@@ -526,6 +526,15 @@
     <!-- Remote Teammate Floating Nametags -->
     <div id="remoteNametags" class="remote-nametags" aria-hidden="true"></div>
 
+    <!-- Co-op Live Team Stats Panel -->
+    <aside id="coopStatsPanel" class="coop-stats-panel hidden" aria-label="チームスコアボード">
+      <div class="coop-stats-title">TEAM STATS</div>
+      <div id="coopStatsRows" class="coop-stats-rows"></div>
+    </aside>
+
+    <!-- Co-op Return-to-Lobby 5s Countdown Banner -->
+    <div id="backLobbyBanner" class="back-lobby-banner hidden" aria-live="polite"></div>
+
     <!-- Co-op Ghost Mode Banner -->
     <div id="coopRespawnBanner" class="coop-respawn-banner hidden" aria-live="polite">
       <div class="coop-respawn-title">GHOST MODE — 観戦中</div>
@@ -594,34 +603,34 @@
           <span id="jumpPip1" class="jump-pip active"></span>
           <span id="jumpPip2" class="jump-pip active"></span>
         </div>
-        <div class="tab-tip"><kbd>Tab</kbd> 操作</div>
+        <div class="tab-tip" id="hudTabKey"><kbd>Tab</kbd> 操作</div>
       </div>
     </section>
 
     <!-- Bottom Right: Weapons & Abilities -->
     <section class="hud-bottom-right">
       <div class="ammo-box">
-        <div class="ammo-label">PULSE RIFLE <kbd>R</kbd></div>
+        <div class="ammo-label">PULSE RIFLE <kbd id="hudReloadKey">R</kbd></div>
         <div class="ammo-count"><span id="hudAmmo">30</span> <small>/ ∞</small></div>
       </div>
       <div class="abilities-row">
         <div class="ability-card ready" id="cardLmb">
-          <div class="ab-key">左クリック</div>
+          <div class="ab-key" id="abKeyLmb">左クリック</div>
           <div class="ab-name">連射</div>
           <div class="ab-cd"><div id="cdLmb" class="ab-cd-fill"></div></div>
         </div>
         <div class="ability-card ready" id="cardRmb">
-          <div class="ab-key">右クリック</div>
+          <div class="ab-key" id="abKeyRmb">右クリック</div>
           <div class="ab-name">プラズマ</div>
           <div class="ab-cd"><div id="cdRmb" class="ab-cd-fill"></div></div>
         </div>
         <div class="ability-card ready" id="cardGrapple">
-          <div class="ab-key">E</div>
+          <div class="ab-key" id="abKeyGrapple">E</div>
           <div class="ab-name">グラップル</div>
           <div class="ab-cd"><div id="cdGrapple" class="ab-cd-fill"></div></div>
         </div>
         <div class="ability-card ready" id="cardHeal">
-          <div class="ab-key">F 長押し</div>
+          <div class="ab-key" id="abKeyHeal">F 長押し</div>
           <div class="ab-name">回復(25)</div>
           <div class="ab-cd"><div id="cdHeal" class="ab-cd-fill"></div></div>
         </div>
@@ -658,6 +667,8 @@
         </label>
       </div>
 
+      <div id="pauseBackLobbyStatus" class="back-lobby-modal-status hidden"></div>
+
       <div class="modal-actions modal-actions-stack">
         <button type="button" id="resumeBtn" class="primary-btn modal-btn-full">ゲーム再開</button>
         <button type="button" id="pauseCharBtn" class="modal-highlight-btn modal-btn-full">キャラ選択へ</button>
@@ -672,18 +683,27 @@
 
   <!-- Result Overlay (Victory / Game Over) -->
   <div id="resultModal" class="modal-backdrop hidden">
-    <div class="modal-card compact-card">
+    <div id="resultModalCard" class="modal-card compact-card">
       <div id="resultTag" class="result-tag">MISSION COMPLETE</div>
       <h2 id="resultTitle">アリーナ制覇！</h2>
-      <div class="result-meta">
+      <div id="soloResultMeta" class="result-meta">
         <span>PLAYER: <strong id="resPlayerName">GUEST</strong></span>
       </div>
-      <div class="result-stats">
+      <div id="soloResultStats" class="result-stats">
         <div class="stat-box"><span>最終スコア</span><strong id="resScore">0</strong></div>
         <div class="stat-box"><span>到達ウェーブ</span><strong id="resWave">5</strong></div>
         <div class="stat-box"><span>撃破数</span><strong id="resKills">0</strong></div>
         <div class="stat-box"><span>タイム</span><strong id="resTime">00:00</strong></div>
       </div>
+      <div id="coopRankingSection" class="coop-ranking-section hidden">
+        <div class="coop-ranking-summary">
+          <span>TEAM TOTAL: <strong id="coopTeamTotalScore">0</strong></span>
+          <span>WAVE: <strong id="coopResWave">5</strong></span>
+          <span>TIME: <strong id="coopResTime">00:00</strong></span>
+        </div>
+        <div id="coopRankingList" class="coop-ranking-list"></div>
+      </div>
+      <div id="resultBackLobbyStatus" class="back-lobby-modal-status hidden"></div>
       <div class="modal-actions modal-actions-stack">
         <button type="button" id="nextStageBtn" class="primary-btn modal-btn-full hidden">次のステージへ</button>
         <button type="button" id="resultCharBtn" class="primary-btn modal-btn-full">キャラ選択へ</button>
@@ -707,5 +727,6 @@
       </div>
     </div>
   </div>
+  <div id="padVirtualCursor" class="pad-virtual-cursor hidden" aria-hidden="true"></div>
 </body>
 </html>
