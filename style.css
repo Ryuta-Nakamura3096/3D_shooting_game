@@ -1602,6 +1602,20 @@ input[type="text"] {
   margin-bottom: 14px;
 }
 
+.lobby-grid.solo-grid {
+  grid-template-columns: minmax(220px, 280px);
+  justify-content: center;
+}
+
+.lobby-card.solo-me {
+  border-color: rgba(56, 232, 255, 0.62);
+  box-shadow: 0 0 0 2px rgba(56, 232, 255, 0.32), 0 12px 26px rgba(0, 0, 0, 0.4);
+}
+
+.lobby-me-tag.solo-tag {
+  color: var(--accent-cyan);
+}
+
 .lobby-card {
   min-height: 186px;
   border-radius: 14px;
@@ -1946,6 +1960,17 @@ input[type="text"] {
 .lobby-ready-btn.is-ready {
   background: linear-gradient(135deg, #2ee88a, #27c8ff);
   color: #041220;
+}
+
+.lobby-ready-btn.solo-proceed-btn {
+  background: linear-gradient(135deg, #27c8ff, #1b7dff);
+  color: #ffffff;
+}
+
+.multi-lobby-hero.solo-mode .skin-design-btn.active {
+  background: rgba(56, 232, 255, 0.2);
+  border-color: var(--accent-cyan);
+  color: #e6fbff;
 }
 
 .lobby-ready-hint {
