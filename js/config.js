@@ -9,7 +9,7 @@
   // Version display: increment patch (3rd number: 3.5.23, 3.5.24, ...) by +1 on each future minor-update change.
   // Do NOT change major/minor (1st/2nd numbers) unless explicitly instructed by the user.
   var C = {
-    GAME_VERSION: 'ver 3.6.23',
+    GAME_VERSION: 'ver 3.6.24',
 
     PLAYER_RADIUS: 0.42,
     PLAYER_HEIGHT: 2.35,

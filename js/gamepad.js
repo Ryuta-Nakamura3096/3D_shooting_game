@@ -315,7 +315,7 @@
       return true;
     }
 
-    return moved;
+    return false;
   }
 
   F.pollGamepad = function(dt) {
@@ -504,10 +504,11 @@
     if (D.pauseEscBadge) {
       D.pauseEscBadge.classList.toggle('hidden', found);
     }
-    if (found && F.isMenuPadState()) {
-      F.startPadMenuPoll();
-    } else if (!found) {
-      F.stopPadMenuPoll();
+    if (F.isMenuPadState()) {
+      F.startPadMenuPoll(true);
+    }
+    if (!found) {
+      S.prevPadBtns.fill(0);
       F.hidePadVirtualCursor();
     }
   }
@@ -526,9 +527,9 @@
     }
   }
 
-  F.startPadMenuPoll = function() {
+  F.startPadMenuPoll = function(skipSnapshot) {
     if (S.padMenuRafId || !F.isMenuPadState()) return;
-    F.syncPadButtonsSnapshot();
+    if (!skipSnapshot) F.syncPadButtonsSnapshot();
     S.padMenuRafId = requestAnimationFrame(F.padMenuTick);
   }
 
