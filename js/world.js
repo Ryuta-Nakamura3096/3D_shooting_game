@@ -326,100 +326,199 @@
   }
 
   function buildVolcanoStage() {
-    // Asymmetric Shattered Caldera Foundry + Irregular Lifts (open sightlines, clean basalt undersides)
-    spawnPoint.x = 10; spawnPoint.y = 0.5; spawnPoint.z = 25.0;
-    stageBounds.minX = -42; stageBounds.maxX = 38;
-    stageBounds.minZ = -40; stageBounds.maxZ = 35;
-    stageBounds.minY = -26; stageBounds.maxY = 48;
+    // 360-degree Volcanic Crater / Caldera amphitheater centered at (0, *, -2)
+    // Open sky above, jagged dark-basalt outer rim, stepped inner benches, deep glowing magma throat, and 12 irregular yellow-neon moving lifts
+    spawnPoint.x = 0; spawnPoint.y = 6.5; spawnPoint.z = 29.5;
+    stageBounds.minX = -44; stageBounds.maxX = 44;
+    stageBounds.minZ = -44; stageBounds.maxZ = 40;
+    stageBounds.minY = -26; stageBounds.maxY = 50;
 
-    // 1. South-East Basalt Arrival Deck
-    addBox(10, 0, 22, 15, 3.4, 13, 0.26, 0.10, 0.08, 0, 0.5, 1);
-    addBox(10, -3.4, 22, 10, 4.0, 9, 0.18, 0.07, 0.05, 0.08, 0, 0);
-    addBox( 5.2, 2.4, 19.2, 2.2, 2.4, 1.5, 0.34, 0.13, 0.09, 0.05, 0.5, 0);
-    addBox(14.5, 2.8, 19.5, 2.0, 2.8, 2.0, 0.34, 0.13, 0.09, 0.05, 0.5, 0);
-    addJumpPadWithColor(14.5, 0, 24.5, 23.0, 1.0, 0.48, 0.10);
+    // ------------------------------------------------------------------
+    // 1. CENTRAL CRATER THROAT & GLOWING MAGMA VENT at (0, *, -2)
+    //    4 dark obsidian vent-lip ledges framing a 12x12m chimney opening
+    // ------------------------------------------------------------------
+    var cZ = -2;
+    // Deep chimney walls (dark basalt/obsidian descending from -3.8 down to -15.5)
+    addBox( 0.0,  -3.8, cZ + 8.5, 22.0, 11.7, 5.0, 0.14, 0.07, 0.06, 0.02, 0.45, 1);
+    addBox( 0.0,  -3.8, cZ - 8.5, 22.0, 11.7, 5.0, 0.14, 0.07, 0.06, 0.02, 0.45, 1);
+    addBox(-8.5,  -3.8, cZ,        5.0, 11.7, 12.0, 0.14, 0.07, 0.06, 0.02, 0.45, 1);
+    addBox( 8.5,  -3.8, cZ,        5.0, 11.7, 12.0, 0.14, 0.07, 0.06, 0.02, 0.45, 1);
+    // Low scorched cover ridges on vent lip
+    addBox(-7.8,  -2.2, cZ + 7.2,  3.2, 1.6, 1.4, 0.24, 0.11, 0.08, 0.04, 0.5, 0);
+    addBox( 7.8,  -2.2, cZ - 7.2,  3.2, 1.6, 1.4, 0.24, 0.11, 0.08, 0.04, 0.5, 0);
+    // Vent-lip jump pads shooting out of the throat up toward the rim
+    addJumpPadWithColor( 0.0, -3.8, cZ + 8.6, 25.5, 1.0, 0.48, 0.10);
+    addJumpPadWithColor( 0.0, -3.8, cZ - 8.6, 26.5, 1.0, 0.48, 0.10);
 
-    // 2. Central Shattered Smelting Floor (open center for clear combat sightlines)
-    addBox(-3, -1.5, 3, 16, 3.2, 14, 0.24, 0.09, 0.07, 0, 0.5, 1);
-    addBox(-8.2, 1.2, 6.2, 1.4, 2.7, 4.4, 0.36, 0.14, 0.09, 0.06, 0.5, 0);
-    addBox( 2.4, 1.1, -1.2, 4.2, 2.6, 1.4, 0.36, 0.14, 0.09, 0.06, 0.5, 0);
-    addJumpPadWithColor(-8.0, -1.5, 0.5, 23.5, 1.0, 0.48, 0.10);
+    // Dark basalt plug base under magma pool so underside is NEVER orange
+    addBox(0.0, -11.4, cZ, 12.4, 4.1, 12.4, 0.11, 0.06, 0.06, 0, 0, 0);
+    // Glowing molten magma vent pool inside the chimney (topY = -10.5)
+    addBox(0.0, -10.5, cZ, 10.6, 0.9, 10.6, 1.0, 0.34, 0.06, 0.96, 0.35, 0);
+    // Inner brighter lava core glow patch
+    addBox(0.0, -10.35, cZ, 5.2, 0.2, 5.2, 1.0, 0.62, 0.12, 1.0, 0, 0);
+    // Constant-damage hazard volume matching the magma pool
+    hazards.push({
+      minX: -5.3, maxX: 5.3,
+      minY: -11.0, maxY: -9.6,
+      minZ: cZ - 5.3, maxZ: cZ + 5.3,
+      cx: 0.0, cz: cZ,
+      damage: 25
+    });
 
-    // 3. West Slag Terraces
-    addBox(-26, 3.5, 12, 12, 2.8, 13, 0.27, 0.11, 0.08, 0, 0.5, 1);
-    addBox(-22.2, 5.8, 14.5, 1.8, 2.3, 4.0, 0.36, 0.13, 0.09, 0.05, 0.5, 0);
-    addJumpPadWithColor(-29.2, 3.5, 15.2, 22.5, 1.0, 0.48, 0.10);
+    // ------------------------------------------------------------------
+    // 2. STEPPED INNER CRATER BENCHES (6 asymmetric ledges, radius ~15-20m)
+    // ------------------------------------------------------------------
+    // SW inner bench (topY = 1.4)
+    addBox(-13.5, 1.4,  11.5, 9.5, 4.2, 8.5, 0.22, 0.10, 0.08, 0, 0.5, 1);
+    addBox(-11.2, 3.4,  13.2, 3.4, 2.0, 1.4, 0.30, 0.13, 0.09, 0.04, 0.5, 0);
+    addJumpPadWithColor(-15.5, 1.4, 13.5, 22.0, 1.0, 0.48, 0.10);
 
-    addBox(-30, 7.5, -12, 11, 2.8, 13, 0.28, 0.11, 0.08, 0, 0.5, 1);
-    addBox(-27.0, 9.8, -14.8, 3.8, 2.3, 1.5, 0.36, 0.13, 0.09, 0.05, 0.5, 0);
-    addJumpPadWithColor(-32.2, 7.5, -8.5, 23.0, 1.0, 0.48, 0.10);
-    // Narrow slag step between west terraces
-    addBox(-28.0, 5.6, 0.0, 4.2, 1.2, 4.6, 0.30, 0.12, 0.08, 0.08, 0.5, 0);
+    // SE inner bench (topY = 1.0)
+    addBox( 13.5, 1.0,  11.0, 9.5, 4.0, 8.5, 0.22, 0.10, 0.08, 0, 0.5, 1);
+    addBox( 11.0, 3.0,   9.2, 1.5, 2.0, 3.6, 0.30, 0.13, 0.09, 0.04, 0.5, 0);
+    addJumpPadWithColor( 15.8, 1.0, 12.8, 22.5, 1.0, 0.48, 0.10);
 
-    // 4. North-West Volcanic Citadel + Twin Obsidian Grapple Towers
-    addBox(-9, 10.5, -28, 16, 3.0, 12, 0.25, 0.10, 0.08, 0, 0.5, 1);
-    addBox(-15.2, 22.0, -32.2, 2.8, 11.5, 2.8, 0.15, 0.07, 0.07, 0.08, 0.4, 0);
-    addBox(-15.2, 23.4, -32.2, 1.7, 1.4, 1.7, 1.0, 0.48, 0.10, 0.96, 0, 0);
-    addBox( -2.8, 22.0, -32.2, 2.8, 11.5, 2.8, 0.15, 0.07, 0.07, 0.08, 0.4, 0);
-    addBox( -2.8, 23.4, -32.2, 1.7, 1.4, 1.7, 1.0, 0.48, 0.10, 0.96, 0, 0);
-    addBox(-11.5, 12.8, -24.0, 3.8, 2.3, 1.4, 0.36, 0.14, 0.09, 0.05, 0.5, 0);
-    addJumpPadWithColor(-13.8, 10.5, -24.8, 22.5, 1.0, 0.48, 0.10);
+    // W inner bench (topY = 2.8)
+    addBox(-18.5, 2.8,  -2.5, 8.5, 4.6, 10.5, 0.23, 0.10, 0.08, 0, 0.5, 1);
+    addBox(-15.2, 5.0,  -4.8, 1.4, 2.2, 3.8, 0.31, 0.13, 0.09, 0.04, 0.5, 0);
 
-    // 5. East Foundry Crane Deck & Overlook + Overhead Obsidian Crane Arm
-    addBox(26, 5.8, -3, 11, 2.8, 14, 0.27, 0.11, 0.08, 0, 0.5, 1);
-    addBox(23.0, 8.2, 1.2, 1.5, 2.4, 4.2, 0.36, 0.14, 0.09, 0.05, 0.5, 0);
-    addJumpPadWithColor(28.5, 5.8, -6.5, 23.0, 1.0, 0.48, 0.10);
+    // E inner bench (topY = 2.2)
+    addBox( 18.5, 2.2,  -1.5, 8.5, 4.4, 10.5, 0.23, 0.10, 0.08, 0, 0.5, 1);
+    addBox( 15.2, 4.3,   1.2, 1.4, 2.1, 3.8, 0.31, 0.13, 0.09, 0.04, 0.5, 0);
 
-    addBox(19, 12.8, -26, 11, 2.8, 11, 0.26, 0.10, 0.08, 0, 0.5, 1);
-    // Overhead horizontal obsidian crane arm extending toward the center for high grapples
-    addBox(19.0, 21.8, -22.5, 2.6, 9.0, 2.6, 0.16, 0.08, 0.07, 0.08, 0.4, 0);
-    addBox(11.5, 22.2, -16.5, 16.5, 1.8, 2.2, 0.20, 0.09, 0.08, 0.10, 0.45, 0);
-    addJumpPadWithColor(21.5, 12.8, -22.5, 21.0, 1.0, 0.48, 0.10);
+    // NW inner bench (topY = 4.2)
+    addBox(-13.0, 4.2, -16.5, 9.5, 5.0, 8.5, 0.24, 0.11, 0.08, 0, 0.5, 1);
+    addBox(-10.5, 6.4, -14.0, 3.6, 2.2, 1.4, 0.31, 0.13, 0.09, 0.04, 0.5, 0);
+    addJumpPadWithColor(-15.2, 4.2, -18.2, 23.0, 1.0, 0.48, 0.10);
 
-    // 6. 11 Irregularly Moving Lifts bridging asymmetric chasms
-    addLift(  4.0,  0.2,  13.5, 5.8, 1.4, 5.8, { ampX: 3.4, ampY: 2.2, ampZ: 1.8, freqA: 0.74, freqB: 1.43, freqC: 0.57, phaseA: 0.3, phaseB: 1.9, phaseC: 0.8 });
-    addLift(-14.5,  1.2,   9.5, 5.8, 1.4, 5.8, { ampX: 2.4, ampY: 3.0, ampZ: 3.2, freqA: 0.68, freqB: 1.52, freqC: 0.49, phaseA: 1.4, phaseB: 0.6, phaseC: 2.1 });
-    addLift( 12.5,  3.2,   4.5, 5.8, 1.4, 5.8, { ampX: 3.0, ampY: 3.2, ampZ: 2.6, freqA: 0.79, freqB: 1.38, freqC: 0.61, phaseA: 2.2, phaseB: 1.1, phaseC: 0.4 });
-    addLift( 21.0,  3.4,  13.0, 5.6, 1.4, 5.6, { ampX: 2.8, ampY: 3.6, ampZ: 2.8, freqA: 0.64, freqB: 1.47, freqC: 0.52, phaseA: 0.9, phaseB: 2.7, phaseC: 1.5 });
-    addLift(-17.5,  6.2,  -6.5, 6.0, 1.4, 6.0, { ampX: 2.8, ampY: 4.4, ampZ: 3.2, freqA: 0.71, freqB: 1.61, freqC: 0.46, phaseA: 1.8, phaseB: 0.2, phaseC: 2.5 });
-    addLift( -4.5,  4.8, -11.5, 6.0, 1.4, 6.0, { ampX: 3.6, ampY: 4.2, ampZ: 2.2, freqA: 0.82, freqB: 1.34, freqC: 0.58, phaseA: 0.5, phaseB: 2.3, phaseC: 1.1 });
-    addLift( 11.5,  7.5, -13.5, 5.8, 1.4, 5.8, { ampX: 3.0, ampY: 4.8, ampZ: 3.0, freqA: 0.66, freqB: 1.55, freqC: 0.44, phaseA: 2.9, phaseB: 1.3, phaseC: 0.2 });
-    addLift(-21.0,  9.2, -23.5, 5.6, 1.4, 5.6, { ampX: 2.6, ampY: 3.8, ampZ: 3.4, freqA: 0.76, freqB: 1.41, freqC: 0.53, phaseA: 1.1, phaseB: 2.9, phaseC: 1.8 });
-    addLift(  5.5, 11.2, -27.5, 6.0, 1.4, 6.0, { ampX: 3.2, ampY: 3.5, ampZ: 2.4, freqA: 0.69, freqB: 1.58, freqC: 0.51, phaseA: 2.5, phaseB: 0.8, phaseC: 2.3 });
-    addLift( 23.0,  9.6, -15.5, 5.8, 1.4, 5.8, { ampX: 2.4, ampY: 4.2, ampZ: 3.0, freqA: 0.73, freqB: 1.45, freqC: 0.48, phaseA: 0.7, phaseB: 1.6, phaseC: 2.9 });
-    addLift(-11.0,  5.5,  22.5, 5.6, 1.4, 5.6, { ampX: 3.0, ampY: 4.0, ampZ: 2.8, freqA: 0.62, freqB: 1.39, freqC: 0.55, phaseA: 2.0, phaseB: 0.4, phaseC: 1.2 });
+    // NE inner bench (topY = 3.6)
+    addBox( 13.5, 3.6, -16.0, 9.5, 4.8, 8.5, 0.24, 0.11, 0.08, 0, 0.5, 1);
+    addBox( 10.8, 5.8, -13.6, 3.6, 2.2, 1.4, 0.31, 0.13, 0.09, 0.04, 0.5, 0);
+    addJumpPadWithColor( 15.6, 3.6, -17.8, 23.5, 1.0, 0.48, 0.10);
 
-    // 7. 6 Static High-Altitude Bar Platforms (safe aerial perches & grapple beams)
-    addBox( -2.0, 16.5,   4.0, 16.0, 1.1, 2.0, 0.28, 0.14, 0.11, 0.03, 0.6, 1);
-    addBox(-19.5, 18.0,   1.0,  2.0, 1.1, 15.0, 0.28, 0.14, 0.11, 0.03, 0.6, 1);
-    addBox( 18.0, 17.5,   6.0,  2.0, 1.1, 14.0, 0.28, 0.14, 0.11, 0.03, 0.6, 1);
-    addBox( -9.5, 20.5, -13.5, 17.0, 1.1, 2.0, 0.26, 0.13, 0.10, 0.03, 0.6, 1);
-    addBox(  8.0, 19.0,  15.5, 13.0, 1.1, 2.0, 0.28, 0.14, 0.11, 0.03, 0.6, 1);
-    addBox(-24.0, 21.5, -20.0,  2.0, 1.1, 14.0, 0.26, 0.13, 0.10, 0.03, 0.6, 1);
+    // ------------------------------------------------------------------
+    // 3. OUTER CRATER RIM DECKS (360-degree elevated ring, topY = 6.0-12.8)
+    // ------------------------------------------------------------------
+    // South Crater Rim Arrival Terrace (wide 18x11m deck for 1P-4P spawn)
+    addBox( 0.0,  6.0,  28.0, 18.0, 6.0, 11.0, 0.25, 0.11, 0.09, 0, 0.5, 1);
+    addBox(-6.6,  8.3,  24.2,  2.6, 2.3,  1.6, 0.33, 0.14, 0.10, 0.04, 0.5, 0);
+    addBox( 6.6,  8.3,  24.2,  2.6, 2.3,  1.6, 0.33, 0.14, 0.10, 0.04, 0.5, 0);
+    addJumpPadWithColor( 6.8, 6.0, 29.8, 23.0, 1.0, 0.48, 0.10);
+    addJumpPadWithColor(-6.8, 6.0, 29.8, 23.0, 1.0, 0.48, 0.10);
 
-    // 8. Energy Item Spawns (11)
-    crystalSpawns.push({ x:  10.0, y:  1.45, z:  18.5 });
-    crystalSpawns.push({ x:  -3.5, y:  0.00, z:   6.0 });
-    crystalSpawns.push({ x: -26.0, y:  5.00, z:  13.0 });
-    crystalSpawns.push({ x: -30.5, y:  9.00, z: -12.0 });
-    crystalSpawns.push({ x:  -9.0, y: 12.00, z: -27.5 });
-    crystalSpawns.push({ x:  26.0, y:  7.25, z:  -1.5 });
-    crystalSpawns.push({ x:  19.0, y: 14.25, z: -26.5 });
-    crystalSpawns.push({ x:  -4.5, y: 10.50, z: -11.5 });
-    crystalSpawns.push({ x:  11.5, y: 13.50, z: -13.5 });
-    crystalSpawns.push({ x: -17.5, y: 12.00, z:  -6.5 });
-    crystalSpawns.push({ x:   4.0, y: 23.20, z: -16.5 });
+    // SW Rim Shoulder (topY = 7.5)
+    addBox(-24.0,  7.5,  20.0, 13.0, 7.0, 11.0, 0.24, 0.10, 0.08, 0, 0.5, 1);
+    addBox(-19.5,  9.8,  17.5,  1.6, 2.3,  4.0, 0.32, 0.13, 0.09, 0.04, 0.5, 0);
+    addJumpPadWithColor(-26.8, 7.5, 22.0, 23.0, 1.0, 0.48, 0.10);
 
-    // 9. Enemy Spawn Anchors (9)
-    enemySpawns.push({ x:  -3.0, y:  4.5, z:   3.0 });
-    enemySpawns.push({ x: -25.0, y:  9.0, z:  12.0 });
-    enemySpawns.push({ x: -29.0, y: 13.0, z: -12.0 });
-    enemySpawns.push({ x:  -9.0, y: 15.5, z: -26.0 });
-    enemySpawns.push({ x:  26.0, y: 10.8, z:  -3.0 });
-    enemySpawns.push({ x:  19.0, y: 17.5, z: -26.0 });
-    enemySpawns.push({ x:  -6.0, y: 16.0, z:   0.0 });
-    enemySpawns.push({ x:  12.5, y:  8.5, z:   4.5 });
-    enemySpawns.push({ x:   5.5, y: 16.0, z: -27.5 });
+    // SE Rim Shoulder (topY = 7.2)
+    addBox( 24.0,  7.2,  19.5, 13.0, 7.0, 11.0, 0.24, 0.10, 0.08, 0, 0.5, 1);
+    addBox( 19.5,  9.5,  17.0,  1.6, 2.3,  4.0, 0.32, 0.13, 0.09, 0.04, 0.5, 0);
+    addJumpPadWithColor( 26.8, 7.2, 21.5, 23.5, 1.0, 0.48, 0.10);
+
+    // W Rim Ridge (topY = 9.0)
+    addBox(-31.0,  9.0,  -2.5, 11.0, 8.2, 16.0, 0.25, 0.11, 0.09, 0, 0.5, 1);
+    addBox(-27.0, 11.4,  -1.0,  1.6, 2.4,  4.6, 0.33, 0.14, 0.10, 0.04, 0.5, 0);
+    addJumpPadWithColor(-33.0, 9.0, -7.5, 23.5, 1.0, 0.48, 0.10);
+
+    // E Rim Ridge (topY = 8.6)
+    addBox( 31.0,  8.6,  -2.0, 11.0, 8.0, 16.0, 0.25, 0.11, 0.09, 0, 0.5, 1);
+    addBox( 27.0, 11.0,  -3.5,  1.6, 2.4,  4.6, 0.33, 0.14, 0.10, 0.04, 0.5, 0);
+    addJumpPadWithColor( 33.0, 8.6, -7.0, 23.5, 1.0, 0.48, 0.10);
+
+    // NW Rim Crag Deck (topY = 10.6)
+    addBox(-23.5, 10.6, -24.5, 13.0, 8.8, 11.0, 0.24, 0.10, 0.08, 0, 0.5, 1);
+    addBox(-19.5, 13.0, -21.2,  3.8, 2.4,  1.5, 0.32, 0.13, 0.09, 0.04, 0.5, 0);
+    addJumpPadWithColor(-26.5, 10.6, -26.5, 22.5, 1.0, 0.48, 0.10);
+
+    // NE Rim Crag Deck (topY = 9.8)
+    addBox( 23.5,  9.8, -24.0, 13.0, 8.4, 11.0, 0.24, 0.10, 0.08, 0, 0.5, 1);
+    addBox( 19.5, 12.2, -20.8,  3.8, 2.4,  1.5, 0.32, 0.13, 0.09, 0.04, 0.5, 0);
+    addJumpPadWithColor( 26.5,  9.8, -26.0, 23.0, 1.0, 0.48, 0.10);
+
+    // North Summit Crater Rim (highest vantage overlooking entire caldera, topY = 12.8)
+    addBox( 0.0, 12.8, -32.0, 20.0, 10.5, 11.0, 0.26, 0.11, 0.09, 0, 0.5, 1);
+    addBox(-6.5, 15.2, -28.0,  3.8,  2.4,  1.5, 0.34, 0.14, 0.10, 0.04, 0.5, 0);
+    addBox( 6.5, 15.2, -28.0,  3.8,  2.4,  1.5, 0.34, 0.14, 0.10, 0.04, 0.5, 0);
+    // Twin jagged volcanic summit horn spires framing the North Rim
+    addBox(-11.2, 23.5, -35.8, 3.6, 10.7, 3.6, 0.15, 0.07, 0.07, 0.04, 0.4, 0);
+    addBox(-11.2, 25.0, -35.8, 1.9,  1.5, 1.9, 1.0,  0.46, 0.10, 0.94, 0,   0);
+    addBox( 11.2, 22.8, -35.8, 3.6, 10.0, 3.6, 0.15, 0.07, 0.07, 0.04, 0.4, 0);
+    addBox( 11.2, 24.3, -35.8, 1.9,  1.5, 1.9, 1.0,  0.46, 0.10, 0.94, 0,   0);
+
+    // ------------------------------------------------------------------
+    // 4. JAGGED OUTER CALDERA PEAK WALLS (visual volcanic rim silhouette)
+    // ------------------------------------------------------------------
+    addBox(-36.5, 17.5,  13.5, 5.5, 18.0, 12.0, 0.16, 0.08, 0.07, 0, 0.35, 0);
+    addBox(-38.0, 22.0,  -9.0, 6.0, 21.0, 11.0, 0.15, 0.07, 0.07, 0, 0.35, 0);
+    addBox(-33.5, 24.0, -29.0, 8.5, 22.0,  7.5, 0.14, 0.07, 0.06, 0, 0.35, 0);
+    addBox( 36.5, 16.5,  12.5, 5.5, 17.0, 12.0, 0.16, 0.08, 0.07, 0, 0.35, 0);
+    addBox( 38.0, 21.0,  -9.5, 6.0, 20.0, 11.0, 0.15, 0.07, 0.07, 0, 0.35, 0);
+    addBox( 33.5, 23.0, -28.5, 8.5, 21.0,  7.5, 0.14, 0.07, 0.06, 0, 0.35, 0);
+    addBox(  0.0, 18.8, -39.5, 26.0, 16.0, 5.0, 0.14, 0.07, 0.06, 0, 0.35, 0);
+    addBox(-16.0, 16.2,  34.5, 11.0, 14.0, 5.0, 0.16, 0.08, 0.07, 0, 0.35, 0);
+    addBox( 16.0, 15.8,  34.5, 11.0, 13.5, 5.0, 0.16, 0.08, 0.07, 0, 0.35, 0);
+
+    // ------------------------------------------------------------------
+    // 5. 12 IRREGULARLY MOVING LIFTS (yellow neon top 4 edges, style = 4)
+    // ------------------------------------------------------------------
+    // 4 Low Crater-Mouth Crossing Lifts over the magma throat
+    addLift(  0.0,  0.4,  11.5, 5.8, 1.4, 5.8, { ampX: 4.0, ampY: 2.4, ampZ: 2.0, freqA: 0.74, freqB: 1.43, freqC: 0.57, phaseA: 0.3, phaseB: 1.9, phaseC: 0.8 });
+    addLift( -6.5,  1.2,  -1.5, 5.6, 1.4, 5.6, { ampX: 2.4, ampY: 2.8, ampZ: 3.4, freqA: 0.68, freqB: 1.52, freqC: 0.49, phaseA: 1.4, phaseB: 0.6, phaseC: 2.1 });
+    addLift(  6.8,  0.8,  -2.5, 5.6, 1.4, 5.6, { ampX: 2.6, ampY: 3.0, ampZ: 3.2, freqA: 0.79, freqB: 1.38, freqC: 0.61, phaseA: 2.2, phaseB: 1.1, phaseC: 0.4 });
+    addLift(  0.0,  2.2, -13.5, 5.8, 1.4, 5.8, { ampX: 4.2, ampY: 2.6, ampZ: 2.2, freqA: 0.64, freqB: 1.47, freqC: 0.52, phaseA: 0.9, phaseB: 2.7, phaseC: 1.5 });
+
+    // 5 Mid-Bowl Slope Lifts linking inner benches to outer crater rim
+    addLift(-14.0,  4.8,  20.5, 5.8, 1.4, 5.8, { ampX: 2.8, ampY: 3.2, ampZ: 2.4, freqA: 0.71, freqB: 1.61, freqC: 0.46, phaseA: 1.8, phaseB: 0.2, phaseC: 2.5 });
+    addLift( 14.0,  4.5,  20.0, 5.8, 1.4, 5.8, { ampX: 2.8, ampY: 3.2, ampZ: 2.4, freqA: 0.82, freqB: 1.34, freqC: 0.58, phaseA: 0.5, phaseB: 2.3, phaseC: 1.1 });
+    addLift(-24.0,  6.8,   8.0, 5.8, 1.4, 5.8, { ampX: 2.4, ampY: 3.8, ampZ: 3.2, freqA: 0.66, freqB: 1.55, freqC: 0.44, phaseA: 2.9, phaseB: 1.3, phaseC: 0.2 });
+    addLift( 24.0,  6.2,   8.0, 5.8, 1.4, 5.8, { ampX: 2.4, ampY: 3.8, ampZ: 3.2, freqA: 0.76, freqB: 1.41, freqC: 0.53, phaseA: 1.1, phaseB: 2.9, phaseC: 1.8 });
+    addLift(-14.5,  8.8, -24.5, 5.8, 1.4, 5.8, { ampX: 3.0, ampY: 3.4, ampZ: 2.6, freqA: 0.69, freqB: 1.58, freqC: 0.51, phaseA: 2.5, phaseB: 0.8, phaseC: 2.3 });
+
+    // 3 High Over-Crater Lifts floating across the upper caldera
+    addLift( 14.5,  8.6, -24.0, 5.8, 1.4, 5.8, { ampX: 3.0, ampY: 3.6, ampZ: 2.6, freqA: 0.73, freqB: 1.45, freqC: 0.48, phaseA: 0.7, phaseB: 1.6, phaseC: 2.9 });
+    addLift(-22.5, 11.8, -13.0, 5.6, 1.4, 5.6, { ampX: 2.6, ampY: 4.0, ampZ: 2.8, freqA: 0.62, freqB: 1.39, freqC: 0.55, phaseA: 2.0, phaseB: 0.4, phaseC: 1.2 });
+    addLift( 22.5, 11.4, -12.5, 5.6, 1.4, 5.6, { ampX: 2.6, ampY: 4.0, ampZ: 2.8, freqA: 0.77, freqB: 1.51, freqC: 0.47, phaseA: 1.2, phaseB: 2.4, phaseC: 0.6 });
+
+    // ------------------------------------------------------------------
+    // 6. 6 STATIC HIGH-ALTITUDE BAR PLATFORMS (aerial grapple & sniper beams)
+    // ------------------------------------------------------------------
+    addBox(  0.0, 17.8,  15.0, 15.0, 1.1, 2.0, 0.27, 0.13, 0.10, 0.03, 0.6, 1);
+    addBox(-21.0, 19.2,   2.0,  2.0, 1.1, 14.0, 0.27, 0.13, 0.10, 0.03, 0.6, 1);
+    addBox( 21.0, 18.8,   2.0,  2.0, 1.1, 14.0, 0.27, 0.13, 0.10, 0.03, 0.6, 1);
+    addBox(  0.0, 21.0, -18.5, 16.0, 1.1, 2.0, 0.26, 0.12, 0.10, 0.03, 0.6, 1);
+    addBox(-16.0, 22.0, -20.5,  2.0, 1.1, 12.0, 0.26, 0.12, 0.10, 0.03, 0.6, 1);
+    addBox( 16.0, 21.6, -20.0,  2.0, 1.1, 12.0, 0.26, 0.12, 0.10, 0.03, 0.6, 1);
+
+    // ------------------------------------------------------------------
+    // 7. ENERGY ITEM SPAWNS (12)
+    // ------------------------------------------------------------------
+    crystalSpawns.push({ x:   0.0, y:  7.45, z:  24.5 });
+    crystalSpawns.push({ x: -13.5, y:  2.85, z:  11.5 });
+    crystalSpawns.push({ x:  13.5, y:  2.45, z:  11.0 });
+    crystalSpawns.push({ x: -18.5, y:  4.25, z:  -2.5 });
+    crystalSpawns.push({ x:  18.5, y:  3.65, z:  -1.5 });
+    crystalSpawns.push({ x: -13.0, y:  5.65, z: -16.5 });
+    crystalSpawns.push({ x:  13.5, y:  5.05, z: -16.0 });
+    crystalSpawns.push({ x: -24.0, y:  8.95, z:  20.0 });
+    crystalSpawns.push({ x:  24.0, y:  8.65, z:  19.5 });
+    crystalSpawns.push({ x: -31.0, y: 10.45, z:  -2.5 });
+    crystalSpawns.push({ x:  31.0, y: 10.05, z:  -2.0 });
+    crystalSpawns.push({ x:   0.0, y: 14.25, z: -32.0 });
+
+    // ------------------------------------------------------------------
+    // 8. ENEMY SPAWN ANCHORS (10)
+    // ------------------------------------------------------------------
+    enemySpawns.push({ x: -13.5, y:  6.0, z:  11.5 });
+    enemySpawns.push({ x:  13.5, y:  5.6, z:  11.0 });
+    enemySpawns.push({ x: -18.5, y:  7.5, z:  -2.5 });
+    enemySpawns.push({ x:  18.5, y:  7.0, z:  -1.5 });
+    enemySpawns.push({ x: -13.0, y:  9.0, z: -16.5 });
+    enemySpawns.push({ x:  13.5, y:  8.5, z: -16.0 });
+    enemySpawns.push({ x: -31.0, y: 13.5, z:  -2.5 });
+    enemySpawns.push({ x:  31.0, y: 13.0, z:  -2.0 });
+    enemySpawns.push({ x:   0.0, y: 17.0, z: -30.5 });
+    enemySpawns.push({ x:   0.0, y:  9.5, z:  -2.0 });
   }
 
   function buildStage(stageId) {
