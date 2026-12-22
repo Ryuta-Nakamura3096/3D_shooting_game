@@ -117,17 +117,45 @@
     }
   }
 
+  F.isValidArenaMap = function(mapId) {
+    return C.ARENA_MAPS.indexOf(mapId) >= 0;
+  }
+
+  F.setArenaStagePage = function(page) {
+    var p = page >= 1 ? 1 : 0;
+    S.arenaStagePage = p;
+    var p0 = [D.arenaSkyBtn, D.arenaForestBtn, D.arenaVolcanoBtn];
+    var p1 = [D.arenaPyramidBtn, D.arenaFungusBtn, D.arenaAbyssBtn];
+    for (var i = 0; i < p0.length; i++) {
+      if (p0[i]) p0[i].classList.toggle('hidden', p !== 0);
+    }
+    for (var j = 0; j < p1.length; j++) {
+      if (p1[j]) p1[j].classList.toggle('hidden', p !== 1);
+    }
+    if (D.stagePagePrevBtn) D.stagePagePrevBtn.disabled = (p === 0);
+    if (D.stagePageNextBtn) D.stagePageNextBtn.disabled = (p === 1);
+  }
+
   F.clearArenaMapFocusRing = function() {
     if (D.arenaSkyBtn) D.arenaSkyBtn.classList.remove('pad-selected');
     if (D.arenaForestBtn) D.arenaForestBtn.classList.remove('pad-selected');
     if (D.arenaVolcanoBtn) D.arenaVolcanoBtn.classList.remove('pad-selected');
+    if (D.arenaPyramidBtn) D.arenaPyramidBtn.classList.remove('pad-selected');
+    if (D.arenaFungusBtn) D.arenaFungusBtn.classList.remove('pad-selected');
+    if (D.arenaAbyssBtn) D.arenaAbyssBtn.classList.remove('pad-selected');
   }
 
   F.highlightArenaMapButton = function(mapId, showFocusRing) {
-    S.selectedArenaMap = (mapId === 'forest' || mapId === 'volcano') ? mapId : 'sky';
-    if (D.arenaSkyBtn) D.arenaSkyBtn.classList.toggle('pad-selected', !!showFocusRing && S.selectedArenaMap === 'sky');
-    if (D.arenaForestBtn) D.arenaForestBtn.classList.toggle('pad-selected', !!showFocusRing && S.selectedArenaMap === 'forest');
-    if (D.arenaVolcanoBtn) D.arenaVolcanoBtn.classList.toggle('pad-selected', !!showFocusRing && S.selectedArenaMap === 'volcano');
+    var safeId = F.isValidArenaMap(mapId) ? mapId : 'sky';
+    S.selectedArenaMap = safeId;
+    var idx = C.ARENA_MAPS.indexOf(safeId);
+    F.setArenaStagePage(idx >= 3 ? 1 : 0);
+    if (D.arenaSkyBtn) D.arenaSkyBtn.classList.toggle('pad-selected', !!showFocusRing && safeId === 'sky');
+    if (D.arenaForestBtn) D.arenaForestBtn.classList.toggle('pad-selected', !!showFocusRing && safeId === 'forest');
+    if (D.arenaVolcanoBtn) D.arenaVolcanoBtn.classList.toggle('pad-selected', !!showFocusRing && safeId === 'volcano');
+    if (D.arenaPyramidBtn) D.arenaPyramidBtn.classList.toggle('pad-selected', !!showFocusRing && safeId === 'pyramid');
+    if (D.arenaFungusBtn) D.arenaFungusBtn.classList.toggle('pad-selected', !!showFocusRing && safeId === 'fungus');
+    if (D.arenaAbyssBtn) D.arenaAbyssBtn.classList.toggle('pad-selected', !!showFocusRing && safeId === 'abyss');
   }
 
   F.cycleArenaMap = function(dir) {
@@ -156,6 +184,9 @@
     if (D.arenaSkyBtn) D.arenaSkyBtn.classList.remove('voted-by-me');
     if (D.arenaForestBtn) D.arenaForestBtn.classList.remove('voted-by-me');
     if (D.arenaVolcanoBtn) D.arenaVolcanoBtn.classList.remove('voted-by-me');
+    if (D.arenaPyramidBtn) D.arenaPyramidBtn.classList.remove('voted-by-me');
+    if (D.arenaFungusBtn) D.arenaFungusBtn.classList.remove('voted-by-me');
+    if (D.arenaAbyssBtn) D.arenaAbyssBtn.classList.remove('voted-by-me');
   }
 
   F.renderVoteBadges = function(voteList) {
@@ -179,6 +210,9 @@
         if (v.stage === 'sky' && D.arenaSkyBtn) D.arenaSkyBtn.classList.add('voted-by-me');
         if (v.stage === 'forest' && D.arenaForestBtn) D.arenaForestBtn.classList.add('voted-by-me');
         if (v.stage === 'volcano' && D.arenaVolcanoBtn) D.arenaVolcanoBtn.classList.add('voted-by-me');
+        if (v.stage === 'pyramid' && D.arenaPyramidBtn) D.arenaPyramidBtn.classList.add('voted-by-me');
+        if (v.stage === 'fungus' && D.arenaFungusBtn) D.arenaFungusBtn.classList.add('voted-by-me');
+        if (v.stage === 'abyss' && D.arenaAbyssBtn) D.arenaAbyssBtn.classList.add('voted-by-me');
       }
     }
   }
@@ -222,6 +256,7 @@
       : null;
 
     var afterShow = function () {
+      F.setArenaStagePage(C.ARENA_MAPS.indexOf(S.selectedArenaMap) >= 3 ? 1 : 0);
       var metas = M.getPlayersMeta();
       var initVotes = [];
       for (var i = 0; i < metas.length; i++) {
@@ -269,7 +304,7 @@
   }
 
   F.startArenaMap = function(mapId) {
-    var safeMap = (mapId === 'forest' || mapId === 'volcano') ? mapId : 'sky';
+    var safeMap = F.isValidArenaMap(mapId) ? mapId : 'sky';
     if (S.gameState === 'MULTI_STAGE_VOTE' && M && M.isActive()) {
       S.selectedArenaMap = safeMap;
       F.highlightArenaMapButton(safeMap, false);

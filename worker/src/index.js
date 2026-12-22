@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 
 const ROOM_CODE_RE = /^[a-z0-9]{6}$/;
-const STAGES = ["sky", "forest", "volcano"];
+const STAGES = ["sky", "forest", "volcano", "pyramid", "fungus", "abyss"];
 const VOTE_DURATION_MS = 20000;
 const COUNTDOWN_DURATION_MS = 5000;
 const ALL_VOTE_GRACE_MS = 650;
@@ -198,7 +198,8 @@ export class CoopRoom extends DurableObject {
       return;
     }
 
-    const counts = { sky: 0, forest: 0, volcano: 0 };
+    const counts = {};
+    for (let i = 0; i < STAGES.length; i++) counts[STAGES[i]] = 0;
     let totalVotes = 0;
     for (let i = 0; i < entries.length; i++) {
       const v = entries[i].att.vote;

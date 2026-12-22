@@ -69,7 +69,13 @@
   }
 
   function addLift(cx, baseY, cz, sx, sy, sz, opts) {
-    var mainBox = addBox(cx, baseY, cz, sx, sy, sz, 0.24, 0.12, 0.10, 0.04, 0.6, 4);
+    var r = opts.r !== undefined ? opts.r : 0.24;
+    var g = opts.g !== undefined ? opts.g : 0.12;
+    var b = opts.b !== undefined ? opts.b : 0.10;
+    var em = opts.emissive !== undefined ? opts.emissive : 0.04;
+    var gr = opts.grid !== undefined ? opts.grid : 0.6;
+    var st = opts.style !== undefined ? opts.style : 4;
+    var mainBox = addBox(cx, baseY, cz, sx, sy, sz, r, g, b, em, gr, st);
     lifts.push({
       box: mainBox,
       baseX: cx, baseY: baseY, baseZ: cz,
@@ -521,13 +527,262 @@
     enemySpawns.push({ x:   0.0, y:  9.5, z:  -2.0 });
   }
 
+  function addGiantMushroom(cx, baseY, cz, stalkH, stalkW, capW, capH) {
+    var capBottom = baseY + stalkH;
+    var capTop = capBottom + capH;
+    // Metallic silver stalk + wide flared base
+    addBox(cx, capBottom, cz, stalkW, stalkH, stalkW, 0.66, 0.70, 0.77, 0.05, 0.35, 0);
+    addBox(cx, baseY + 1.4, cz, stalkW * 1.45, 1.4, stalkW * 1.45, 0.56, 0.60, 0.68, 0.03, 0.35, 0);
+    // Glowing toxic violet under-gills
+    addBox(cx, capBottom + 0.45, cz, capW * 0.86, 0.55, capW * 0.86, 0.76, 0.24, 0.92, 0.45, 0.4, 0);
+    // Main playable silver-chrome poison mushroom cap
+    addBox(cx, capTop, cz, capW, capH, capW, 0.76, 0.80, 0.87, 0.08, 0.5, 1);
+    // Domed upper crown tier
+    addBox(cx, capTop + capH * 0.55, cz, capW * 0.68, capH * 0.55, capW * 0.68, 0.84, 0.88, 0.94, 0.10, 0.45, 0);
+    // Toxic neon-magenta warning spots on the silver cap
+    var sp = capW * 0.26;
+    var spY = capTop + 0.18;
+    addBox(cx + sp, spY, cz + sp * 0.7, capW * 0.14, 0.24, capW * 0.14, 0.84, 0.28, 1.0, 0.68, 0, 0);
+    addBox(cx - sp, spY, cz - sp * 0.6, capW * 0.13, 0.24, capW * 0.13, 0.62, 0.96, 0.76, 0.58, 0, 0);
+    addBox(cx + sp * 0.3, capTop + capH * 0.55 + 0.18, cz - sp * 0.4, capW * 0.12, 0.22, capW * 0.12, 0.88, 0.32, 1.0, 0.72, 0, 0);
+  }
+
+  function buildPyramidStage() {
+    // LV4: Golden Solar Stepped Great Pyramid Arena
+    spawnPoint.x = 0; spawnPoint.y = 0.5; spawnPoint.z = 28.0;
+    stageBounds.minX = -58; stageBounds.maxX = 58;
+    stageBounds.minZ = -58; stageBounds.maxZ = 58;
+    stageBounds.minY = -26; stageBounds.maxY = 50;
+
+    // 1. South Arrival Causeway & Twin Obelisks
+    addBox(0, 0, 26.5, 16, 3.0, 12, 0.68, 0.54, 0.22, 0.04, 0.5, 1);
+    addBox(0, -3.0, 26.5, 11, 3.6, 8, 0.42, 0.32, 0.12, 0, 0, 0);
+    addBox(-6.6, 9.5, 22.0, 2.0, 9.5, 2.0, 0.78, 0.62, 0.20, 0.08, 0.45, 0);
+    addBox(-6.6, 11.0, 22.0, 1.3, 1.5, 1.3, 1.0, 0.88, 0.26, 0.85, 0, 0);
+    addBox( 6.6, 9.5, 22.0, 2.0, 9.5, 2.0, 0.78, 0.62, 0.20, 0.08, 0.45, 0);
+    addBox( 6.6, 11.0, 22.0, 1.3, 1.5, 1.3, 1.0, 0.88, 0.26, 0.85, 0, 0);
+    addJumpPadWithColor(-5.2, 0, 29.2, 22.0, 1.0, 0.84, 0.20);
+    addJumpPadWithColor( 5.2, 0, 29.2, 22.0, 1.0, 0.84, 0.20);
+
+    // 2. Central 5-Tier Stepped Great Pyramid at (0, *, -6)
+    addBox(0,  0.0, -6, 38, 3.6, 38, 0.62, 0.49, 0.19, 0.03, 0.5, 1);
+    addBox(0, -3.6, -6, 26, 4.2, 26, 0.38, 0.29, 0.10, 0, 0, 0);
+    addBox(0,  3.2, -6, 29, 3.2, 29, 0.70, 0.56, 0.22, 0.04, 0.5, 1);
+    addBox(0,  6.4, -6, 21, 3.2, 21, 0.78, 0.63, 0.24, 0.06, 0.5, 1);
+    addBox(0,  9.6, -6, 13, 3.2, 13, 0.86, 0.70, 0.26, 0.08, 0.5, 1);
+    addBox(0, 12.8, -6,  7, 3.2,  7, 0.94, 0.78, 0.28, 0.14, 0.5, 1);
+    // Hovering Solar Capstone & Grapple Spire
+    addBox(0, 19.6, -6, 2.2, 4.4, 2.2, 1.0, 0.88, 0.24, 0.72, 0.4, 0);
+    addBox(0, 21.8, -6, 1.4, 1.4, 1.4, 1.0, 0.96, 0.56, 0.95, 0, 0);
+
+    // 4 Corner Stair Pillars & Jump Pads on Pyramid Base
+    addJumpPadWithColor( 16.0, 0.0,   9.8, 22.0, 1.0, 0.84, 0.20);
+    addJumpPadWithColor(-16.0, 0.0,   9.8, 22.0, 1.0, 0.84, 0.20);
+    addJumpPadWithColor( 16.0, 0.0, -21.8, 22.0, 1.0, 0.84, 0.20);
+    addJumpPadWithColor(-16.0, 0.0, -21.8, 22.0, 1.0, 0.84, 0.20);
+
+    // 3. 4 Surrounding Mini-Pyramid Sanctuaries
+    var mini = [
+      { x:  34, z:  -6, topY: 7.5 },
+      { x: -34, z:  -6, topY: 7.5 },
+      { x:   0, z: -40, topY: 9.0 },
+      { x:  30, z:  22, topY: 6.0 },
+      { x: -30, z:  22, topY: 6.0 }
+    ];
+    for (var i = 0; i < mini.length; i++) {
+      var mp = mini[i];
+      addBox(mp.x, mp.topY - 2.2, mp.z, 13, 2.4, 13, 0.58, 0.45, 0.17, 0.02, 0.5, 1);
+      addBox(mp.x, mp.topY, mp.z, 8.5, 2.2, 8.5, 0.78, 0.62, 0.22, 0.06, 0.5, 1);
+      addBox(mp.x, mp.topY + 6.4, mp.z, 1.8, 6.4, 1.8, 0.86, 0.70, 0.22, 0.10, 0.4, 0);
+      addBox(mp.x, mp.topY + 7.5, mp.z, 1.2, 1.1, 1.2, 1.0, 0.90, 0.30, 0.86, 0, 0);
+      addJumpPadWithColor(mp.x, mp.topY, mp.z + 2.6, 22.5, 1.0, 0.84, 0.20);
+      crystalSpawns.push({ x: mp.x, y: mp.topY + 1.5, z: mp.z - 2.2 });
+      enemySpawns.push({ x: mp.x, y: mp.topY + 5.2, z: mp.z });
+    }
+
+    // 4. 4 Floating Golden Solar Barge Lifts
+    addLift( 23.0, 5.2,  -6.0, 5.6, 1.1, 5.6, { ampX: 1.5, ampY: 3.0, ampZ: 5.5, freqA: 0.62, phaseA: 0.4, r: 0.74, g: 0.58, b: 0.16, emissive: 0.14, style: 4 });
+    addLift(-23.0, 5.2,  -6.0, 5.6, 1.1, 5.6, { ampX: 1.5, ampY: 3.0, ampZ: 5.5, freqA: 0.68, phaseA: 2.1, r: 0.74, g: 0.58, b: 0.16, emissive: 0.14, style: 4 });
+    addLift( 16.0, 8.8, -28.0, 5.4, 1.1, 5.4, { ampX: 4.5, ampY: 2.4, ampZ: 1.8, freqA: 0.74, phaseA: 1.2, r: 0.74, g: 0.58, b: 0.16, emissive: 0.14, style: 4 });
+    addLift(-16.0, 8.8, -28.0, 5.4, 1.1, 5.4, { ampX: 4.5, ampY: 2.4, ampZ: 1.8, freqA: 0.70, phaseA: 3.5, r: 0.74, g: 0.58, b: 0.16, emissive: 0.14, style: 4 });
+
+    // Causeway & Pyramid Crystals
+    crystalSpawns.push({ x:  0.0, y:  1.45, z: 22.0 });
+    crystalSpawns.push({ x: 10.5, y:  4.65, z:  4.5 });
+    crystalSpawns.push({ x:-10.5, y:  4.65, z:  4.5 });
+    crystalSpawns.push({ x:  0.0, y: 14.30, z: -6.0 });
+    crystalSpawns.push({ x:  6.0, y:  7.85, z: -12.0 });
+    crystalSpawns.push({ x: -6.0, y:  7.85, z: -12.0 });
+
+    // Inner Pyramid Enemy Spawns
+    enemySpawns.push({ x:  11.0, y:  8.0, z:   5.0 });
+    enemySpawns.push({ x: -11.0, y:  8.0, z:   5.0 });
+    enemySpawns.push({ x:  10.0, y: 12.0, z: -16.0 });
+    enemySpawns.push({ x: -10.0, y: 12.0, z: -16.0 });
+    enemySpawns.push({ x:   0.0, y: 17.5, z:  -6.0 });
+  }
+
+  function buildFungusStage() {
+    // LV5: Metallic Silver Poison-Mushroom Canopy Arena
+    spawnPoint.x = 0; spawnPoint.y = 1.5; spawnPoint.z = 26.5;
+    stageBounds.minX = -56; stageBounds.maxX = 56;
+    stageBounds.minZ = -56; stageBounds.maxZ = 56;
+    stageBounds.minY = -26; stageBounds.maxY = 50;
+
+    // 1. South Silver Arrival Cap & Stepping Stalks
+    addGiantMushroom(0, -11.5, 25.5, 11.5, 3.2, 13.5, 1.4);
+    addJumpPadWithColor( 4.6, 1.4, 24.5, 22.0, 0.80, 0.86, 0.96);
+    addJumpPadWithColor(-4.6, 1.4, 24.5, 22.0, 0.80, 0.86, 0.96);
+
+    // 2. Central Colossal Mother-Shroom (silver cap + wide toxic hazard ring around base)
+    addBox(0, -2.0, -4, 34, 3.0, 34, 0.24, 0.26, 0.32, 0.04, 0.5, 1);
+    addBox(0, -5.0, -4, 22, 4.0, 22, 0.16, 0.18, 0.24, 0, 0, 0);
+    // 3 Glowing Toxic Spore Pools on the lower basin floor (constant damage hazards)
+    var pools = [
+      { x: -10.5, z:   5.5, w: 7.2, d: 6.4 },
+      { x:  10.5, z:   5.5, w: 7.2, d: 6.4 },
+      { x:   0.0, z: -14.5, w: 9.0, d: 6.6 }
+    ];
+    for (var pi = 0; pi < pools.length; pi++) {
+      var pl = pools[pi];
+      addBox(pl.x, -1.7, pl.z, pl.w, 0.35, pl.d, 0.68, 0.16, 0.86, 0.72, 0.25, 0);
+      hazards.push({
+        minX: pl.x - pl.w * 0.5, maxX: pl.x + pl.w * 0.5,
+        minY: -2.0, maxY: -0.4,
+        minZ: pl.z - pl.d * 0.5, maxZ: pl.z + pl.d * 0.5,
+        cx: pl.x, cz: pl.z,
+        damage: 18
+      });
+    }
+
+    // Main playable Central Silver Mushroom rising from the toxic basin
+    addGiantMushroom(0, -2.0, -4, 7.2, 4.2, 16.5, 1.8);
+    // Tall central silver spire grapple anchor
+    addBox(0, 15.8, -4, 2.0, 8.8, 2.0, 0.72, 0.78, 0.86, 0.12, 0.4, 0);
+    addBox(0, 17.0, -4, 1.4, 1.2, 1.4, 0.88, 0.36, 1.0, 0.90, 0, 0);
+    addJumpPadWithColor( 5.8, 7.0, -4.0, 22.5, 0.80, 0.86, 0.96);
+    addJumpPadWithColor(-5.8, 7.0, -4.0, 22.5, 0.80, 0.86, 0.96);
+
+    // 3. Asymmetric Cluster of 10 Giant Silver Poison Mushrooms
+    var shrooms = [
+      { x: -24, z:  12, base: -4, sh: 7.5, sw: 2.8, cw: 11.5, ch: 1.5, jp: true },
+      { x:  24, z:  12, base: -4, sh: 8.5, sw: 2.8, cw: 11.5, ch: 1.5, jp: true },
+      { x: -28, z:  -9, base: -3, sh: 11.0, sw: 3.0, cw: 12.0, ch: 1.6, jp: false },
+      { x:  28, z:  -9, base: -3, sh: 10.5, sw: 3.0, cw: 12.0, ch: 1.6, jp: false },
+      { x: -16, z: -28, base: -2, sh: 12.5, sw: 2.8, cw: 11.0, ch: 1.5, jp: true },
+      { x:  16, z: -28, base: -2, sh: 12.0, sw: 2.8, cw: 11.0, ch: 1.5, jp: true },
+      { x:   0, z: -36, base: -1, sh: 14.5, sw: 3.2, cw: 12.5, ch: 1.7, jp: false },
+      { x: -38, z:  -2, base: -2, sh: 15.0, sw: 2.4, cw:  9.0, ch: 1.4, jp: false },
+      { x:  38, z:  -2, base: -2, sh: 14.0, sw: 2.4, cw:  9.0, ch: 1.4, jp: false },
+      { x:   0, z:  11, base: -2, sh: 4.0,  sw: 2.4, cw:  9.5, ch: 1.2, jp: false }
+    ];
+    for (var si = 0; si < shrooms.length; si++) {
+      var sh = shrooms[si];
+      addGiantMushroom(sh.x, sh.base, sh.z, sh.sh, sh.sw, sh.cw, sh.ch);
+      var capTop = sh.base + sh.sh + sh.ch;
+      if (sh.jp) addJumpPadWithColor(sh.x, capTop, sh.z + 2.2, 22.0, 0.80, 0.86, 0.96);
+      crystalSpawns.push({ x: sh.x, y: capTop + 1.5, z: sh.z - 1.4 });
+      enemySpawns.push({ x: sh.x, y: capTop + 5.0, z: sh.z });
+    }
+
+    // 4. 4 Floating Silver Spore-Pod Lifts
+    addLift( 16.0, 4.5,   6.0, 5.2, 1.0, 5.2, { ampX: 2.8, ampY: 2.8, ampZ: 3.2, freqA: 0.66, phaseA: 0.5, r: 0.72, g: 0.76, b: 0.84, emissive: 0.14, style: 1 });
+    addLift(-16.0, 4.5,   6.0, 5.2, 1.0, 5.2, { ampX: 2.8, ampY: 2.8, ampZ: 3.2, freqA: 0.72, phaseA: 2.3, r: 0.72, g: 0.76, b: 0.84, emissive: 0.14, style: 1 });
+    addLift( 19.0, 10.2, -18.5, 5.0, 1.0, 5.0, { ampX: 3.5, ampY: 2.4, ampZ: 2.4, freqA: 0.76, phaseA: 1.4, r: 0.72, g: 0.76, b: 0.84, emissive: 0.14, style: 1 });
+    addLift(-19.0, 10.2, -18.5, 5.0, 1.0, 5.0, { ampX: 3.5, ampY: 2.4, ampZ: 2.4, freqA: 0.69, phaseA: 3.9, r: 0.72, g: 0.76, b: 0.84, emissive: 0.14, style: 1 });
+
+    // Central Spawns
+    crystalSpawns.push({ x:  4.2, y:  8.5, z: -8.0 });
+    crystalSpawns.push({ x: -4.2, y:  8.5, z: -8.0 });
+  }
+
+  function buildAbyssStage() {
+    // LV6: Royal-Purple Void Boss-Rush Citadel
+    spawnPoint.x = 0; spawnPoint.y = 0.5; spawnPoint.z = 13.5;
+    stageBounds.minX = -58; stageBounds.maxX = 58;
+    stageBounds.minZ = -58; stageBounds.maxZ = 58;
+    stageBounds.minY = -26; stageBounds.maxY = 52;
+
+    // 1. Grand Amethyst Sanctum Core (32 x 32)
+    addBox(0, 0, 0, 32, 3.6, 32, 0.28, 0.12, 0.44, 0.06, 0.5, 1);
+    addBox(0, -3.6, 0, 20, 4.4, 20, 0.16, 0.06, 0.26, 0.02, 0, 0);
+
+    // 4 Corner Amethyst Grapple Spires + Cover
+    var cOff = 10.5;
+    var corners = [
+      { sx:  1, sz:  1 }, { sx: -1, sz:  1 },
+      { sx:  1, sz: -1 }, { sx: -1, sz: -1 }
+    ];
+    for (var ci = 0; ci < corners.length; ci++) {
+      var cr = corners[ci];
+      addBox(cr.sx * cOff, 8.8, cr.sz * cOff, 2.5, 8.8, 2.5, 0.42, 0.16, 0.68, 0.18, 0.5, 0);
+      addBox(cr.sx * cOff, 10.2, cr.sz * cOff, 1.5, 1.4, 1.5, 0.86, 0.36, 1.0, 0.92, 0, 0);
+      addJumpPadWithColor(cr.sx * 13.2, 0, cr.sz * 13.2, 23.0, 0.78, 0.34, 1.0);
+    }
+
+    // Low cover monoliths on central sanctum
+    addBox(-6.5, 2.4,  4.0, 2.6, 2.4, 1.4, 0.38, 0.14, 0.58, 0.08, 0.45, 0);
+    addBox( 6.5, 2.4,  4.0, 2.6, 2.4, 1.4, 0.38, 0.14, 0.58, 0.08, 0.45, 0);
+    addBox( 0.0, 2.6, -5.0, 4.8, 2.6, 1.6, 0.38, 0.14, 0.58, 0.08, 0.45, 0);
+
+    // 2. 6 Elevated Void-Crystal Bastions in a Hexagonal Ring
+    for (var bi = 0; bi < 6; bi++) {
+      var ang = bi * (Math.PI / 3) - Math.PI * 0.5;
+      var bx = Math.cos(ang) * 34;
+      var bz = Math.sin(ang) * 34;
+      var by = (bi % 2 === 0) ? 7.5 : 10.5;
+      addBox(bx, by, bz, 12, 2.4, 12, 0.32, 0.13, 0.52, 0.08, 0.5, 1);
+      addBox(bx, by + 7.2, bz, 2.0, 7.2, 2.0, 0.52, 0.18, 0.80, 0.20, 0.4, 0);
+      addBox(bx, by + 8.5, bz, 1.3, 1.3, 1.3, 0.92, 0.40, 1.0, 0.92, 0, 0);
+      addJumpPadWithColor(bx - Math.cos(ang) * 3.6, by, bz - Math.sin(ang) * 3.6, 23.0, 0.78, 0.34, 1.0);
+      crystalSpawns.push({ x: bx + Math.cos(ang) * 2.5, y: by + 1.5, z: bz + Math.sin(ang) * 2.5 });
+      enemySpawns.push({ x: bx, y: by + 5.2, z: bz });
+    }
+
+    // 3. 6 Moving Astral Purple Lifts
+    for (var li = 0; li < 6; li++) {
+      var lang = li * (Math.PI / 3);
+      addLift(
+        Math.cos(lang) * 23, 4.5 + (li % 2) * 3.0, Math.sin(lang) * 23,
+        5.2, 1.0, 5.2,
+        { ampX: 2.4, ampY: 2.8, ampZ: 2.4, freqA: 0.65 + (li % 3) * 0.12, phaseA: li * 1.05, r: 0.38, g: 0.14, b: 0.62, emissive: 0.22, style: 4 }
+      );
+    }
+
+    // 4. 4 High Floating Void Monolith Bars
+    addBox(  0, 16.5, -45, 12, 1.3, 3.2, 0.34, 0.12, 0.56, 0.12, 0.5, 1);
+    addBox(  0, 16.5,  45, 12, 1.3, 3.2, 0.34, 0.12, 0.56, 0.12, 0.5, 1);
+    addBox( 45, 16.5,   0, 3.2, 1.3, 12, 0.34, 0.12, 0.56, 0.12, 0.5, 1);
+    addBox(-45, 16.5,   0, 3.2, 1.3, 12, 0.34, 0.12, 0.56, 0.12, 0.5, 1);
+
+    // Central Sanctum Crystals & Enemy Anchors
+    crystalSpawns.push({ x:  7.5, y: 1.45, z: -7.5 });
+    crystalSpawns.push({ x: -7.5, y: 1.45, z: -7.5 });
+    crystalSpawns.push({ x:  7.5, y: 1.45, z:  7.5 });
+    crystalSpawns.push({ x: -7.5, y: 1.45, z:  7.5 });
+    crystalSpawns.push({ x:  0.0, y: 18.0, z: -45.0 });
+    crystalSpawns.push({ x:  0.0, y: 18.0, z:  45.0 });
+
+    enemySpawns.push({ x:  14.0, y:  6.0, z: -12.0 });
+    enemySpawns.push({ x: -14.0, y:  6.0, z: -12.0 });
+    enemySpawns.push({ x:  14.0, y:  6.0, z:  12.0 });
+    enemySpawns.push({ x: -14.0, y:  6.0, z:  12.0 });
+  }
+
   function buildStage(stageId) {
     clearWorld();
-    currentStage = (stageId === 'forest' || stageId === 'volcano') ? stageId : 'sky';
+    var valid = (stageId === 'forest' || stageId === 'volcano' || stageId === 'pyramid' || stageId === 'fungus' || stageId === 'abyss');
+    currentStage = valid ? stageId : 'sky';
     if (currentStage === 'forest') {
       buildForestStage();
     } else if (currentStage === 'volcano') {
       buildVolcanoStage();
+    } else if (currentStage === 'pyramid') {
+      buildPyramidStage();
+    } else if (currentStage === 'fungus') {
+      buildFungusStage();
+    } else if (currentStage === 'abyss') {
+      buildAbyssStage();
     } else {
       buildSkyStage();
     }
