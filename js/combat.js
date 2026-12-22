@@ -246,6 +246,8 @@
     S.comboTimer = 0;
     S.waveClearTimer = 0;
     S.waveBannerTimer = 0;
+    F.resetCoopStats();
+    if (F.clearBackLobbyCountdown) F.clearBackLobbyCountdown();
 
     var spOff = F.isCoopActive() ? M.getSpawnOffset(M.getMySlot()) : [0, 0];
     S.player.x = W.spawnPoint.x + spOff[0]; S.player.y = W.spawnPoint.y; S.player.z = W.spawnPoint.z + spOff[1];
@@ -297,12 +299,14 @@
       D.wavePill.classList.remove('hidden');
       D.enemiesPill.classList.remove('hidden');
       if (D.coopPlayersPill) D.coopPlayersPill.classList.toggle('hidden', !F.isCoopActive());
+      if (D.coopStatsPanel) D.coopStatsPanel.classList.toggle('hidden', !F.isCoopActive());
     } else {
       F.setupFreeModeDummies();
       D.hudMode.textContent = '練習場';
       D.wavePill.classList.add('hidden');
       D.enemiesPill.classList.add('hidden');
       if (D.coopPlayersPill) D.coopPlayersPill.classList.add('hidden');
+      if (D.coopStatsPanel) D.coopStatsPanel.classList.add('hidden');
       D.waveBanner.textContent = '練習場 — 敵が動かないフリープレイ';
       D.waveBanner.classList.remove('hidden');
       S.waveBannerTimer = 2.4;
@@ -520,8 +524,22 @@
   }
 
   F.damageEnemy = function(e, dmg, fromRemote, killerSlot) {
+    var coop = F.isCoopActive();
+    var coopHost = coop && M.isHost();
+    var prevHp = Math.max(0, e.hp);
+    var dealt = Math.min(prevHp, Math.max(0, dmg));
+    var attackerSlot = coop ? (fromRemote ? (killerSlot || 0) : M.getMySlot()) : 0;
+
     e.hp -= dmg;
     e.hitFlash = 0.14;
+    if (coopHost && e.type !== 4 && dealt > 0 && attackerSlot >= 1 && attackerSlot <= 4) {
+      var dmgPts = Math.round(dealt * 2);
+      S.coopStats[attackerSlot].dmg += dealt;
+      S.coopStats[attackerSlot].score += dmgPts;
+      if (attackerSlot === M.getMySlot()) {
+        S.score = S.coopStats[attackerSlot].score;
+      }
+    }
     if (!fromRemote) {
       S.hitmarkerTimer = 0.12;
       A.hit();
@@ -557,13 +575,22 @@
       }
 
       e.active = false;
-      S.kills++;
       S.combo = Math.min(5.0, S.combo + 0.25);
       S.comboTimer = 5.0;
       var isBossKill = e.type === 3 || e.type === 7 || e.type === 9 || e.type === 11 || e.type === 13 || e.type === 14;
       var basePts = e.type === 14 ? 5000 : (e.type === 13 ? 2800 : (e.type === 11 ? 2400 : (e.type === 9 ? 2200 : (isBossKill ? 1200 : (e.type === 12 ? 300 : (e.type === 10 ? 280 : (e.type === 6 ? 260 : (e.type === 8 ? 210 : (e.type === 5 ? 190 : (e.type === 2 ? 220 : (e.type === 1 ? 160 : 120)))))))))));
       var ptsGained = Math.round(basePts * S.combo);
-      S.score += ptsGained;
+      if (coopHost && attackerSlot >= 1 && attackerSlot <= 4) {
+        S.coopStats[attackerSlot].kills++;
+        S.coopStats[attackerSlot].score += ptsGained;
+        if (attackerSlot === M.getMySlot()) {
+          S.score = S.coopStats[attackerSlot].score;
+          S.kills = S.coopStats[attackerSlot].kills;
+        }
+      } else {
+        S.kills++;
+        S.score += ptsGained;
+      }
       if (!fromRemote) {
         S.player.energy = Math.min(S.player.maxEnergy, S.player.energy + (isBossKill ? 40 : 10));
       }
@@ -607,7 +634,7 @@
       if (D.coopRespawnBanner) D.coopRespawnBanner.classList.remove('hidden');
       if (D.coopRespawnText) D.coopRespawnText.textContent = '味方が戦闘中 — 自由飛行 (WASD+視点 / Space:上昇 / Shift:下降)';
     } else {
-      M.sendGameOver(false, reason || 'hp');
+      M.sendGameOver(false, reason || 'hp', F.serializeCoopStats());
       F.finishGame(false, reason || 'hp');
     }
   }

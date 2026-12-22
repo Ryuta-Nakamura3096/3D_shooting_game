@@ -89,6 +89,235 @@
     F.highlightStageButton(mode);
   }
 
+  F.hidePadVirtualCursor = function() {
+    if (S.padHoveredEl) {
+      S.padHoveredEl.classList.remove('pad-cursor-hover');
+      var prevDesignItem = S.padHoveredEl.closest ? S.padHoveredEl.closest('.skin-design-item') : null;
+      if (prevDesignItem) prevDesignItem.classList.remove('pad-hover');
+      S.padHoveredEl = null;
+    }
+    S.padCursorVisible = false;
+    if (D.padVirtualCursor) D.padVirtualCursor.classList.add('hidden');
+  }
+
+  F.getActivePadContainer = function() {
+    var modalIds = ['guardModal', 'stageDecidedModal', 'controlsModal', 'settingsModal', 'resultModal', 'pauseModal'];
+    for (var i = 0; i < modalIds.length; i++) {
+      var mEl = document.getElementById(modalIds[i]);
+      if (mEl && !mEl.classList.contains('hidden')) return mEl;
+    }
+    if (S.gameState === 'TITLE') return D.titlePage;
+    if (S.gameState === 'NAME_ENTRY') return D.nameScreen;
+    if (S.gameState === 'STAGE_SELECT') return D.stageScreen;
+    if (S.gameState === 'MULTI_ROOM') return D.multiRoomScreen;
+    if (S.gameState === 'MULTI_LOBBY' || S.gameState === 'ARENA_CHAR_SELECT') return D.multiLobbyScreen;
+    if (S.gameState === 'ARENA_STAGE_SELECT' || S.gameState === 'MULTI_STAGE_VOTE') return D.arenaStageScreen;
+    return null;
+  }
+
+  F.getPadFocusables = function(container) {
+    if (!container || !container.querySelectorAll) return [];
+    var raw = container.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    var out = [];
+    for (var i = 0; i < raw.length; i++) {
+      var el = raw[i];
+      if (!el || (el.closest && el.closest('.hidden'))) continue;
+      var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+      if (!rect || rect.width < 2 || rect.height < 2) continue;
+      out.push(el);
+    }
+    return out;
+  }
+
+  F.setPadHoveredElement = function(el, snapCursorToCenter) {
+    if (S.padHoveredEl !== el) {
+      if (S.padHoveredEl) {
+        S.padHoveredEl.classList.remove('pad-cursor-hover');
+        var oldItem = S.padHoveredEl.closest ? S.padHoveredEl.closest('.skin-design-item') : null;
+        if (oldItem) oldItem.classList.remove('pad-hover');
+      }
+      S.padHoveredEl = el || null;
+      if (S.padHoveredEl) {
+        S.padHoveredEl.classList.add('pad-cursor-hover');
+        var newItem = S.padHoveredEl.closest ? S.padHoveredEl.closest('.skin-design-item') : null;
+        if (newItem) newItem.classList.add('pad-hover');
+      }
+    }
+    if (snapCursorToCenter && el && el.getBoundingClientRect) {
+      var r = el.getBoundingClientRect();
+      S.padCursorX = r.left + r.width * 0.5;
+      S.padCursorY = r.top + r.height * 0.5;
+    }
+  }
+
+  F.renderPadCursor = function() {
+    var maxW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    var maxH = typeof window !== 'undefined' ? window.innerHeight : 720;
+    if (S.padCursorX < 6) S.padCursorX = 6;
+    if (S.padCursorX > maxW - 6) S.padCursorX = maxW - 6;
+    if (S.padCursorY < 6) S.padCursorY = 6;
+    if (S.padCursorY > maxH - 6) S.padCursorY = maxH - 6;
+    S.padCursorVisible = true;
+    if (D.padVirtualCursor) {
+      D.padVirtualCursor.style.transform = 'translate3d(' + S.padCursorX.toFixed(1) + 'px,' + S.padCursorY.toFixed(1) + 'px,0)';
+      D.padVirtualCursor.classList.remove('hidden');
+    }
+  }
+
+  F.hitTestPadCursor = function(container) {
+    if (!container) return null;
+    if (typeof document.elementFromPoint !== 'function') return null;
+    var raw = document.elementFromPoint(S.padCursorX, S.padCursorY);
+    if (!raw || !container.contains(raw)) return null;
+    var match = raw.closest ? raw.closest('button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])') : null;
+    return (match && container.contains(match)) ? match : null;
+  }
+
+  F.snapPadCursorDpad = function(dx, dy, container) {
+    var list = F.getPadFocusables(container);
+    if (list.length === 0) return;
+
+    if (!S.padHoveredEl || list.indexOf(S.padHoveredEl) < 0) {
+      // Pick closest to cursor first (or first item)
+      var bestInit = list[0];
+      var bestInitDist = Infinity;
+      for (var ii = 0; ii < list.length; ii++) {
+        var ir = list[ii].getBoundingClientRect();
+        var icx = ir.left + ir.width * 0.5;
+        var icy = ir.top + ir.height * 0.5;
+        var id = (icx - S.padCursorX) * (icx - S.padCursorX) + (icy - S.padCursorY) * (icy - S.padCursorY);
+        if (id < bestInitDist) {
+          bestInitDist = id;
+          bestInit = list[ii];
+        }
+      }
+      F.setPadHoveredElement(bestInit, true);
+      F.renderPadCursor();
+      return;
+    }
+
+    var curRect = S.padHoveredEl.getBoundingClientRect();
+    var cx = curRect.left + curRect.width * 0.5;
+    var cy = curRect.top + curRect.height * 0.5;
+    var best = null;
+    var bestScore = Infinity;
+
+    for (var i = 0; i < list.length; i++) {
+      var cand = list[i];
+      if (cand === S.padHoveredEl) continue;
+      var cr = cand.getBoundingClientRect();
+      var tx = cr.left + cr.width * 0.5;
+      var ty = cr.top + cr.height * 0.5;
+      var vx = tx - cx;
+      var vy = ty - cy;
+      var primary = vx * dx + vy * dy;
+      if (primary <= 4) continue;
+      var ortho = Math.abs(vx * dy + vy * dx);
+      var score = primary + ortho * 2.4;
+      if (score < bestScore) {
+        bestScore = score;
+        best = cand;
+      }
+    }
+
+    if (best) {
+      F.setPadHoveredElement(best, true);
+      F.renderPadCursor();
+    }
+  }
+
+  F.clickPadHoveredElement = function() {
+    var el = S.padHoveredEl;
+    if (!el) return false;
+    var tag = (el.tagName || '').toUpperCase();
+    if (tag === 'INPUT' && el.type !== 'button' && el.type !== 'submit' && el.type !== 'checkbox' && el.type !== 'radio') {
+      if (typeof el.focus === 'function') el.focus();
+      return true;
+    }
+    if (tag === 'SELECT') {
+      if (typeof el.focus === 'function') el.focus();
+      return true;
+    }
+    S.padSyntheticClick = true;
+    try {
+      if (typeof el.click === 'function') el.click();
+    } finally {
+      S.padSyntheticClick = false;
+    }
+    return true;
+  }
+
+  F.pollGamepadMenuCursor = function(gp, dt, container, justPressed) {
+    if (!container) return false;
+
+    // Pick whichever stick (Left or Right) has larger movement beyond deadzone
+    var lx = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
+    var ly = gp.axes && gp.axes.length > 1 ? gp.axes[1] : 0;
+    var rx = gp.axes && gp.axes.length > 2 ? gp.axes[2] : 0;
+    var ry = gp.axes && gp.axes.length > 3 ? gp.axes[3] : 0;
+    var lMag = Math.hypot(lx, ly);
+    var rMag = Math.hypot(rx, ry);
+    var sx = rMag > lMag ? rx : lx;
+    var sy = rMag > lMag ? ry : ly;
+    var mag = Math.max(lMag, rMag);
+
+    var moved = false;
+    if (mag > 0.16) {
+      var norm = Math.min(1, (mag - 0.16) / 0.84);
+      var speed = 680 * (0.28 + 0.72 * norm * norm) * dt;
+      S.padCursorX += (sx / mag) * speed;
+      S.padCursorY += (sy / mag) * speed;
+      F.renderPadCursor();
+      F.setPadHoveredElement(F.hitTestPadCursor(container), false);
+      S.lastInputSource = 'pad';
+      moved = true;
+    }
+
+    // D-Pad 4-way snapping (or range slider step adjustment)
+    var dLeft = F.isPadBtnPressed(gp, 14);
+    var dRight = F.isPadBtnPressed(gp, 15);
+    var dUp = F.isPadBtnPressed(gp, 12);
+    var dDown = F.isPadBtnPressed(gp, 13);
+    var dx = (dRight ? 1 : 0) - (dLeft ? 1 : 0);
+    var dy = (dDown ? 1 : 0) - (dUp ? 1 : 0);
+
+    var dpadEdgeX = dx !== 0 && dx !== S.padDpadLatchX;
+    var dpadEdgeY = dy !== 0 && dy !== S.padDpadLatchY;
+    S.padDpadLatchX = dx;
+    S.padDpadLatchY = dy;
+
+    if (dpadEdgeX || dpadEdgeY) {
+      S.lastInputSource = 'pad';
+      var isRange = S.padHoveredEl && S.padHoveredEl.tagName === 'INPUT' && S.padHoveredEl.type === 'range';
+      if (isRange && dpadEdgeX) {
+        var step = parseFloat(S.padHoveredEl.step) || 1;
+        var min = parseFloat(S.padHoveredEl.min);
+        var max = parseFloat(S.padHoveredEl.max);
+        var cur = parseFloat(S.padHoveredEl.value) || 0;
+        var nextVal = cur + dx * step;
+        if (!isNaN(min)) nextVal = Math.max(min, nextVal);
+        if (!isNaN(max)) nextVal = Math.min(max, nextVal);
+        S.padHoveredEl.value = String(nextVal);
+        if (typeof Event === 'function') S.padHoveredEl.dispatchEvent(new Event('input', { bubbles: true }));
+      } else {
+        F.snapPadCursorDpad(dpadEdgeX ? dx : 0, dpadEdgeY && !dpadEdgeX ? dy : 0, container);
+      }
+      moved = true;
+    }
+
+    if (S.padHoveredEl && !container.contains(S.padHoveredEl)) {
+      F.setPadHoveredElement(null, false);
+    }
+
+    if (justPressed(0) && S.padCursorVisible && S.padHoveredEl) {
+      S.lastInputSource = 'pad';
+      F.clickPadHoveredElement();
+      return true;
+    }
+
+    return moved;
+  }
+
   F.pollGamepad = function(dt) {
     S.padMoveX = 0;
     S.padMoveZ = 0;
@@ -169,118 +398,78 @@
           D.perfPill.classList.toggle('hidden', !S.showPerf);
         }
       }
-    } else if (S.gameState === 'TITLE') {
-      if (justPressed(0) || justPressed(9)) {
-        F.goToNameScreen();
-      }
-    } else if (S.gameState === 'NAME_ENTRY') {
-      if (justPressed(0) || justPressed(9)) {
-        F.goToStageScreen();
-      } else if (justPressed(1)) {
-        F.goToTitleScreen();
-      }
-    } else if (S.gameState === 'STAGE_SELECT') {
-      if (F.isStageModalOpen()) {
-        if (justPressed(1)) F.closeStageModals();
+    } else {
+      var padContainer = F.getActivePadContainer();
+      var cursorClicked = F.pollGamepadMenuCursor(gp, dt, padContainer, justPressed);
+      if (cursorClicked) {
+        if (S.gameState === stateBefore) {
+          for (var ci = 0; ci < 17; ci++) {
+            S.prevPadBtns[ci] = F.isPadBtnPressed(gp, ci) ? 1 : 0;
+          }
+        }
         return;
       }
-      var sx = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
-      var stickHoriz = Math.abs(sx) > 0.55;
-      var stickSwitch = stickHoriz && !S.padMenuStickLatch;
-      S.padMenuStickLatch = stickHoriz;
 
-      if (justPressed(14) || justPressed(15) || stickSwitch) {
-        var gpOrder = ['arena', 'multi', 'free'];
-        var gpIdx = gpOrder.indexOf(S.selectedStage);
-        if (gpIdx < 0) gpIdx = 0;
-        var gpDir = (justPressed(14) || (stickSwitch && sx < 0)) ? -1 : 1;
-        F.highlightStageButton(gpOrder[(gpIdx + gpDir + gpOrder.length) % gpOrder.length], true);
-      }
-      if (justPressed(0) || justPressed(9)) {
-        F.startStage(S.selectedStage);
-      } else if (justPressed(1)) {
-        F.goToNameScreen();
-      }
-    } else if (S.gameState === 'ARENA_CHAR_SELECT') {
-      var cx = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
-      var cHoriz = Math.abs(cx) > 0.55;
-      var cSwitch = cHoriz && !S.padMenuStickLatch;
-      S.padMenuStickLatch = cHoriz;
-
-      if (justPressed(14) || (cSwitch && cx < 0)) {
-        S.soloDesign = (S.soloDesign + 2) % 3;
-        F.applyCharacterDesignStats(S.soloDesign);
-        F.renderLobbyUI();
-      } else if (justPressed(15) || (cSwitch && cx > 0)) {
-        S.soloDesign = (S.soloDesign + 1) % 3;
-        F.applyCharacterDesignStats(S.soloDesign);
-        F.renderLobbyUI();
-      }
-      if (justPressed(2)) {
-        S.soloColor = (S.soloColor + 1) % 7;
-        F.renderLobbyUI();
-      }
-      if (justPressed(0) || justPressed(9)) {
-        F.goToArenaStageScreen();
-      } else if (justPressed(1)) {
-        F.goToStageScreen();
-      }
-    } else if (S.gameState === 'ARENA_STAGE_SELECT' || S.gameState === 'MULTI_STAGE_VOTE') {
-      var ax = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
-      var aHoriz = Math.abs(ax) > 0.55;
-      var aSwitch = aHoriz && !S.padMenuStickLatch;
-      S.padMenuStickLatch = aHoriz;
-
-      if (justPressed(14) || (aSwitch && ax < 0)) {
-        F.cycleArenaMap(-1);
-      } else if (justPressed(15) || (aSwitch && ax > 0)) {
-        F.cycleArenaMap(1);
-      }
-      if (justPressed(0) || justPressed(9)) {
-        F.startArenaMap(S.selectedArenaMap);
-      } else if (justPressed(1)) {
-        if (S.gameState === 'MULTI_STAGE_VOTE') {
-          F.stopMultiTimers();
-          if (M) M.disconnect();
-          F.resetArenaStageScreenToSolo();
-          F.goToMultiRoomScreen();
-        } else {
-          F.goToArenaCharScreen();
+      if (S.gameState === 'TITLE') {
+        if (justPressed(0) || justPressed(9)) {
+          F.goToNameScreen();
         }
-      }
-    } else if (S.gameState === 'PAUSED') {
-      if (justPressed(0) || justPressed(9) || justPressed(1)) {
-        F.enterPlaying();
-      } else if (justPressed(3)) {
-        if (F.isCoopActive()) M.sendBackLobby();
-        else if (S.gameMode === 'arena') F.goToArenaCharScreen();
-      } else if (justPressed(2) && !F.isCoopActive()) {
-        F.resetRun(S.gameMode);
-        F.enterPlaying();
-      }
-    } else if (S.gameState === 'RESULT') {
-      if (justPressed(0) || justPressed(9)) {
-        if (F.isCoopActive()) {
-          M.sendBackLobby();
-        } else if (S.gameMode === 'arena') {
-          F.goToArenaCharScreen();
-        } else {
+      } else if (S.gameState === 'NAME_ENTRY') {
+        if (justPressed(0) || justPressed(9)) {
+          F.goToStageScreen();
+        } else if (justPressed(1)) {
+          F.goToTitleScreen();
+        }
+      } else if (S.gameState === 'STAGE_SELECT') {
+        if (F.isStageModalOpen()) {
+          if (justPressed(1)) F.closeStageModals();
+        } else if (justPressed(0) || justPressed(9)) {
+          F.startStage(S.selectedStage);
+        } else if (justPressed(1)) {
+          F.goToNameScreen();
+        }
+      } else if (S.gameState === 'MULTI_ROOM') {
+        if (justPressed(1)) F.goToStageScreen();
+      } else if (S.gameState === 'ARENA_CHAR_SELECT') {
+        if (justPressed(2)) {
+          S.soloColor = (S.soloColor + 1) % 7;
+          F.renderLobbyUI();
+        }
+        if (justPressed(0) || justPressed(9)) {
+          F.goToArenaStageScreen();
+        } else if (justPressed(1)) {
+          F.goToStageScreen();
+        }
+      } else if (S.gameState === 'MULTI_LOBBY') {
+        if (justPressed(1)) {
+          if (M) M.disconnect();
+          F.goToMultiRoomScreen();
+        }
+      } else if (S.gameState === 'ARENA_STAGE_SELECT' || S.gameState === 'MULTI_STAGE_VOTE') {
+        if (justPressed(0) || justPressed(9)) {
+          F.startArenaMap(S.selectedArenaMap);
+        } else if (justPressed(1)) {
+          if (S.gameState === 'MULTI_STAGE_VOTE') {
+            F.stopMultiTimers();
+            if (M) M.disconnect();
+            F.resetArenaStageScreenToSolo();
+            F.goToMultiRoomScreen();
+          } else {
+            F.goToArenaCharScreen();
+          }
+        }
+      } else if (S.gameState === 'PAUSED') {
+        if (justPressed(9) || justPressed(1) || (justPressed(0) && !S.padHoveredEl)) {
+          F.enterPlaying();
+        } else if (justPressed(3)) {
+          if (F.isCoopActive()) M.sendBackLobby();
+          else if (S.gameMode === 'arena') F.goToArenaCharScreen();
+        } else if (justPressed(2) && !F.isCoopActive()) {
           F.resetRun(S.gameMode);
           F.enterPlaying();
         }
-      } else if (justPressed(2) && !F.isCoopActive()) {
-        F.resetRun(S.gameMode);
-        F.enterPlaying();
-      } else if (justPressed(3) && !document.getElementById('nextStageBtn').classList.contains('hidden')) {
-        var nextMap = F.getNextArenaMap(S.currentArenaMap);
-        if (nextMap && !F.isCoopActive()) {
-          D.resultModal.classList.add('hidden');
-          F.startArenaMap(nextMap);
-        }
-      } else if (justPressed(1)) {
-        if (F.isCoopActive()) M.sendBackLobby();
-        else if (S.gameMode === 'arena') F.goToArenaCharScreen();
-        else F.goToStageScreen();
+      } else if (S.gameState === 'RESULT') {
+        // Result screen requires explicit virtual cursor / D-Pad selection + A click (no instant blind exit)
       }
     }
 
@@ -292,7 +481,7 @@
   }
 
   F.isMenuPadState = function() {
-    return S.gameState === 'TITLE' || S.gameState === 'NAME_ENTRY' || S.gameState === 'STAGE_SELECT' || S.gameState === 'ARENA_CHAR_SELECT' || S.gameState === 'ARENA_STAGE_SELECT' || S.gameState === 'MULTI_ROOM' || S.gameState === 'MULTI_LOBBY' || S.gameState === 'MULTI_STAGE_VOTE';
+    return S.gameState !== 'PLAYING';
   }
 
   F.updateGamepadBadge = function() {
@@ -316,6 +505,7 @@
       F.startPadMenuPoll();
     } else if (!found) {
       F.stopPadMenuPoll();
+      F.hidePadVirtualCursor();
     }
   }
 
@@ -324,7 +514,10 @@
       S.padMenuRafId = 0;
       return;
     }
-    F.pollGamepad(0.016);
+    // Avoid double-polling when the main loop (F.tick) is already polling during PAUSED/RESULT
+    if (!(S.rafId && (S.gameState === 'PAUSED' || S.gameState === 'RESULT'))) {
+      F.pollGamepad(0.016);
+    }
     if (S.padMenuRafId && F.isMenuPadState()) {
       S.padMenuRafId = requestAnimationFrame(F.padMenuTick);
     }

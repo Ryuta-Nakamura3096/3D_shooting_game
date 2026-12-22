@@ -253,7 +253,16 @@
         cr.active = false;
         cr.respawnTimer = 18.0;
         S.player.energy = Math.min(S.player.maxEnergy, S.player.energy + 30);
-        S.score += Math.round(100 * S.combo);
+        var crysPts = Math.round(100 * S.combo);
+        if (coop) {
+          var myCrysSlot = M.getMySlot();
+          if (myCrysSlot >= 1 && myCrysSlot <= 4) {
+            S.coopStats[myCrysSlot].score += crysPts;
+            S.score = S.coopStats[myCrysSlot].score;
+          }
+        } else {
+          S.score += crysPts;
+        }
         S.combo = Math.min(5.0, S.combo + 0.15);
         S.comboTimer = 5.0;
         F.spawnBurst(cr.x, cr.y, cr.z, 10, 5.5, 0.22, 0.35, 0.3, 1.0, 0.65, 2);
@@ -759,11 +768,23 @@
         if (S.wave === 5) {
           if (S.waveClearTimer === 0) {
             A.waveClear();
-            S.score += 1000;
+            if (coop) {
+              var metas = M.getPlayersMeta();
+              for (var mi = 0; mi < metas.length; mi++) {
+                var ms = metas[mi].slot;
+                if (ms >= 1 && ms <= 4) S.coopStats[ms].score += 1000;
+              }
+              var myHostSlot = M.getMySlot();
+              if (myHostSlot >= 1 && myHostSlot <= 4) {
+                S.score = S.coopStats[myHostSlot].score;
+              }
+            } else {
+              S.score += 1000;
+            }
           }
           S.waveClearTimer += dt;
           if (S.waveClearTimer >= 1.4) {
-            if (coop) M.sendGameOver(true, 'clear');
+            if (coop) M.sendGameOver(true, 'clear', F.serializeCoopStats());
             F.finishGame(true);
             return;
           }
@@ -794,7 +815,7 @@
           M.sendEnemyBolts(P.coopBoltBatch);
           P.coopBoltBatch.length = 0;
         }
-        M.tickSendEnemySnapshot(nowMs, S.wave, S.score, S.kills, P.enemies, C.MAX_ENEMIES);
+        M.tickSendEnemySnapshot(nowMs, S.wave, S.score, S.kills, P.enemies, C.MAX_ENEMIES, F.serializeCoopStats());
       }
     }
 

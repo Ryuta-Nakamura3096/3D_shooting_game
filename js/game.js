@@ -126,11 +126,18 @@
         },
         onLobbyReset: function () {
           S.isCoopSession = false;
+          F.clearBackLobbyCountdown();
           if (D.coopPlayersPill) D.coopPlayersPill.classList.add('hidden');
+          if (D.coopStatsPanel) D.coopStatsPanel.classList.add('hidden');
           if (D.coopRespawnBanner) D.coopRespawnBanner.classList.add('hidden');
           F.stopMultiTimers();
           F.resetArenaStageScreenToSolo();
           F.goToMultiLobbyScreen();
+        },
+        onBackLobbyWait: function (deadline, slots, total) {
+          if (F.isCoopActive()) {
+            F.startBackLobbyCountdown(deadline, slots, total);
+          }
         },
         onVoteStart: function (deadline) {
           F.goToMultiStageVoteScreen(deadline);
@@ -155,7 +162,7 @@
         },
         onPeerLeft: function () {
           if (S.gameState === 'PLAYING' && !S.localAlive && !M.hasAliveTeammate()) {
-            M.sendGameOver(false, 'hp');
+            M.sendGameOver(false, 'hp', F.serializeCoopStats());
             F.finishGame(false, 'hp');
           }
         },
@@ -169,8 +176,12 @@
         onEnemySnapshot: function (snap) {
           if (!F.isCoopActive() || M.isHost()) return;
           if (typeof snap.w === 'number') S.wave = snap.w;
-          if (typeof snap.sc === 'number') S.score = snap.sc;
-          if (typeof snap.kl === 'number') S.kills = snap.kl;
+          if (Array.isArray(snap.ps)) {
+            F.applyCoopStatsSnapshot(snap.ps);
+          } else {
+            if (typeof snap.sc === 'number') S.score = snap.sc;
+            if (typeof snap.kl === 'number') S.kills = snap.kl;
+          }
           var present = new Uint8Array(C.MAX_ENEMIES);
           var list = snap.e || [];
           for (var li = 0; li < list.length; li++) {
@@ -228,6 +239,11 @@
             P.coopSnapTargets[idx].active = false;
           }
           var isBossKill = msg.ty === 3 || msg.ty === 7 || msg.ty === 9 || msg.ty === 11 || msg.ty === 13 || msg.ty === 14;
+          if (!M.isHost() && msg.ks === M.getMySlot()) {
+            S.player.energy = Math.min(S.player.maxEnergy, S.player.energy + (isBossKill ? 40 : 10));
+            S.combo = Math.min(5.0, S.combo + 0.25);
+            S.comboTimer = 5.0;
+          }
           var colR = (msg.ty === 14 || msg.ty === 13 || msg.ty === 12) ? 0.88 : ((msg.ty === 11 || msg.ty === 10) ? 1.0 : (msg.ty === 7 ? 0.30 : (msg.ty === 5 ? 0.25 : (msg.ty === 8 ? 0.72 : 1.0))));
           var colG = (msg.ty === 14) ? 0.24 : ((msg.ty === 13 || msg.ty === 12) ? 0.78 : ((msg.ty === 11 || msg.ty === 10) ? 0.86 : (msg.ty === 7 ? 0.98 : (msg.ty === 5 ? 0.95 : (msg.ty === 8 ? 0.96 : (msg.ty === 3 ? 0.35 : (msg.ty === 9 ? 0.38 : 0.45)))))));
           var colB = (msg.ty === 14) ? 1.0 : ((msg.ty === 13 || msg.ty === 12) ? 0.96 : ((msg.ty === 11 || msg.ty === 10) ? 0.22 : (msg.ty === 7 ? 0.50 : (msg.ty === 5 ? 0.42 : (msg.ty === 8 ? 0.22 : (msg.ty === 3 ? 0.85 : (msg.ty === 9 ? 0.08 : 0.16)))))));
@@ -249,17 +265,20 @@
             A.explode();
           }
         },
-        onCrystalPicked: function (idx) {
+        onCrystalPicked: function (idx, pickerSlot) {
           if (idx >= 0 && idx < P.crystals.length && P.crystals[idx].active) {
             var cr = P.crystals[idx];
             cr.active = false;
             cr.respawnTimer = 18.0;
             F.spawnBurst(cr.x, cr.y, cr.z, 10, 5.5, 0.22, 0.35, 0.3, 1.0, 0.65, 2);
           }
+          if (F.isCoopActive() && M.isHost() && pickerSlot >= 1 && pickerSlot <= 4 && pickerSlot !== M.getMySlot()) {
+            S.coopStats[pickerSlot].score += Math.round(100 * S.combo);
+          }
         },
         onPlayerStatus: function () {
           if (F.isCoopActive() && S.gameState === 'PLAYING' && !S.localAlive && !M.hasAliveTeammate()) {
-            M.sendGameOver(false, 'hp');
+            M.sendGameOver(false, 'hp', F.serializeCoopStats());
             F.finishGame(false, 'hp');
           }
         },
@@ -273,8 +292,9 @@
             F.spawnBurst(msg.x, msg.y + 0.1, msg.z, 8, 4.5, 0.18, 0.3, 0.25, 0.92, 1.0, 2);
           }
         },
-        onGameOver: function (victory, reason) {
+        onGameOver: function (victory, reason, stats) {
           if (F.isCoopActive() && S.gameState !== 'RESULT') {
+            if (Array.isArray(stats)) F.applyCoopStatsSnapshot(stats);
             F.finishGame(victory, reason);
           }
         },
@@ -283,7 +303,9 @@
         },
         onDisconnected: function () {
           S.isCoopSession = false;
+          F.clearBackLobbyCountdown();
           if (D.coopPlayersPill) D.coopPlayersPill.classList.add('hidden');
+          if (D.coopStatsPanel) D.coopStatsPanel.classList.add('hidden');
           if (D.coopRespawnBanner) D.coopRespawnBanner.classList.add('hidden');
           if (S.gameState === 'MULTI_LOBBY' || S.gameState === 'MULTI_STAGE_VOTE' || S.gameState === 'PLAYING' || S.gameState === 'PAUSED' || S.gameState === 'RESULT') {
             F.stopMultiTimers();

@@ -334,6 +334,13 @@
         return;
       }
 
+      case 'backLobbyWait': {
+        if (callbacks.onBackLobbyWait) {
+          callbacks.onBackLobbyWait(msg.deadline || (serverNow() + 5000), msg.slots || [], msg.total || 0);
+        }
+        return;
+      }
+
       case 'peerLeft': {
         var prevHost = hostSlot;
         var pState = msg.state || {};
@@ -475,7 +482,7 @@
       }
 
       case 'crys': {
-        if (callbacks.onCrystalPicked) callbacks.onCrystalPicked(msg.i);
+        if (callbacks.onCrystalPicked) callbacks.onCrystalPicked(msg.i, msg.s);
         return;
       }
 
@@ -489,7 +496,7 @@
       }
 
       case 'over': {
-        if (callbacks.onGameOver) callbacks.onGameOver(!!msg.v, msg.r || 'hp');
+        if (callbacks.onGameOver) callbacks.onGameOver(!!msg.v, msg.r || 'hp', msg.st || null);
         return;
       }
     }
@@ -918,8 +925,10 @@
     sendCrystalPicked: function (idx) {
       return sendJson({ t: 'crys', i: idx });
     },
-    sendGameOver: function (victory, reason) {
-      return sendJson({ t: 'over', v: !!victory, r: reason || 'hp' });
+    sendGameOver: function (victory, reason, stats) {
+      var payload = { t: 'over', v: !!victory, r: reason || 'hp' };
+      if (stats) payload.st = stats;
+      return sendJson(payload);
     },
 
     tickSendPlayerState: function (nowMs, player, alive) {
@@ -948,7 +957,7 @@
       sendJson(msg);
     },
 
-    tickSendEnemySnapshot: function (nowMs, wave, score, kills, enemies, maxEnemies) {
+    tickSendEnemySnapshot: function (nowMs, wave, score, kills, enemies, maxEnemies, playerStats) {
       if (!active || !connected || phase !== 'playing' || !this.isHost()) return;
       if (nowMs - lastSnapSendAt < 66) return; // 15 Hz
       lastSnapSendAt = nowMs;
@@ -964,7 +973,9 @@
           +e.chargeTime.toFixed(2)
         ]);
       }
-      sendJson({ t: 'snap', w: wave, sc: Math.round(score), kl: kills, e: list });
+      var snapPayload = { t: 'snap', w: wave, sc: Math.round(score), kl: kills, e: list };
+      if (playerStats) snapPayload.ps = playerStats;
+      sendJson(snapPayload);
     },
 
     updateRemote: function (dt) {

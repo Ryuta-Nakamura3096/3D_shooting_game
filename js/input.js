@@ -48,7 +48,12 @@
     });
 
     document.addEventListener('mousemove', function (e) {
-      if (S.gameState !== 'PLAYING' || document.pointerLockElement !== D.canvas) return;
+      if (S.gameState !== 'PLAYING') {
+        S.lastInputSource = 'kb';
+        if (S.padCursorVisible && F.hidePadVirtualCursor) F.hidePadVirtualCursor();
+        return;
+      }
+      if (document.pointerLockElement !== D.canvas) return;
       S.lastInputSource = 'kb';
       var s = 0.0021 * S.settings.sens;
       S.player.yaw -= e.movementX * s;
@@ -85,6 +90,21 @@
     D.canvas.addEventListener('contextmenu', function (e) {
       e.preventDefault();
     });
+
+    // Strictly block keyboard input on the Clear / Game Over result screen
+    window.addEventListener('keydown', function (e) {
+      if (S.gameState === 'RESULT') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    window.addEventListener('keyup', function (e) {
+      if (S.gameState === 'RESULT') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
 
     window.addEventListener('keydown', function (e) {
       var code = e.code;
@@ -629,8 +649,10 @@
     document.getElementById('pauseStageBtn').addEventListener('click', function () {
       if (F.isCoopActive()) {
         S.isCoopSession = false;
+        F.clearBackLobbyCountdown();
         if (M) M.disconnect();
         if (D.coopPlayersPill) D.coopPlayersPill.classList.add('hidden');
+        if (D.coopStatsPanel) D.coopStatsPanel.classList.add('hidden');
         if (D.coopRespawnBanner) D.coopRespawnBanner.classList.add('hidden');
         F.goToMultiRoomScreen();
         return;
@@ -642,14 +664,17 @@
     document.getElementById('backTitleBtn').addEventListener('click', function () {
       if (F.isCoopActive()) {
         S.isCoopSession = false;
+        F.clearBackLobbyCountdown();
         if (M) M.disconnect();
         if (D.coopPlayersPill) D.coopPlayersPill.classList.add('hidden');
+        if (D.coopStatsPanel) D.coopStatsPanel.classList.add('hidden');
         if (D.coopRespawnBanner) D.coopRespawnBanner.classList.add('hidden');
       }
       F.goToTitleScreen();
     });
 
-    document.getElementById('resultCharBtn').addEventListener('click', function () {
+    document.getElementById('resultCharBtn').addEventListener('click', function (e) {
+      if (e && e.detail === 0 && !S.padSyntheticClick) return;
       if (F.isCoopActive()) {
         M.sendBackLobby();
         return;
@@ -657,7 +682,8 @@
       F.goToArenaCharScreen();
     });
 
-    document.getElementById('retryBtn').addEventListener('click', function () {
+    document.getElementById('retryBtn').addEventListener('click', function (e) {
+      if (e && e.detail === 0 && !S.padSyntheticClick) return;
       if (F.isCoopActive()) {
         M.sendBackLobby();
         return;
@@ -668,7 +694,8 @@
 
     var nextStageBtn = document.getElementById('nextStageBtn');
     if (nextStageBtn) {
-      nextStageBtn.addEventListener('click', function () {
+      nextStageBtn.addEventListener('click', function (e) {
+        if (e && e.detail === 0 && !S.padSyntheticClick) return;
         var nextMap = F.getNextArenaMap(S.currentArenaMap);
         if (!nextMap || F.isCoopActive()) return;
         D.resultModal.classList.add('hidden');
@@ -676,11 +703,14 @@
       });
     }
 
-    document.getElementById('resultStageBtn').addEventListener('click', function () {
+    document.getElementById('resultStageBtn').addEventListener('click', function (e) {
+      if (e && e.detail === 0 && !S.padSyntheticClick) return;
       if (F.isCoopActive()) {
         S.isCoopSession = false;
+        F.clearBackLobbyCountdown();
         if (M) M.disconnect();
         if (D.coopPlayersPill) D.coopPlayersPill.classList.add('hidden');
+        if (D.coopStatsPanel) D.coopStatsPanel.classList.add('hidden');
         if (D.coopRespawnBanner) D.coopRespawnBanner.classList.add('hidden');
         F.goToMultiRoomScreen();
         return;
@@ -689,11 +719,14 @@
       else F.goToStageScreen();
     });
 
-    document.getElementById('resultTitleBtn').addEventListener('click', function () {
+    document.getElementById('resultTitleBtn').addEventListener('click', function (e) {
+      if (e && e.detail === 0 && !S.padSyntheticClick) return;
       if (F.isCoopActive()) {
         S.isCoopSession = false;
+        F.clearBackLobbyCountdown();
         if (M) M.disconnect();
         if (D.coopPlayersPill) D.coopPlayersPill.classList.add('hidden');
+        if (D.coopStatsPanel) D.coopStatsPanel.classList.add('hidden');
         if (D.coopRespawnBanner) D.coopRespawnBanner.classList.add('hidden');
       }
       F.goToTitleScreen();
