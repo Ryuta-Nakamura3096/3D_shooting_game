@@ -7,6 +7,10 @@
   var M = window.SkyMulti;
 
   // Constants
+  // Version display: increment patch (3rd number: 2.4.22, 2.4.23, ...) by +1 on each future minor-update change.
+  // Do NOT change major/minor (1st/2nd numbers) unless explicitly instructed by the user.
+  var GAME_VERSION = 'ver 2.4.21';
+
   var PLAYER_RADIUS = 0.42;
   var PLAYER_HEIGHT = 2.35;
   var EYE_HEIGHT = 2.15;
@@ -50,6 +54,8 @@
   // DOM References
   var menuBackdrop = document.getElementById('menuBackdrop');
   var menuGamepadBadge = document.getElementById('menuGamepadBadge');
+  var appVersionBadge = document.getElementById('appVersionBadge');
+  if (appVersionBadge) appVersionBadge.textContent = GAME_VERSION;
   var titlePage = document.getElementById('titlePage');
   var titleLogoEl = document.querySelector('.title-logo');
   var titleStartBtn = document.getElementById('titleStartBtn');
@@ -927,6 +933,7 @@
       if (menuBackdrop) menuBackdrop.classList.remove('hidden');
       hideAllMenuScreens();
       arenaStageScreen.classList.remove('hidden');
+      if (appVersionBadge) appVersionBadge.classList.remove('hidden');
       gameState = 'MULTI_STAGE_VOTE';
       syncPadButtonsSnapshot();
       afterShow();
@@ -1063,6 +1070,7 @@
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
     if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
+    if (appVersionBadge) appVersionBadge.classList.remove('hidden');
 
     var afterShow = function () {
       if (padConnected) startPadMenuPoll();
@@ -1105,6 +1113,7 @@
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
     if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
+    if (appVersionBadge) appVersionBadge.classList.remove('hidden');
     renderLobbyUI();
 
     var afterShow = function () {
@@ -1143,6 +1152,7 @@
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
     if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
+    if (appVersionBadge) appVersionBadge.classList.remove('hidden');
     renderLobbyUI();
 
     var afterShow = function () {
@@ -1318,6 +1328,7 @@
 
     if (menuBackdrop) menuBackdrop.classList.add('hidden');
     if (menuGamepadBadge) menuGamepadBadge.classList.add('hidden');
+    if (appVersionBadge) appVersionBadge.classList.add('hidden');
     hideAllMenuScreens();
     gameScreen.classList.remove('hidden');
     stopPadMenuPoll();
@@ -1358,6 +1369,7 @@
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
     if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
+    if (appVersionBadge) appVersionBadge.classList.remove('hidden');
 
     var afterShow = function () {
       if (playerNameInput && lastInputSource !== 'pad') {
@@ -1410,6 +1422,7 @@
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
     if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
+    if (appVersionBadge) appVersionBadge.classList.remove('hidden');
 
     var afterShow = function () {
       if (padConnected) startPadMenuPoll();
@@ -1454,6 +1467,7 @@
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
     if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
+    if (appVersionBadge) appVersionBadge.classList.remove('hidden');
 
     var afterShow = function () {
       if (padConnected) startPadMenuPoll();
@@ -1496,6 +1510,7 @@
     hudEl.classList.add('hidden');
     gameScreen.classList.add('hidden');
     if (menuGamepadBadge) menuGamepadBadge.classList.remove('hidden');
+    if (appVersionBadge) appVersionBadge.classList.remove('hidden');
 
     var afterShow = function () {
       if (padConnected) startPadMenuPoll();
@@ -4326,6 +4341,7 @@
       guardModal.classList.remove('hidden');
       if (menuBackdrop) menuBackdrop.classList.add('hidden');
       if (menuGamepadBadge) menuGamepadBadge.classList.add('hidden');
+    if (appVersionBadge) appVersionBadge.classList.add('hidden');
       titlePage.classList.add('hidden');
       nameScreen.classList.add('hidden');
       stageScreen.classList.add('hidden');
