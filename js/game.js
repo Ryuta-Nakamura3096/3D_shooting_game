@@ -248,7 +248,9 @@
           var colG = (msg.ty === 14) ? 0.24 : ((msg.ty === 13 || msg.ty === 12) ? 0.78 : ((msg.ty === 11 || msg.ty === 10) ? 0.86 : (msg.ty === 7 ? 0.98 : (msg.ty === 5 ? 0.95 : (msg.ty === 8 ? 0.96 : (msg.ty === 3 ? 0.35 : (msg.ty === 9 ? 0.38 : 0.45)))))));
           var colB = (msg.ty === 14) ? 1.0 : ((msg.ty === 13 || msg.ty === 12) ? 0.96 : ((msg.ty === 11 || msg.ty === 10) ? 0.22 : (msg.ty === 7 ? 0.50 : (msg.ty === 5 ? 0.42 : (msg.ty === 8 ? 0.22 : (msg.ty === 3 ? 0.85 : (msg.ty === 9 ? 0.08 : 0.16)))))));
           F.spawnBurst(msg.x, msg.y, msg.z, msg.ty === 14 ? 56 : (isBossKill ? 38 : 16), 10, 0.34, 0.5, colR, colG, colB, 10);
-          A.explode();
+          var killDist = F.distToPlayer(msg.x, msg.y, msg.z);
+          if (isBossKill) A.bossDefeat(killDist);
+          else A.enemyDown(killDist);
         },
         onWaveEvent: function (msg) {
           if (!F.isCoopActive()) return;

@@ -607,5 +607,9 @@
     out[2] = -cy * cp;
   }
 
+  F.distToPlayer = function(x, y, z) {
+    return Math.hypot(x - S.player.x, y - (S.player.y + C.EYE_HEIGHT), z - S.player.z);
+  }
+
   F.rebuildCrystals();
 })();

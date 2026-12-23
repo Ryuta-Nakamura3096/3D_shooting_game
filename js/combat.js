@@ -457,7 +457,7 @@
         if (F.isCoopActive() && !M.isHost()) {
           e.hitFlash = 0.14;
           S.hitmarkerTimer = 0.12;
-          A.hit();
+          A.hit(F.distToPlayer(e.x, e.y, e.z));
           M.sendEnemyHit(k, pDmg, kvx, kvy, kvz);
         } else {
           F.damageEnemy(e, pDmg);
@@ -528,6 +528,7 @@
     var coopHost = coop && M.isHost();
     var prevHp = Math.max(0, e.hp);
     var dealt = Math.min(prevHp, Math.max(0, dmg));
+    var enemyDist = F.distToPlayer(e.x, e.y, e.z);
     var attackerSlot = coop ? (fromRemote ? (killerSlot || 0) : M.getMySlot()) : 0;
 
     e.hp -= dmg;
@@ -542,7 +543,9 @@
     }
     if (!fromRemote) {
       S.hitmarkerTimer = 0.12;
-      A.hit();
+      if (e.hp > 0 && dealt > 0) {
+        A.hit(enemyDist);
+      }
     }
 
     // LV6 Final Boss Phase 2 Transformation at 50% HP
@@ -563,6 +566,7 @@
       if (e.type === 4) {
         // Free mode dummy respawns after 2.5s
         F.spawnBurst(e.x, e.y, e.z, 14, 7.5, 0.28, 0.4, 0.25, 0.95, 1.0, 8);
+        A.enemyDown(enemyDist);
         e.hp = 0;
         e.active = false;
         setTimeout(function () {
@@ -599,7 +603,8 @@
       var colG = (e.type === 14) ? 0.24 : ((e.type === 13 || e.type === 12) ? 0.78 : ((e.type === 11 || e.type === 10) ? 0.86 : (e.type === 7 ? 0.98 : (e.type === 5 ? 0.95 : (e.type === 8 ? 0.96 : (e.type === 3 ? 0.35 : (e.type === 9 ? 0.38 : 0.45)))))));
       var colB = (e.type === 14) ? 1.0 : ((e.type === 13 || e.type === 12) ? 0.96 : ((e.type === 11 || e.type === 10) ? 0.22 : (e.type === 7 ? 0.50 : (e.type === 5 ? 0.42 : (e.type === 8 ? 0.22 : (e.type === 3 ? 0.85 : (e.type === 9 ? 0.08 : 0.16)))))));
       F.spawnBurst(e.x, e.y, e.z, e.type === 14 ? 56 : (isBossKill ? 38 : 16), 10, 0.34, 0.5, colR, colG, colB, 10);
-      A.explode();
+      if (isBossKill) A.bossDefeat(enemyDist);
+      else A.enemyDown(enemyDist);
 
       if (F.isCoopActive() && M.isHost()) {
         var eIdx = P.enemies.indexOf(e);

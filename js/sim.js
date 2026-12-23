@@ -310,7 +310,7 @@
             var hitIdx = P.enemies.indexOf(hitEnemy);
             hitEnemy.hitFlash = 0.14;
             S.hitmarkerTimer = 0.12;
-            A.hit();
+            A.hit(F.distToPlayer(hitEnemy.x, hitEnemy.y, hitEnemy.z));
             if (hitIdx >= 0) M.sendEnemyHit(hitIdx, S.playerPulseDamage, 0, 0, 0);
           } else {
             F.damageEnemy(hitEnemy, S.playerPulseDamage);
