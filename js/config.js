@@ -9,11 +9,12 @@
   // Version display: increment patch (3rd number: 3.5.23, 3.5.24, ...) by +1 on each future minor-update change.
   // Do NOT change major/minor (1st/2nd numbers) unless explicitly instructed by the user.
   var C = {
-    GAME_VERSION: 'ver 3.8.24',
+    GAME_VERSION: 'ver 3.9.24',
 
     PLAYER_RADIUS: 0.42,
     PLAYER_HEIGHT: 2.35,
     EYE_HEIGHT: 2.15,
+    AUTO_STEP_HEIGHT: 0.65,
     HEAL_COOLDOWN: 1.5,
     HEAL_HOLD_TIME: 0.5,
     GRAVITY: 26.0,
@@ -21,15 +22,17 @@
     BASE_PULSE_DAMAGE: 18,
     BASE_PLASMA_DAMAGE: 78,
     BASE_WALK_SPEED: 11.5,
+    BASE_JUMP_VEL: 14.82,
+    BASE_DOUBLE_JUMP_VEL: 14.56,
 
     CHAR_STAT_PRESETS: [
-      { name: 'STRIKER', hpMult: 1.0, atkMult: 1.0, spdMult: 1.0 },
-      { name: 'VANGUARD', hpMult: 2.0, atkMult: 0.5, spdMult: 0.75 },
-      { name: 'PHANTOM', hpMult: 0.75, atkMult: 2.0, spdMult: 1.2 }
+      { name: 'STRIKER', hpMult: 1.0, atkMult: 1.0, spdMult: 1.0, jumpMult: 1.0 },
+      { name: 'VANGUARD', hpMult: 2.0, atkMult: 0.5, spdMult: 0.75, jumpMult: 1.0 },
+      { name: 'PHANTOM', hpMult: 0.75, atkMult: 2.0, spdMult: 1.2, jumpMult: 1.0 }
     ],
 
-    JUMP_VEL: 11.4,
-    DOUBLE_JUMP_VEL: 11.2,
+    JUMP_VEL: 14.82,
+    DOUBLE_JUMP_VEL: 14.56,
     COYOTE_MAX: 0.12,
     GRAPPLE_RANGE: 48.0,
     GHOST_SPEED: 16.0,
@@ -221,10 +224,13 @@
     charHpMult: 1.0,
     charAtkMult: 1.0,
     charSpdMult: 1.0,
+    charJumpMult: 1.0,
     playerMaxHp: C.BASE_MAX_HP,
     playerPulseDamage: C.BASE_PULSE_DAMAGE,
     playerPlasmaDamage: C.BASE_PLASMA_DAMAGE,
     playerWalkSpeed: C.BASE_WALK_SPEED,
+    playerJumpVel: C.BASE_JUMP_VEL,
+    playerDoubleJumpVel: C.BASE_DOUBLE_JUMP_VEL,
 
     multiVoteInterval: 0,
     multiCountdownInterval: 0,
@@ -505,6 +511,26 @@
     }
   }
 
+  F.getCharacterJumpMultiplier = function(designId) {
+    var idx = (designId === 1 || designId === 2) ? designId : 0;
+    var spec = (M && M.getDesignSpec) ? M.getDesignSpec(idx) : C.CHAR_STAT_PRESETS[idx];
+    return (spec && typeof spec.jumpMult === 'number' && spec.jumpMult > 0) ? spec.jumpMult : 1.0;
+  }
+
+  F.applyCharacterJumpStats = function(designId, customMult) {
+    var mult = (typeof customMult === 'number' && customMult > 0)
+      ? customMult
+      : F.getCharacterJumpMultiplier(designId);
+    S.charJumpMult = mult;
+    S.playerJumpVel = +(C.BASE_JUMP_VEL * mult).toFixed(3);
+    S.playerDoubleJumpVel = +(C.BASE_DOUBLE_JUMP_VEL * mult).toFixed(3);
+    return {
+      jumpMult: S.charJumpMult,
+      jumpVel: S.playerJumpVel,
+      doubleJumpVel: S.playerDoubleJumpVel
+    };
+  }
+
   F.applyCharacterDesignStats = function(designId) {
     var idx = (designId === 1 || designId === 2) ? designId : 0;
     var spec = (M && M.getDesignSpec) ? M.getDesignSpec(idx) : C.CHAR_STAT_PRESETS[idx];
@@ -517,6 +543,7 @@
     S.playerPulseDamage = +(C.BASE_PULSE_DAMAGE * S.charAtkMult).toFixed(2);
     S.playerPlasmaDamage = +(C.BASE_PLASMA_DAMAGE * S.charAtkMult).toFixed(2);
     S.playerWalkSpeed = +(C.BASE_WALK_SPEED * S.charSpdMult).toFixed(3);
+    F.applyCharacterJumpStats(idx);
 
     S.player.maxHp = S.playerMaxHp;
     if (S.gameState !== 'PLAYING' && S.gameState !== 'PAUSED') {
