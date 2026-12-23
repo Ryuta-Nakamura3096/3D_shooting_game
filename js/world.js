@@ -624,20 +624,30 @@
 
   function buildFungusStage() {
     // LV5: Metallic Silver Poison-Mushroom Canopy Arena
-    spawnPoint.x = 0; spawnPoint.y = 1.5; spawnPoint.z = 26.5;
+    spawnPoint.x = 0; spawnPoint.y = 2.3; spawnPoint.z = 26.5;
     stageBounds.minX = -56; stageBounds.maxX = 56;
     stageBounds.minZ = -56; stageBounds.maxZ = 56;
     stageBounds.minY = -26; stageBounds.maxY = 50;
 
     // 1. South Silver Arrival Cap & Stepping Stalks
     addGiantMushroom(0, -11.5, 25.5, 11.5, 3.2, 13.5, 1.4);
-    addJumpPadWithColor( 4.6, 1.4, 24.5, 22.0, 0.80, 0.86, 0.96);
-    addJumpPadWithColor(-4.6, 1.4, 24.5, 22.0, 0.80, 0.86, 0.96);
+    var southDomeTop = 1.4 + 1.4 * 0.55; // 2.17
+    addJumpPad( 3.0, southDomeTop, 27.6, 22.0);
+    addJumpPad(-3.0, southDomeTop, 27.6, 22.0);
 
-    // 2. Central Colossal Mother-Shroom (silver cap + wide toxic hazard ring around base)
-    addBox(0, -2.0, -4, 34, 3.0, 34, 0.24, 0.26, 0.32, 0.04, 0.5, 1);
+    // 2. Central Colossal Mother-Shroom (silver basin floor partitioned around 3 recessed toxic swamps)
+    addBox(0, -2.25, -4, 34, 2.75, 34, 0.14, 0.13, 0.18, 0.01, 0.25, 0);
     addBox(0, -5.0, -4, 22, 4.0, 22, 0.16, 0.18, 0.24, 0, 0, 0);
-    // 3 Glowing Toxic Spore Pools on the lower basin floor (constant damage hazards)
+    // Non-overlapping topY=-2.0 floor strips with true recessed cutouts for the 3 poison pools
+    addBox(0, -2.0, -19.4, 34.0, 0.25, 3.2, 0.24, 0.26, 0.32, 0.04, 0.5, 1);
+    addBox(-10.75, -2.0, -14.5, 12.5, 0.25, 6.6, 0.24, 0.26, 0.32, 0.04, 0.5, 1);
+    addBox(10.75, -2.0, -14.5, 12.5, 0.25, 6.6, 0.24, 0.26, 0.32, 0.04, 0.5, 1);
+    addBox(0, -2.0, -4.45, 34.0, 0.25, 13.5, 0.24, 0.26, 0.32, 0.04, 0.5, 1);
+    addBox(-15.55, -2.0, 5.5, 2.9, 0.25, 6.4, 0.24, 0.26, 0.32, 0.04, 0.5, 1);
+    addBox(0, -2.0, 5.5, 13.8, 0.25, 6.4, 0.24, 0.26, 0.32, 0.04, 0.5, 1);
+    addBox(15.55, -2.0, 5.5, 2.9, 0.25, 6.4, 0.24, 0.26, 0.32, 0.04, 0.5, 1);
+    addBox(0, -2.0, 10.85, 34.0, 0.25, 4.3, 0.24, 0.26, 0.32, 0.04, 0.5, 1);
+    // 3 Recessed Dark Toxic Spore Swamps (below floor level, constant damage hazards)
     var pools = [
       { x: -10.5, z:   5.5, w: 7.2, d: 6.4 },
       { x:  10.5, z:   5.5, w: 7.2, d: 6.4 },
@@ -645,10 +655,12 @@
     ];
     for (var pi = 0; pi < pools.length; pi++) {
       var pl = pools[pi];
-      addBox(pl.x, -1.7, pl.z, pl.w, 0.35, pl.d, 0.68, 0.16, 0.86, 0.72, 0.25, 0);
+      addBox(pl.x, -2.14, pl.z, pl.w, 0.14, pl.d, 0.18, 0.03, 0.24, 0.26, 0.12, 0);
+      addBox(pl.x - pl.w * 0.22, -2.10, pl.z + pl.d * 0.16, pl.w * 0.28, 0.06, pl.d * 0.26, 0.42, 0.68, 0.06, 0.52, 0, 0);
+      addBox(pl.x + pl.w * 0.20, -2.10, pl.z - pl.d * 0.18, pl.w * 0.22, 0.06, pl.d * 0.22, 0.34, 0.56, 0.05, 0.44, 0, 0);
       hazards.push({
         minX: pl.x - pl.w * 0.5, maxX: pl.x + pl.w * 0.5,
-        minY: -2.0, maxY: -0.4,
+        minY: -2.35, maxY: -0.6,
         minZ: pl.z - pl.d * 0.5, maxZ: pl.z + pl.d * 0.5,
         cx: pl.x, cz: pl.z,
         damage: 18
@@ -660,8 +672,9 @@
     // Tall central silver spire grapple anchor
     addBox(0, 15.8, -4, 2.0, 8.8, 2.0, 0.72, 0.78, 0.86, 0.12, 0.4, 0);
     addBox(0, 17.0, -4, 1.4, 1.2, 1.4, 0.88, 0.36, 1.0, 0.90, 0, 0);
-    addJumpPadWithColor( 5.8, 7.0, -4.0, 22.5, 0.80, 0.86, 0.96);
-    addJumpPadWithColor(-5.8, 7.0, -4.0, 22.5, 0.80, 0.86, 0.96);
+    var centralDomeTop = 7.0 + 1.8 * 0.55; // 7.99
+    addJumpPad( 3.9, centralDomeTop, -4.0, 22.5);
+    addJumpPad(-3.9, centralDomeTop, -4.0, 22.5);
 
     // 3. Asymmetric Cluster of 10 Giant Silver Poison Mushrooms
     var shrooms = [
@@ -680,8 +693,9 @@
       var sh = shrooms[si];
       addGiantMushroom(sh.x, sh.base, sh.z, sh.sh, sh.sw, sh.cw, sh.ch);
       var capTop = sh.base + sh.sh + sh.ch;
-      if (sh.jp) addJumpPadWithColor(sh.x, capTop, sh.z + 2.2, 22.0, 0.80, 0.86, 0.96);
-      crystalSpawns.push({ x: sh.x, y: capTop + 1.5, z: sh.z - 1.4 });
+      var domeTop = capTop + sh.ch * 0.55;
+      if (sh.jp) addJumpPad(sh.x, domeTop, sh.z + 1.8, 22.0);
+      crystalSpawns.push({ x: sh.x, y: domeTop + 1.5, z: sh.z - 1.4 });
       enemySpawns.push({ x: sh.x, y: capTop + 5.0, z: sh.z });
     }
 
