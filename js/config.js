@@ -9,7 +9,7 @@
   // Version display: increment patch (3rd number: 3.5.23, 3.5.24, ...) by +1 on each future minor-update change.
   // Do NOT change major/minor (1st/2nd numbers) unless explicitly instructed by the user.
   var C = {
-    GAME_VERSION: 'ver 3.9.24',
+    GAME_VERSION: 'ver 3.9.25',
 
     PLAYER_RADIUS: 0.42,
     PLAYER_HEIGHT: 2.35,
@@ -54,8 +54,52 @@
       pyramid: 'SOLAR PYRAMID',
       fungus: 'SILVER SPORE',
       abyss: 'ABYSS CITADEL'
-    }
+    },
+
+    // Centralized Enemy IDs (numeric values match e.type & Co-op wire format)
+    ENEMY_ID: {
+      SCOUT_DRONE: 0,         // E01
+      CHARGER_CUBE: 1,        // E02
+      SNIPER_SENTINEL: 2,     // E03
+      OVERLORD_CORE: 3,       // B01
+      TARGET_DUMMY: 4,        // D00
+      THORN_WEAVER: 5,        // E04
+      MAGMA_LASER_STRIKER: 6, // E06
+      SYLVAN_WARDEN: 7,       // B02
+      CANOPY_STALKER: 8,      // E05
+      IGNIS_COLOSSUS: 9,      // B03
+      SOLAR_SCARAB: 10,       // E07
+      PHARAOH_RA_CORE: 11,    // B04
+      SPORE_DRIFTER: 12,      // E08
+      MYCELIA_SOVEREIGN: 13,  // B05
+      ABYSS_ARCHON: 14        // B06
+    },
+
+    // Indexed by numeric e.type (0..14) — single source of truth for stats & VFX
+    ENEMY_CATALOG: [
+      { id: 0,  code: 'E01', key: 'SCOUT_DRONE',         nameEn: 'Scout Drone',         nameJa: 'スカウトドローン',           role: 'mob',   isBoss: false, stage: 'LV1+',           baseHp: 45,   radius: 0.95, fireTimerBase: 1.0,  fireTimerRand: 1.5, basePts: 120,  hpBarOffset: 1.48, burstCount: 16, burstColor: [1.0,  0.45, 0.16] },
+      { id: 1,  code: 'E02', key: 'CHARGER_CUBE',        nameEn: 'Charger Cube',        nameJa: 'チャージャーキューブ',       role: 'mob',   isBoss: false, stage: 'LV1+',           baseHp: 75,   radius: 1.1,  fireTimerBase: 2.0,  fireTimerRand: 0,   basePts: 160,  hpBarOffset: 1.48, burstCount: 16, burstColor: [1.0,  0.45, 0.16] },
+      { id: 2,  code: 'E03', key: 'SNIPER_SENTINEL',     nameEn: 'Sniper Sentinel',     nameJa: 'スナイパーセンチネル',       role: 'mob',   isBoss: false, stage: 'LV1+',           baseHp: 60,   radius: 1.05, fireTimerBase: 2.2,  fireTimerRand: 1.0, basePts: 220,  hpBarOffset: 1.85, burstCount: 16, burstColor: [1.0,  0.45, 0.16] },
+      { id: 3,  code: 'B01', key: 'OVERLORD_CORE',       nameEn: 'Overlord Core',       nameJa: 'オーバーロードコア',         role: 'boss',  isBoss: true,  stage: 'LV1 / LV3 W4',   baseHp: 560,  radius: 2.4,  fireTimerBase: 1.5,  fireTimerRand: 0,   basePts: 1200, hpBarOffset: 3.3,  burstCount: 38, burstColor: [1.0,  0.35, 0.85] },
+      { id: 4,  code: 'D00', key: 'TARGET_DUMMY',        nameEn: 'Target Dummy',        nameJa: '練習ダミー',                 role: 'dummy', isBoss: false, stage: 'PRACTICE',       baseHp: 80,   scaleHp: false, radius: 1.05, fireTimerBase: 999, fireTimerRand: 0, basePts: 0, hpBarOffset: 1.48, burstCount: 14, burstColor: [0.25, 0.95, 1.0] },
+      { id: 5,  code: 'E04', key: 'THORN_WEAVER',        nameEn: 'Thorn Weaver',        nameJa: 'ソーンウィーバー',           role: 'mob',   isBoss: false, stage: 'LV2 / LV5 / LV6', baseHp: 72,   radius: 1.08, fireTimerBase: 1.45, fireTimerRand: 0.8, basePts: 190,  hpBarOffset: 1.48, burstCount: 16, burstColor: [0.25, 0.95, 0.42] },
+      { id: 6,  code: 'E06', key: 'MAGMA_LASER_STRIKER', nameEn: 'Magma Laser Striker', nameJa: 'マグマレーザーストライカー', role: 'mob',   isBoss: false, stage: 'LV3 / LV6',      baseHp: 86,   radius: 1.25, fireTimerBase: 2.0,  fireTimerRand: 0.9, basePts: 260,  hpBarOffset: 1.85, burstCount: 16, burstColor: [1.0,  0.45, 0.16] },
+      { id: 7,  code: 'B02', key: 'SYLVAN_WARDEN',       nameEn: 'Sylvan Warden',       nameJa: 'シルヴァンウォーデン',       role: 'boss',  isBoss: true,  stage: 'LV2 / LV6 W1',   baseHp: 820,  radius: 2.55, fireTimerBase: 0.88, fireTimerRand: 0,   basePts: 1200, hpBarOffset: 3.3,  burstCount: 38, burstColor: [0.30, 0.98, 0.50] },
+      { id: 8,  code: 'E05', key: 'CANOPY_STALKER',      nameEn: 'Canopy Stalker',      nameJa: 'キャノピーストーカー',       role: 'mob',   isBoss: false, stage: 'LV2 / LV5 / LV6', baseHp: 76,   radius: 1.05, fireTimerBase: 1.4,  fireTimerRand: 0.8, basePts: 210,  hpBarOffset: 1.48, burstCount: 16, burstColor: [0.72, 0.96, 0.22] },
+      { id: 9,  code: 'B03', key: 'IGNIS_COLOSSUS',      nameEn: 'Ignis Colossus',      nameJa: 'イグニスコロッサス',         role: 'boss',  isBoss: true,  stage: 'LV3 / LV6 W2',   baseHp: 1150, radius: 2.8,  fireTimerBase: 1.25, fireTimerRand: 0,   basePts: 2200, hpBarOffset: 3.7,  burstCount: 38, burstColor: [1.0,  0.38, 0.08] },
+      { id: 10, code: 'E07', key: 'SOLAR_SCARAB',        nameEn: 'Solar Scarab',        nameJa: 'ソーラースカラベ',           role: 'mob',   isBoss: false, stage: 'LV4 / LV6',      baseHp: 94,   radius: 1.2,  fireTimerBase: 1.7,  fireTimerRand: 0.8, basePts: 280,  hpBarOffset: 1.85, burstCount: 16, burstColor: [1.0,  0.86, 0.22] },
+      { id: 11, code: 'B04', key: 'PHARAOH_RA_CORE',     nameEn: 'Pharaoh Ra-Core',     nameJa: 'ファラオ・ラーコア',         role: 'boss',  isBoss: true,  stage: 'LV4 / LV6 W3',   baseHp: 1320, radius: 2.75, fireTimerBase: 1.05, fireTimerRand: 0,   basePts: 2400, hpBarOffset: 3.7,  burstCount: 38, burstColor: [1.0,  0.86, 0.22] },
+      { id: 12, code: 'E08', key: 'SPORE_DRIFTER',       nameEn: 'Spore Drifter',       nameJa: 'スポアドリフター',           role: 'mob',   isBoss: false, stage: 'LV5 / LV6',      baseHp: 102,  radius: 1.22, fireTimerBase: 1.55, fireTimerRand: 0.8, basePts: 300,  hpBarOffset: 1.85, burstCount: 16, burstColor: [0.88, 0.78, 0.96] },
+      { id: 13, code: 'B05', key: 'MYCELIA_SOVEREIGN',   nameEn: 'Mycelia Sovereign',   nameJa: 'マイセリアソブリン',         role: 'boss',  isBoss: true,  stage: 'LV5 / LV6 W4',   baseHp: 1520, radius: 2.85, fireTimerBase: 0.98, fireTimerRand: 0,   basePts: 2800, hpBarOffset: 3.7,  burstCount: 38, burstColor: [0.88, 0.78, 0.96] },
+      { id: 14, code: 'B06', key: 'ABYSS_ARCHON',        nameEn: 'Abyss Archon',        nameJa: 'アビスアルコン',             role: 'boss',  isBoss: true,  stage: 'LV6 W5',         baseHp: 2200, radius: 3.0,  fireTimerBase: 0.92, fireTimerRand: 0,   basePts: 5000, hpBarOffset: 4.3,  burstCount: 56, burstColor: [0.88, 0.24, 1.0] }
+    ],
+    ENEMY_BY_CODE: {}
   };
+
+  for (var ec = 0; ec < C.ENEMY_CATALOG.length; ec++) {
+    var eDef = C.ENEMY_CATALOG[ec];
+    C.ENEMY_BY_CODE[eDef.code] = eDef;
+  }
 
   // DOM References
   var multiLobbyScreenEl = document.getElementById('multiLobbyScreen');
@@ -632,6 +676,20 @@
     out[0] = -sy * cp;
     out[1] = sp;
     out[2] = -cy * cp;
+  }
+
+  F.getEnemyDef = function(typeOrCode) {
+    if (typeof typeOrCode === 'string') {
+      var byCode = C.ENEMY_BY_CODE[typeOrCode.toUpperCase()];
+      if (byCode) return byCode;
+    } else if (typeof typeOrCode === 'number' && C.ENEMY_CATALOG[typeOrCode]) {
+      return C.ENEMY_CATALOG[typeOrCode];
+    }
+    return C.ENEMY_CATALOG[C.ENEMY_ID.TARGET_DUMMY];
+  }
+
+  F.isBossEnemy = function(typeOrCode) {
+    return !!F.getEnemyDef(typeOrCode).isBoss;
   }
 
   F.distToPlayer = function(x, y, z) {

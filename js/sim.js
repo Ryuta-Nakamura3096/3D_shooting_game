@@ -12,6 +12,7 @@
   var W = window.SkyWorld;
   var A = window.SkyAudio;
   var M = window.SkyMulti;
+  var EID = C.ENEMY_ID;
 
   F.updateSimulation = function(dt) {
     S.runTime += dt;
@@ -339,13 +340,13 @@
     for (k = 0; k < C.MAX_ENEMIES; k++) {
       e = P.enemies[k];
       if (!e.active) continue;
-      if (e.type !== 4) activeEnemyCount++;
+      if (e.type !== EID.TARGET_DUMMY) activeEnemyCount++;
 
       if (e.hitFlash > 0) e.hitFlash -= dt;
       e.phase += dt * 2.2;
 
-      if (e.type === 4) {
-        // Stationary practice target dummy
+      if (e.type === EID.TARGET_DUMMY) {
+        // Stationary [D00] practice target dummy
         continue;
       }
 
@@ -357,10 +358,10 @@
           e.y += (st.ty - e.y) * eBlend;
           e.z += (st.tz - e.z) * eBlend;
         }
-        if (S.localAlive && (e.type === 1 || e.type === 8)) {
-          var mRad = e.type === 8 ? 0.95 : 0.85;
+        if (S.localAlive && (e.type === EID.CHARGER_CUBE || e.type === EID.CANOPY_STALKER)) {
+          var mRad = e.type === EID.CANOPY_STALKER ? 0.95 : 0.85;
           if (Math.hypot(S.player.x - e.x, (S.player.y + 1.2) - e.y, S.player.z - e.z) < e.radius + mRad) {
-            F.hurtPlayer(e.type === 8 ? Math.round(21 * (S.currentArenaMap === 'forest' ? 1.22 : 1.0)) : 16);
+            F.hurtPlayer(e.type === EID.CANOPY_STALKER ? Math.round(21 * (S.currentArenaMap === 'forest' ? 1.22 : 1.0)) : 16);
           }
         }
         continue;
@@ -389,7 +390,7 @@
       var dist = Math.hypot(dx, dy, dz) || 1;
       var dirX = dx / dist, dirY = dy / dist, dirZ = dz / dist;
 
-      if (e.type === 0) { // Scout Drone: strafe & shoot
+      if (e.type === EID.SCOUT_DRONE) { // [E01] Scout Drone: strafe & shoot
         var desiredDist = 16.0;
         var radial = dist > desiredDist + 3 ? 6.5 : (dist < desiredDist - 3 ? -5.0 : 0);
         var strafe = Math.sin(e.phase * 0.7) * 5.2;
@@ -399,7 +400,7 @@
         e.vx += (txv - e.vx) * Math.min(1, 4 * dt);
         e.vy += (tyv - e.vy) * Math.min(1, 4 * dt);
         e.vz += (tzv - e.vz) * Math.min(1, 4 * dt);
-      } else if (e.type === 1) { // Charger Cube: aggressive rush
+      } else if (e.type === EID.CHARGER_CUBE) { // [E02] Charger Cube: aggressive rush
         var rushSpd = 9.2;
         e.vx += (dirX * rushSpd - e.vx) * Math.min(1, 3.5 * dt);
         e.vz += (dirZ * rushSpd - e.vz) * Math.min(1, 3.5 * dt);
@@ -409,41 +410,41 @@
           e.vx = -dirX * 10;
           e.vz = -dirZ * 10;
         }
-      } else if (e.type === 2) { // Sniper Sentinel: high-altitude hover
+      } else if (e.type === EID.SNIPER_SENTINEL) { // [E03] Sniper Sentinel: high-altitude hover
         var hoverDist = 28.0;
         var sRad = dist > hoverDist + 4 ? 4.0 : (dist < hoverDist - 4 ? -4.0 : 0);
         e.vx += (dirX * sRad - e.vx) * Math.min(1, 2.5 * dt);
         e.vz += (dirZ * sRad - e.vz) * Math.min(1, 2.5 * dt);
         e.vy += ((tgtFeetY + 8.5 + Math.sin(e.phase) * 1.0 - e.y) * 2.0 - e.vy) * Math.min(1, 3 * dt);
-      } else if (e.type === 3) { // Overlord Boss
+      } else if (e.type === EID.OVERLORD_CORE) { // [B01] Overlord Core Boss
         var bDist = 20.0;
         var bRad = dist > bDist + 4 ? 4.5 : (dist < bDist - 4 ? -3.5 : 0);
         var bStrafe = Math.cos(e.phase * 0.45) * 4.5;
         e.vx += ((dirX * bRad - dirZ * bStrafe) - e.vx) * Math.min(1, 2.2 * dt);
         e.vz += ((dirZ * bRad + dirX * bStrafe) - e.vz) * Math.min(1, 2.2 * dt);
         e.vy += ((tgtFeetY + 7.5 + Math.sin(e.phase * 0.8) * 1.6 - e.y) * 2.0 - e.vy) * Math.min(1, 2.5 * dt);
-      } else if (e.type === 5) { // Forestalis: Thorn Weaver (agile weave & hop)
+      } else if (e.type === EID.THORN_WEAVER) { // [E04] Thorn Weaver (agile weave & hop)
         var twDist = 14.5;
         var twRad = dist > twDist + 3 ? 7.2 : (dist < twDist - 3 ? -5.5 : 0);
         var twStrafe = Math.sin(e.phase * 1.45) * 7.8;
         e.vx += ((dirX * twRad - dirZ * twStrafe) - e.vx) * Math.min(1, 4.8 * dt);
         e.vz += ((dirZ * twRad + dirX * twStrafe) - e.vz) * Math.min(1, 4.8 * dt);
         e.vy += ((tgtFeetY + 3.6 + Math.abs(Math.sin(e.phase * 1.6)) * 2.6 - e.y) * 2.8 - e.vy) * Math.min(1, 4.5 * dt);
-      } else if (e.type === 6) { // Volcano Seum: Magma Laser Striker (mid-high circle)
+      } else if (e.type === EID.MAGMA_LASER_STRIKER) { // [E06] Magma Laser Striker (mid-high circle)
         var mbDist = 21.0;
         var mbRad = dist > mbDist + 4 ? 4.8 : (dist < mbDist - 4 ? -3.8 : 0);
         var mbStrafe = Math.cos(e.phase * 0.7) * 5.8;
         e.vx += ((dirX * mbRad - dirZ * mbStrafe) - e.vx) * Math.min(1, 2.8 * dt);
         e.vz += ((dirZ * mbRad + dirX * mbStrafe) - e.vz) * Math.min(1, 2.8 * dt);
         e.vy += ((tgtFeetY + 7.6 + Math.sin(e.phase * 0.9) * 1.4 - e.y) * 2.2 - e.vy) * Math.min(1, 2.8 * dt);
-      } else if (e.type === 7) { // Forestalis Boss: Sylvan Warden
+      } else if (e.type === EID.SYLVAN_WARDEN) { // [B02] Sylvan Warden Boss
         var swDist = 19.0;
         var swRad = dist > swDist + 4 ? 4.8 : (dist < swDist - 4 ? -3.5 : 0);
         var swStrafe = Math.sin(e.phase * 0.55) * 5.6;
         e.vx += ((dirX * swRad - dirZ * swStrafe) - e.vx) * Math.min(1, 2.5 * dt);
         e.vz += ((dirZ * swRad + dirX * swStrafe) - e.vz) * Math.min(1, 2.5 * dt);
         e.vy += ((tgtFeetY + 7.2 + Math.sin(e.phase * 1.1) * 2.0 - e.y) * 2.2 - e.vy) * Math.min(1, 2.6 * dt);
-      } else if (e.type === 8) { // Forestalis 2nd New Enemy: Canopy Stalker (fast zig-zag bound & pounce)
+      } else if (e.type === EID.CANOPY_STALKER) { // [E05] Canopy Stalker (fast zig-zag bound & pounce)
         var csSpd = 11.2;
         var csZig = Math.sin(e.phase * 2.4) * 6.8;
         e.vx += ((dirX * csSpd - dirZ * csZig) - e.vx) * Math.min(1, 5.2 * dt);
@@ -454,42 +455,42 @@
           e.vx = -dirX * 11;
           e.vz = -dirZ * 11;
         }
-      } else if (e.type === 9) { // Volcano Final Boss: Ignis Colossus
+      } else if (e.type === EID.IGNIS_COLOSSUS) { // [B03] Ignis Colossus Boss
         var icDist = 22.0;
         var icRad = dist > icDist + 4 ? 5.2 : (dist < icDist - 4 ? -3.6 : 0);
         var icStrafe = Math.cos(e.phase * 0.48) * 5.8;
         e.vx += ((dirX * icRad - dirZ * icStrafe) - e.vx) * Math.min(1, 2.4 * dt);
         e.vz += ((dirZ * icRad + dirX * icStrafe) - e.vz) * Math.min(1, 2.4 * dt);
         e.vy += ((tgtFeetY + 8.8 + Math.sin(e.phase * 0.7) * 1.8 - e.y) * 2.0 - e.vy) * Math.min(1, 2.5 * dt);
-      } else if (e.type === 10) { // LV4 Solar Scarab (sweeping golden hover)
+      } else if (e.type === EID.SOLAR_SCARAB) { // [E07] Solar Scarab (sweeping golden hover)
         var scDist = 18.0;
         var scRad = dist > scDist + 3 ? 6.5 : (dist < scDist - 3 ? -4.5 : 0);
         var scStrafe = Math.sin(e.phase * 1.25) * 6.8;
         e.vx += ((dirX * scRad - dirZ * scStrafe) - e.vx) * Math.min(1, 3.8 * dt);
         e.vz += ((dirZ * scRad + dirX * scStrafe) - e.vz) * Math.min(1, 3.8 * dt);
         e.vy += ((tgtFeetY + 6.0 + Math.sin(e.phase * 1.5) * 1.6 - e.y) * 2.4 - e.vy) * Math.min(1, 3.4 * dt);
-      } else if (e.type === 11) { // LV4 Boss: Pharaoh Ra-Core
+      } else if (e.type === EID.PHARAOH_RA_CORE) { // [B04] Pharaoh Ra-Core Boss
         var raDist = 21.0;
         var raRad = dist > raDist + 4 ? 5.0 : (dist < raDist - 4 ? -3.6 : 0);
         var raStrafe = Math.sin(e.phase * 0.62) * 6.4;
         e.vx += ((dirX * raRad - dirZ * raStrafe) - e.vx) * Math.min(1, 2.5 * dt);
         e.vz += ((dirZ * raRad + dirX * raStrafe) - e.vz) * Math.min(1, 2.5 * dt);
         e.vy += ((tgtFeetY + 9.2 + Math.sin(e.phase * 0.9) * 1.8 - e.y) * 2.2 - e.vy) * Math.min(1, 2.6 * dt);
-      } else if (e.type === 12) { // LV5 Spore Drifter (drifting bounce)
+      } else if (e.type === EID.SPORE_DRIFTER) { // [E08] Spore Drifter (drifting bounce)
         var sdDist = 16.5;
         var sdRad = dist > sdDist + 3 ? 5.8 : (dist < sdDist - 3 ? -4.2 : 0);
         var sdStrafe = Math.cos(e.phase * 1.1) * 6.2;
         e.vx += ((dirX * sdRad - dirZ * sdStrafe) - e.vx) * Math.min(1, 3.4 * dt);
         e.vz += ((dirZ * sdRad + dirX * sdStrafe) - e.vz) * Math.min(1, 3.4 * dt);
         e.vy += ((tgtFeetY + 5.4 + Math.abs(Math.sin(e.phase * 1.3)) * 3.0 - e.y) * 2.4 - e.vy) * Math.min(1, 3.2 * dt);
-      } else if (e.type === 13) { // LV5 Boss: Mycelia Sovereign
+      } else if (e.type === EID.MYCELIA_SOVEREIGN) { // [B05] Mycelia Sovereign Boss
         var msDist = 20.5;
         var msRad = dist > msDist + 4 ? 5.4 : (dist < msDist - 4 ? -3.8 : 0);
         var msStrafe = Math.cos(e.phase * 0.58) * 6.8;
         e.vx += ((dirX * msRad - dirZ * msStrafe) - e.vx) * Math.min(1, 2.6 * dt);
         e.vz += ((dirZ * msRad + dirX * msStrafe) - e.vz) * Math.min(1, 2.6 * dt);
         e.vy += ((tgtFeetY + 8.6 + Math.sin(e.phase * 1.1) * 2.2 - e.y) * 2.3 - e.vy) * Math.min(1, 2.7 * dt);
-      } else if (e.type === 14) { // LV6 Final Boss: Abyss Archon (Phase 2 speeds up 1.55x!)
+      } else if (e.type === EID.ABYSS_ARCHON) { // [B06] Abyss Archon Final Boss (Phase 2 speeds up 1.55x!)
         var p2 = e.enraged;
         var aaDist = p2 ? 17.0 : 21.5;
         var aaRad = dist > aaDist + 3 ? (p2 ? 9.5 : 5.6) : (dist < aaDist - 3 ? (p2 ? -6.0 : -3.8) : 0);
@@ -507,9 +508,9 @@
 
       // Enemy Firing
       e.fireTimer -= dt;
-      if (e.type === 2 && e.fireTimer < 0.7 && e.fireTimer > 0) {
+      if (e.type === EID.SNIPER_SENTINEL && e.fireTimer < 0.7 && e.fireTimer > 0) {
         e.chargeTime = 1.0 - e.fireTimer / 0.7;
-      } else if ((e.type === 6 || e.type === 10) && e.fireTimer < 0.45 && e.fireTimer > 0) {
+      } else if ((e.type === EID.MAGMA_LASER_STRIKER || e.type === EID.SOLAR_SCARAB) && e.fireTimer < 0.45 && e.fireTimer > 0) {
         e.chargeTime = 1.0 - e.fireTimer / 0.45;
       } else {
         e.chargeTime = 0;
@@ -523,15 +524,15 @@
             : (S.currentArenaMap === 'pyramid'
               ? 1.30
               : (S.currentArenaMap === 'volcano' ? 1.25 : (S.currentArenaMap === 'forest' ? 1.22 : 1.0))));
-        if (e.type === 0) {
+        if (e.type === EID.SCOUT_DRONE) { // [E01]
           e.fireTimer = (S.currentArenaMap === 'forest' ? 1.75 : 2.0) + Math.random() * 0.9;
           F.spawnEnemyBolt(e.x, e.y, e.z, dirX, dirY, dirZ, 22, Math.round(10 * stageDmgMult), 0.34);
-        } else if (e.type === 1) {
+        } else if (e.type === EID.CHARGER_CUBE) { // [E02]
           e.fireTimer = 2.4;
-        } else if (e.type === 2) {
+        } else if (e.type === EID.SNIPER_SENTINEL) { // [E03]
           e.fireTimer = 3.0 + Math.random() * 0.8;
           F.spawnEnemyBolt(e.x, e.y, e.z, dirX, dirY, dirZ, 36, Math.round(16 * stageDmgMult), 0.42);
-        } else if (e.type === 3) {
+        } else if (e.type === EID.OVERLORD_CORE) { // [B01]
           e.fireTimer = S.currentArenaMap === 'volcano' ? 1.32 : 1.45;
           // Boss fires 5-bolt spread fan
           for (var bIdx = -2; bIdx <= 2; bIdx++) {
@@ -541,17 +542,17 @@
             var rz = dirX * snA + dirZ * csA;
             F.spawnEnemyBolt(e.x, e.y, e.z, rx, dirY, rz, 23, Math.round(14 * stageDmgMult), 0.46);
           }
-        } else if (e.type === 5) { // Thorn Weaver: 3-way horizontal emerald thorn burst
+        } else if (e.type === EID.THORN_WEAVER) { // [E04] Thorn Weaver: 3-way horizontal emerald thorn burst
           e.fireTimer = 1.65 + Math.random() * 0.65;
           for (var twIdx = -1; twIdx <= 1; twIdx++) {
             var twAng = twIdx * 0.18;
             var tCos = Math.cos(twAng), tSin = Math.sin(twAng);
             F.spawnEnemyBolt(e.x, e.y, e.z, dirX * tCos - dirZ * tSin, dirY, dirX * tSin + dirZ * tCos, 25, Math.round(15 * stageDmgMult), 0.36, 0.32, 1.0, 0.45);
           }
-        } else if (e.type === 6) { // Magma Laser Striker: 8.5m collision-enabled 3D laser rod
+        } else if (e.type === EID.MAGMA_LASER_STRIKER) { // [E06] Magma Laser Striker: 8.5m collision-enabled 3D laser rod
           e.fireTimer = 1.95 + Math.random() * 0.65;
           F.spawnEnemyBolt(e.x, e.y, e.z, dirX, dirY, dirZ, 29, Math.round(25 * stageDmgMult), 0.24, 1.0, 0.34, 0.06, 8.5, 0, 0);
-        } else if (e.type === 7) { // Sylvan Warden Boss: knockback gale ring + gale-lance
+        } else if (e.type === EID.SYLVAN_WARDEN) { // [B02] Sylvan Warden Boss: knockback gale ring + gale-lance
           e.fireTimer = 0.88;
           var ringBurst = Math.floor(e.phase * 0.65) % 2 === 0;
           if (ringBurst) {
@@ -566,14 +567,14 @@
               F.spawnEnemyBolt(e.x, e.y, e.z, dirX * lCos - dirZ * lSin, dirY, dirX * lSin + dirZ * lCos, 30, Math.round(24 * stageDmgMult), 0.46, 0.58, 1.0, 0.32, 0, 36.0, 14.25);
             }
           }
-        } else if (e.type === 8) { // Canopy Stalker: twin rapid amber-green venom darts
+        } else if (e.type === EID.CANOPY_STALKER) { // [E05] Canopy Stalker: twin rapid amber-green venom darts
           e.fireTimer = 1.55 + Math.random() * 0.55;
           for (var csIdx = -1; csIdx <= 1; csIdx += 2) {
             var csAng = csIdx * 0.07;
             var csCos = Math.cos(csAng), csSin = Math.sin(csAng);
             F.spawnEnemyBolt(e.x, e.y, e.z, dirX * csCos - dirZ * csSin, dirY, dirX * csSin + dirZ * csCos, 27, Math.round(15 * stageDmgMult), 0.32, 0.78, 0.96, 0.22);
           }
-        } else if (e.type === 9) { // Ignis Colossus Final Boss: 3-pattern high-firepower cycle
+        } else if (e.type === EID.IGNIS_COLOSSUS) { // [B03] Ignis Colossus Boss: 3-pattern high-firepower cycle
           e.fireTimer = 1.25;
           var pat = Math.floor(e.phase * 0.55) % 3;
           if (pat === 0) {
@@ -602,7 +603,7 @@
               F.spawnEnemyBolt(e.x, e.y, e.z, dirX * tlCos - dirZ * tlSin, dirY, dirX * tlSin + dirZ * tlCos, 31, 22, 0.26, 1.0, 0.26, 0.04, 8.5, 13.0, 5.0);
             }
           }
-        } else if (e.type === 10) { // LV4 Solar Scarab: twin golden laser rods + center sun orb
+        } else if (e.type === EID.SOLAR_SCARAB) { // [E07] Solar Scarab: twin golden laser rods + center sun orb
           e.fireTimer = 1.85 + Math.random() * 0.55;
           for (var ssIdx = -1; ssIdx <= 1; ssIdx += 2) {
             var ssAng = ssIdx * 0.11;
@@ -610,7 +611,7 @@
             F.spawnEnemyBolt(e.x, e.y, e.z, dirX * ssCos - dirZ * ssSin, dirY, dirX * ssSin + dirZ * ssCos, 30, Math.round(18 * stageDmgMult), 0.24, 1.0, 0.84, 0.18, 7.2, 8.0, 3.0);
           }
           F.spawnEnemyBolt(e.x, e.y, e.z, dirX, dirY, dirZ, 26, Math.round(16 * stageDmgMult), 0.42, 1.0, 0.92, 0.34, 0, 0, 0);
-        } else if (e.type === 11) { // LV4 Boss Pharaoh Ra-Core: solar fan / 12-way pyramid nova / sun spears
+        } else if (e.type === EID.PHARAOH_RA_CORE) { // [B04] Pharaoh Ra-Core Boss: solar fan / 12-way pyramid nova / sun spears
           e.fireTimer = 1.05;
           var raPat = Math.floor(e.phase * 0.62) % 3;
           if (raPat === 0) {
@@ -631,14 +632,14 @@
               F.spawnEnemyBolt(e.x, e.y, e.z, dirX * rsCos - dirZ * rsSin, dirY, dirX * rsSin + dirZ * rsCos, 37, Math.round(22 * stageDmgMult), 0.32, 1.0, 0.94, 0.38, 10.5, 20.0, 7.5);
             }
           }
-        } else if (e.type === 12) { // LV5 Spore Drifter: 4-orb toxic silver-violet spore burst
+        } else if (e.type === EID.SPORE_DRIFTER) { // [E08] Spore Drifter: 4-orb toxic silver-violet spore burst
           e.fireTimer = 1.65 + Math.random() * 0.55;
           for (var sdIdx = 0; sdIdx < 4; sdIdx++) {
             var sdAng = (sdIdx - 1.5) * 0.16;
             var sdCos = Math.cos(sdAng), sdSin = Math.sin(sdAng);
             F.spawnEnemyBolt(e.x, e.y, e.z, dirX * sdCos - dirZ * sdSin, dirY + (sdIdx % 2 === 0 ? 0.04 : -0.04), dirX * sdSin + dirZ * sdCos, 24, Math.round(17 * stageDmgMult), 0.42, 0.84, 0.78, 0.96, 0, 10.0, 4.0);
           }
-        } else if (e.type === 13) { // LV5 Boss Mycelia Sovereign: spore ring / silver laser tendrils / venom spiral
+        } else if (e.type === EID.MYCELIA_SOVEREIGN) { // [B05] Mycelia Sovereign Boss: spore ring / silver laser tendrils / venom spiral
           e.fireTimer = 0.96;
           var msPat = Math.floor(e.phase * 0.65) % 3;
           if (msPat === 0) {
@@ -659,7 +660,7 @@
               F.spawnEnemyBolt(e.x, e.y, e.z, Math.cos(mvAng), dirY * 0.2, Math.sin(mvAng), 27, Math.round(19 * stageDmgMult), 0.44, 0.72, 0.96, 0.88, 0, 15.0, 6.0);
             }
           }
-        } else if (e.type === 14) { // LV6 Final Boss Abyss Archon (Dramatic Phase 2 upgrade at <= 50% HP!)
+        } else if (e.type === EID.ABYSS_ARCHON) { // [B06] Abyss Archon Final Boss (Dramatic Phase 2 upgrade at <= 50% HP!)
           var p2Fire = e.enraged;
           e.fireTimer = p2Fire ? 0.66 : 0.96;
           var aaPat = Math.floor(e.phase * (p2Fire ? 0.95 : 0.6)) % 3;

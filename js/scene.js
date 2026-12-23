@@ -12,6 +12,7 @@
   var W = window.SkyWorld;
   var A = window.SkyAudio;
   var M = window.SkyMulti;
+  var EID = C.ENEMY_ID;
 
   F.renderFrame = function() {
     R.beginFrame();
@@ -91,7 +92,7 @@
       }
       var yaw = Math.atan2(lookX - e.x, lookZ - e.z);
 
-      if (e.type === 0) { // Scout Drone (Crimson Octahedron)
+      if (e.type === EID.SCOUT_DRONE) { // [E01] Scout Drone (Crimson Octahedron)
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_OCTA,
           e.x, e.y, e.z,
@@ -100,7 +101,7 @@
           flash ? 1 : 0.98, flash ? 1 : 0.24, flash ? 1 : 0.36, 1.0,
           0.35 + flash * 0.65, 0, 0
         );
-      } else if (e.type === 1) { // Charger Cube (Fiery Red-Orange Armored Block)
+      } else if (e.type === EID.CHARGER_CUBE) { // [E02] Charger Cube (Fiery Red-Orange Armored Block)
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_CUBE,
           e.x, e.y, e.z,
@@ -109,7 +110,7 @@
           flash ? 1 : 1.0, flash ? 1 : 0.35, flash ? 1 : 0.10, 1.0,
           0.25 + flash * 0.75, 0.8, 0
         );
-      } else if (e.type === 2) { // Sniper Sentinel (Violet Prism)
+      } else if (e.type === EID.SNIPER_SENTINEL) { // [E03] Sniper Sentinel (Violet Prism)
         var ch = e.chargeTime;
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_PRISM,
@@ -119,7 +120,7 @@
           flash ? 1 : 0.74 + ch * 0.26, flash ? 1 : 0.28 + ch * 0.5, flash ? 1 : 1.0, 1.0,
           0.45 + ch * 0.55 + flash * 0.5, 0, 0
         );
-      } else if (e.type === 3) { // Overlord Boss + 4 orbiting shards
+      } else if (e.type === EID.OVERLORD_CORE) { // [B01] Overlord Core Boss + 4 orbiting shards
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_OCTA,
           e.x, e.y, e.z,
@@ -139,7 +140,7 @@
             0.7, 0, 0
           );
         }
-      } else if (e.type === 5) { // Thorn Weaver (Emerald prism core + spinning thorn blades)
+      } else if (e.type === EID.THORN_WEAVER) { // [E04] Thorn Weaver (Emerald prism core + spinning thorn blades)
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_PRISM,
           e.x, e.y, e.z,
@@ -164,7 +165,7 @@
           flash ? 1 : 0.56, flash ? 1 : 1.0, flash ? 1 : 0.36, 1.0,
           0.60 + flash * 0.40, 0, 0
         );
-      } else if (e.type === 6) { // Magma Laser Striker (Molten core + obsidian ring + charge-glow turret barrel)
+      } else if (e.type === EID.MAGMA_LASER_STRIKER) { // [E06] Magma Laser Striker (Molten core + obsidian ring + charge-glow turret barrel)
         var ch6 = e.chargeTime;
         var aimYaw6 = Math.atan2(-(lookX - e.x), -(lookZ - e.z));
         var aimPitch6 = Math.atan2(lookY - e.y, Math.hypot(lookX - e.x, lookZ - e.z) || 0.001);
@@ -192,7 +193,7 @@
           1.0, 0.42 + ch6 * 0.45, 0.08 + ch6 * 0.3, 1.0,
           0.55 + ch6 * 0.45, 0, 0
         );
-      } else if (e.type === 7) { // Sylvan Warden Boss (Emerald-jade guardian + cross-wings + 6 orbiting crystals)
+      } else if (e.type === EID.SYLVAN_WARDEN) { // [B02] Sylvan Warden Boss (Emerald-jade guardian + cross-wings + 6 orbiting crystals)
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_PRISM,
           e.x, e.y, e.z,
@@ -228,7 +229,7 @@
             0.80, 0, 0
           );
         }
-      } else if (e.type === 8) { // Canopy Stalker (forward-tilted olive-emerald prism + flapping wings + amber head)
+      } else if (e.type === EID.CANOPY_STALKER) { // [E05] Canopy Stalker (forward-tilted olive-emerald prism + flapping wings + amber head)
         var flap = Math.sin(S.totalTime * 14.0 + e.phase) * 0.55;
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_PRISM,
@@ -254,7 +255,7 @@
           1.0, 0.74, 0.16, 1.0,
           0.85, 0, 0
         );
-      } else if (e.type === 9) { // Ignis Colossus Final Boss (4.8m obsidian armor + molten heart + twin horns + halo + 6 emitters)
+      } else if (e.type === EID.IGNIS_COLOSSUS) { // [B03] Ignis Colossus Boss (4.8m obsidian armor + molten heart + twin horns + halo + 6 emitters)
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_CUBE,
           e.x, e.y, e.z,
@@ -309,7 +310,7 @@
             0.92, 0, 0
           );
         }
-      } else if (e.type === 10) { // LV4 Solar Scarab (Golden octahedron core + wide sun wings)
+      } else if (e.type === EID.SOLAR_SCARAB) { // [E07] Solar Scarab (Golden octahedron core + wide sun wings)
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_OCTA,
           e.x, e.y, e.z,
@@ -326,7 +327,7 @@
           flash ? 1 : 0.92, flash ? 1 : 0.68, flash ? 1 : 0.10, 1.0,
           0.42 + flash * 0.5, 0.5, 0
         );
-      } else if (e.type === 11) { // LV4 Boss: Pharaoh Ra-Core (Stepped golden pyramid core + solar halo + 6 obelisk shards)
+      } else if (e.type === EID.PHARAOH_RA_CORE) { // [B04] Pharaoh Ra-Core Boss (Stepped golden pyramid core + solar halo + 6 obelisk shards)
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_PRISM,
           e.x, e.y, e.z,
@@ -362,7 +363,7 @@
             0.88, 0, 0
           );
         }
-      } else if (e.type === 12) { // LV5 Spore Drifter (Metallic silver mushroom cap + glowing violet spore stem)
+      } else if (e.type === EID.SPORE_DRIFTER) { // [E08] Spore Drifter (Metallic silver mushroom cap + glowing violet spore stem)
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_CUBE,
           e.x, e.y + 0.45, e.z,
@@ -379,7 +380,7 @@
           flash ? 1 : 0.80, flash ? 1 : 0.32, flash ? 1 : 1.0, 1.0,
           0.72 + flash * 0.28, 0, 0
         );
-      } else if (e.type === 13) { // LV5 Boss: Mycelia Sovereign (Colossal silver poison mushroom + glowing gills + 6 spore pods)
+      } else if (e.type === EID.MYCELIA_SOVEREIGN) { // [B05] Mycelia Sovereign Boss (Colossal silver poison mushroom + glowing gills + 6 spore pods)
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_CUBE,
           e.x, e.y + 1.1, e.z,
@@ -415,7 +416,7 @@
             0.88, 0, 0
           );
         }
-      } else if (e.type === 14) { // LV6 Final Boss: Abyss Archon (Phase 1 Void Sovereign -> Phase 2 Awakened Seraphim!)
+      } else if (e.type === EID.ABYSS_ARCHON) { // [B06] Abyss Archon Final Boss (Phase 1 Void Sovereign -> Phase 2 Awakened Seraphim!)
         var p2Vis = !!e.enraged;
         R.pushInstance(
           R.PASS_OPAQUE, R.MESH_OCTA,
@@ -499,9 +500,10 @@
 
       // 3D Overhead HP Gauge (camera-billboarded, unlit style=3)
       if (e.maxHp > 0) {
-        var isBoss = e.type === 3 || e.type === 7 || e.type === 9 || e.type === 11 || e.type === 13 || e.type === 14;
+        var def = F.getEnemyDef(e.type);
+        var isBoss = def.isBoss;
         var hpRatio = Math.max(0, Math.min(1, e.hp / e.maxHp));
-        var topOffset = e.type === 14 ? 4.3 : ((e.type === 9 || e.type === 11 || e.type === 13) ? 3.7 : (isBoss ? 3.3 : (e.type === 2 ? 1.85 : (e.type === 6 || e.type === 10 || e.type === 12 ? 1.85 : 1.48))));
+        var topOffset = def.hpBarOffset;
         var distToCam = Math.hypot(e.x - camX, e.y - camY, e.z - camZ);
         var sBoost = Math.max(1.0, Math.min(1.85, distToCam * 0.04));
         var barW = (isBoss ? 3.6 : 1.65) * sBoost;
