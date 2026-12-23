@@ -20,6 +20,23 @@
 
   // Reusable raycast output to avoid per-frame allocations
   var rayOut = { hit: false, dist: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
+  // Max minor ledge height (meters) the player automatically steps up without jumping (~knee height)
+  var AUTO_STEP_HEIGHT = 0.65;
+
+  function canStepUp(x, targetY, z, radius, height, stepBox) {
+    for (var j = 0; j < boxes.length; j++) {
+      var ob = boxes[j];
+      if (ob === stepBox) continue;
+      if (
+        x + radius > ob.minX && x - radius < ob.maxX &&
+        targetY + height > ob.minY + 0.02 && targetY < ob.maxY - 0.02 &&
+        z + radius > ob.minZ && z - radius < ob.maxZ
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
 
   function addBox(cx, topY, cz, sx, sy, sz, r, g, b, emissive, grid, style) {
     var cy = topY - sy * 0.5;
@@ -831,6 +848,7 @@
   }
 
   window.SkyWorld = {
+    AUTO_STEP_HEIGHT: AUTO_STEP_HEIGHT,
     boxes: boxes,
     jumpPads: jumpPads,
     crystalSpawns: crystalSpawns,
@@ -999,8 +1017,10 @@
             state.y + height > b.minY + 0.02 && state.y < b.maxY - 0.02 &&
             state.z + radius > b.minZ && state.z - radius < b.maxZ
           ) {
-            if (b.maxY - state.y <= 0.25 && state.vy <= 0) {
+            var stepH = b.maxY - state.y;
+            if (stepH > 0 && stepH <= AUTO_STEP_HEIGHT && state.vy <= 0.1 && canStepUp(state.x, b.maxY, state.z, radius, height, b)) {
               state.y = b.maxY;
+              if (state.vy < 0) state.vy = 0;
               grounded = true;
             } else if (state.vx > 0) {
               state.x = b.minX - radius;
@@ -1021,8 +1041,10 @@
             state.y + height > b.minY + 0.02 && state.y < b.maxY - 0.02 &&
             state.z + radius > b.minZ && state.z - radius < b.maxZ
           ) {
-            if (b.maxY - state.y <= 0.25 && state.vy <= 0) {
+            var stepHZ = b.maxY - state.y;
+            if (stepHZ > 0 && stepHZ <= AUTO_STEP_HEIGHT && state.vy <= 0.1 && canStepUp(state.x, b.maxY, state.z, radius, height, b)) {
               state.y = b.maxY;
+              if (state.vy < 0) state.vy = 0;
               grounded = true;
             } else if (state.vz > 0) {
               state.z = b.minZ - radius;

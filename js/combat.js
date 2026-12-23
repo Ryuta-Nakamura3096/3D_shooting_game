@@ -318,19 +318,19 @@
     if (S.player.grappleActive) {
       // Vault out of grapple with bonus upward lift & refresh double jump
       S.player.grappleActive = false;
-      S.player.vy = Math.max(S.player.vy, C.DOUBLE_JUMP_VEL);
+      S.player.vy = Math.max(S.player.vy, S.playerDoubleJumpVel);
       S.player.jumpsLeft = 1;
       A.doubleJump();
       return;
     }
     if (S.player.grounded || S.player.coyoteTimer > 0) {
-      S.player.vy = C.JUMP_VEL;
+      S.player.vy = S.playerJumpVel;
       S.player.grounded = false;
       S.player.coyoteTimer = 0;
       S.player.jumpsLeft = 1;
       A.jump();
     } else if (S.player.jumpsLeft > 0) {
-      S.player.vy = C.DOUBLE_JUMP_VEL;
+      S.player.vy = S.playerDoubleJumpVel;
       S.player.jumpsLeft--;
       // Mid-air directional redirect toward WASD or Left Stick
       var mx = ((S.keys.KeyD ? 1 : 0) - (S.keys.KeyA ? 1 : 0)) + S.padMoveX;
