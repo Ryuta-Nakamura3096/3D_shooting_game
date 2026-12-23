@@ -12,13 +12,15 @@
   var W = window.SkyWorld;
   var A = window.SkyAudio;
   var M = window.SkyMulti;
+  var EID = C.ENEMY_ID;
 
   F.spawnEnemy = function(type, x, y, z, waveScale, hpScale) {
     for (var k = 0; k < C.MAX_ENEMIES; k++) {
       var e = P.enemies[k];
       if (!e.active) {
+        var def = F.getEnemyDef(type);
         e.active = true;
-        e.type = type; // 0: Scout, 1: Charger, 2: Sniper, 3: Overlord Boss, 4: Dummy, 5: Thorn Weaver, 6: Magma Laser Striker, 7: Sylvan Warden, 8: Canopy Stalker, 9: Ignis Colossus, 10: Solar Scarab, 11: Pharaoh Ra-Core, 12: Spore Drifter, 13: Mycelia Sovereign, 14: Abyss Archon
+        e.type = def.id; // See C.ENEMY_ID / ENEMIES.md (E01-E08, B01-B06, D00)
         e.x = x; e.y = y; e.z = z;
         e.vx = 0; e.vy = 0; e.vz = 0;
         e.phase = Math.random() * 6.28;
@@ -36,67 +38,9 @@
           else if (S.currentArenaMap === 'forest') stageHpMult = 1.15;
         }
         var mult = (1 + (waveScale - 1) * 0.16) * stageHpMult * (hpScale || 1.0);
-        if (type === 0) { // Scout Drone
-          e.maxHp = Math.round(45 * mult);
-          e.radius = 0.95;
-          e.fireTimer = 1.0 + Math.random() * 1.5;
-        } else if (type === 1) { // Charger Cube
-          e.maxHp = Math.round(75 * mult);
-          e.radius = 1.1;
-          e.fireTimer = 2.0;
-        } else if (type === 2) { // Sniper Sentinel
-          e.maxHp = Math.round(60 * mult);
-          e.radius = 1.05;
-          e.fireTimer = 2.2 + Math.random();
-        } else if (type === 3) { // Overlord Boss (Sky Stage boss / Volcano Wave 4 Mid-Boss)
-          e.maxHp = Math.round(560 * mult);
-          e.radius = 2.4;
-          e.fireTimer = 1.5;
-        } else if (type === 5) { // Forestalis: Thorn Weaver
-          e.maxHp = Math.round(72 * mult);
-          e.radius = 1.08;
-          e.fireTimer = 1.45 + Math.random() * 0.8;
-        } else if (type === 6) { // Volcano Seum: Magma Laser Striker
-          e.maxHp = Math.round(86 * mult);
-          e.radius = 1.25;
-          e.fireTimer = 2.0 + Math.random() * 0.9;
-        } else if (type === 7) { // Forestalis Boss: Sylvan Warden (Knockback Gale Boss)
-          e.maxHp = Math.round(820 * mult);
-          e.radius = 2.55;
-          e.fireTimer = 0.88;
-        } else if (type === 8) { // Forestalis 2nd New Enemy: Canopy Stalker
-          e.maxHp = Math.round(76 * mult);
-          e.radius = 1.05;
-          e.fireTimer = 1.4 + Math.random() * 0.8;
-        } else if (type === 9) { // Volcano Seum Final Boss: Ignis Colossus
-          e.maxHp = Math.round(1150 * mult);
-          e.radius = 2.8;
-          e.fireTimer = 1.25;
-        } else if (type === 10) { // LV4 Solar Pyramid: Solar Scarab
-          e.maxHp = Math.round(94 * mult);
-          e.radius = 1.2;
-          e.fireTimer = 1.7 + Math.random() * 0.8;
-        } else if (type === 11) { // LV4 Boss: Pharaoh Ra-Core
-          e.maxHp = Math.round(1320 * mult);
-          e.radius = 2.75;
-          e.fireTimer = 1.05;
-        } else if (type === 12) { // LV5 Silver Spore: Spore Drifter
-          e.maxHp = Math.round(102 * mult);
-          e.radius = 1.22;
-          e.fireTimer = 1.55 + Math.random() * 0.8;
-        } else if (type === 13) { // LV5 Boss: Mycelia Sovereign
-          e.maxHp = Math.round(1520 * mult);
-          e.radius = 2.85;
-          e.fireTimer = 0.98;
-        } else if (type === 14) { // LV6 Final Boss: Abyss Archon (Phase 1 -> Phase 2 at 50% HP)
-          e.maxHp = Math.round(2200 * mult);
-          e.radius = 3.0;
-          e.fireTimer = 0.92;
-        } else { // Target Dummy (Free mode)
-          e.maxHp = 80;
-          e.radius = 1.05;
-          e.fireTimer = 999;
-        }
+        e.maxHp = def.scaleHp === false ? def.baseHp : Math.round(def.baseHp * mult);
+        e.radius = def.radius;
+        e.fireTimer = def.fireTimerBase + (def.fireTimerRand ? Math.random() * def.fireTimerRand : 0);
         e.hp = e.maxHp;
         return;
       }
@@ -140,24 +84,24 @@
     var spawns = W.enemySpawns;
     if (isAbyss) {
       if (w === 5) {
-        // LV6 Final Wave: SOLO phase-shifting boss (1 body only, 0 escorts)
-        F.spawnEnemy(14, 0, 15.5, -14, w, 1.0);
+        // LV6 Final Wave: SOLO phase-shifting boss [B06] Abyss Archon (1 body only, 0 escorts)
+        F.spawnEnemy(EID.ABYSS_ARCHON, 0, 15.5, -14, w, 1.0);
       } else {
-        // LV6 Waves 1-4: Boss rush (LV2-LV5 bosses) + escorts
-        var rushBosses = [0, 7, 9, 11, 13];
+        // LV6 Waves 1-4: Boss rush ([B02]-[B05]) + escorts
+        var rushBosses = [0, EID.SYLVAN_WARDEN, EID.IGNIS_COLOSSUS, EID.PHARAOH_RA_CORE, EID.MYCELIA_SOVEREIGN];
         var rushEscorts = [
           [],
-          [0, 5, 8, 2],
-          [6, 1, 2, 6],
-          [10, 1, 2, 10, 0],
-          [12, 5, 8, 12, 2]
+          [EID.SCOUT_DRONE, EID.THORN_WEAVER, EID.CANOPY_STALKER, EID.SNIPER_SENTINEL],
+          [EID.MAGMA_LASER_STRIKER, EID.CHARGER_CUBE, EID.SNIPER_SENTINEL, EID.MAGMA_LASER_STRIKER],
+          [EID.SOLAR_SCARAB, EID.CHARGER_CUBE, EID.SNIPER_SENTINEL, EID.SOLAR_SCARAB, EID.SCOUT_DRONE],
+          [EID.SPORE_DRIFTER, EID.THORN_WEAVER, EID.CANOPY_STALKER, EID.SPORE_DRIFTER, EID.SNIPER_SENTINEL]
         ];
-        F.spawnEnemy(rushBosses[w] || 7, 0, 15.0, -14, w, 0.68);
-        var eList = rushEscorts[w] || [0, 1, 2];
+        F.spawnEnemy(rushBosses[w] || EID.SYLVAN_WARDEN, 0, 15.0, -14, w, 0.68);
+        var eList = rushEscorts[w] || [EID.SCOUT_DRONE, EID.CHARGER_CUBE, EID.SNIPER_SENTINEL];
         for (var ai = 0; ai < eList.length; ai++) {
           var asp = spawns[ai % spawns.length];
           var aet = eList[ai];
-          F.spawnEnemy(aet, asp.x, asp.y + (aet === 6 || aet === 10 || aet === 12 ? 2.5 : 0), asp.z, w, 1.0);
+          F.spawnEnemy(aet, asp.x, asp.y + (aet === EID.MAGMA_LASER_STRIKER || aet === EID.SOLAR_SCARAB || aet === EID.SPORE_DRIFTER ? 2.5 : 0), asp.z, w, 1.0);
         }
       }
       return;
@@ -165,7 +109,7 @@
 
     if (w === 5) {
       // Boss wave + escorts
-      var bossType = isFungus ? 13 : (isPyramid ? 11 : (isForest ? 7 : (isVolcano ? 9 : 3)));
+      var bossType = isFungus ? EID.MYCELIA_SOVEREIGN : (isPyramid ? EID.PHARAOH_RA_CORE : (isForest ? EID.SYLVAN_WARDEN : (isVolcano ? EID.IGNIS_COLOSSUS : EID.OVERLORD_CORE)));
       var bossZ = isVolcano ? -2 : (isFungus ? -4 : (isPyramid ? -6 : -16));
       F.spawnEnemy(bossType, 0, (isVolcano || isPyramid || isFungus) ? 16.0 : 14.5, bossZ, w, 1.0);
       var escorts = isFungus ? 7 : ((isPyramid || isForest || isVolcano) ? 6 : 5);
@@ -173,25 +117,25 @@
         var sp = spawns[i % spawns.length];
         var et;
         if (isFungus) {
-          et = i % 3 === 0 ? 12 : (i % 3 === 1 ? 8 : 5);
+          et = i % 3 === 0 ? EID.SPORE_DRIFTER : (i % 3 === 1 ? EID.CANOPY_STALKER : EID.THORN_WEAVER);
         } else if (isPyramid) {
-          et = i % 3 === 0 ? 10 : (i % 3 === 1 ? 2 : 1);
+          et = i % 3 === 0 ? EID.SOLAR_SCARAB : (i % 3 === 1 ? EID.SNIPER_SENTINEL : EID.CHARGER_CUBE);
         } else if (isForest) {
-          et = i % 4 === 0 ? 8 : (i % 3 === 0 ? 5 : (i % 2 === 0 ? 2 : 0));
+          et = i % 4 === 0 ? EID.CANOPY_STALKER : (i % 3 === 0 ? EID.THORN_WEAVER : (i % 2 === 0 ? EID.SNIPER_SENTINEL : EID.SCOUT_DRONE));
         } else if (isVolcano) {
-          et = i % 3 === 0 ? 6 : (i % 2 === 0 ? 1 : 2);
+          et = i % 3 === 0 ? EID.MAGMA_LASER_STRIKER : (i % 2 === 0 ? EID.CHARGER_CUBE : EID.SNIPER_SENTINEL);
         } else {
-          et = i % 2 === 0 ? 0 : 2;
+          et = i % 2 === 0 ? EID.SCOUT_DRONE : EID.SNIPER_SENTINEL;
         }
-        F.spawnEnemy(et, sp.x, sp.y + (et === 6 || et === 10 || et === 12 ? 2.5 : 0), sp.z, w, 1.0);
+        F.spawnEnemy(et, sp.x, sp.y + (et === EID.MAGMA_LASER_STRIKER || et === EID.SOLAR_SCARAB || et === EID.SPORE_DRIFTER ? 2.5 : 0), sp.z, w, 1.0);
       }
     } else if (isVolcanoMidBoss) {
-      // Volcano Seum Wave 4 Mid-Boss: Overlord Core (SKY STAGE boss) + 5 Volcano escorts
-      F.spawnEnemy(3, 0, 15.0, -2, w, 1.0);
+      // Volcano Seum Wave 4 Mid-Boss: [B01] Overlord Core + 5 Volcano escorts
+      F.spawnEnemy(EID.OVERLORD_CORE, 0, 15.0, -2, w, 1.0);
       for (var mv = 0; mv < 5; mv++) {
         var msp = spawns[mv % spawns.length];
-        var met = mv % 3 === 0 ? 6 : (mv % 2 === 0 ? 1 : 2);
-        F.spawnEnemy(met, msp.x, msp.y + (met === 6 || met === 2 ? 2.5 : 0), msp.z, w, 1.0);
+        var met = mv % 3 === 0 ? EID.MAGMA_LASER_STRIKER : (mv % 2 === 0 ? EID.CHARGER_CUBE : EID.SNIPER_SENTINEL);
+        F.spawnEnemy(met, msp.x, msp.y + (met === EID.MAGMA_LASER_STRIKER || met === EID.SNIPER_SENTINEL ? 2.5 : 0), msp.z, w, 1.0);
       }
     } else {
       var total = isFungus ? (6 + w * 2) : (isPyramid ? (6 + w * 2) : (isForest ? (6 + w * 2) : (isVolcano ? (5 + w * 2) : (4 + w * 2))));
@@ -199,40 +143,40 @@
         var s = spawns[j % spawns.length];
         var jitterX = (Math.random() - 0.5) * 6;
         var jitterZ = (Math.random() - 0.5) * 6;
-        var t = 0;
+        var t = EID.SCOUT_DRONE;
         if (isFungus) {
-          if (j % 3 === 0) t = 12;     // Spore Drifter
-          else if (j % 3 === 1) t = 5; // Thorn Weaver
-          else t = 8;                  // Canopy Stalker
+          if (j % 3 === 0) t = EID.SPORE_DRIFTER;       // [E08]
+          else if (j % 3 === 1) t = EID.THORN_WEAVER;   // [E04]
+          else t = EID.CANOPY_STALKER;                  // [E05]
         } else if (isPyramid) {
-          if (j % 3 === 0) t = 10;     // Solar Scarab
-          else if (j % 3 === 1) t = 1;
-          else t = 2;
+          if (j % 3 === 0) t = EID.SOLAR_SCARAB;        // [E07]
+          else if (j % 3 === 1) t = EID.CHARGER_CUBE;   // [E02]
+          else t = EID.SNIPER_SENTINEL;                 // [E03]
         } else if (isForest) {
-          if (j % 4 === 1) t = 5;      // Thorn Weaver
-          else if (j % 4 === 2) t = 8; // Canopy Stalker
-          else if (w >= 2 && j % 5 === 3) t = 1;
-          else if (w >= 3 && j % 6 === 0) t = 2;
+          if (j % 4 === 1) t = EID.THORN_WEAVER;        // [E04]
+          else if (j % 4 === 2) t = EID.CANOPY_STALKER; // [E05]
+          else if (w >= 2 && j % 5 === 3) t = EID.CHARGER_CUBE;
+          else if (w >= 3 && j % 6 === 0) t = EID.SNIPER_SENTINEL;
         } else if (isVolcano) {
-          if (j % 3 === 1) t = 6;      // Magma Laser Striker
-          else if (j % 3 === 2) t = 1;
-          else if (w >= 2 && j % 4 === 0) t = 2;
+          if (j % 3 === 1) t = EID.MAGMA_LASER_STRIKER; // [E06]
+          else if (j % 3 === 2) t = EID.CHARGER_CUBE;   // [E02]
+          else if (w >= 2 && j % 4 === 0) t = EID.SNIPER_SENTINEL;
         } else {
-          if (w >= 2 && j % 3 === 1) t = 1;
-          if (w >= 3 && j % 4 === 2) t = 2;
+          if (w >= 2 && j % 3 === 1) t = EID.CHARGER_CUBE;
+          if (w >= 3 && j % 4 === 2) t = EID.SNIPER_SENTINEL;
         }
-        F.spawnEnemy(t, s.x + jitterX, s.y + (t === 2 || t === 6 || t === 10 || t === 12 ? 3.5 : 0), s.z + jitterZ, w, 1.0);
+        F.spawnEnemy(t, s.x + jitterX, s.y + (t === EID.SNIPER_SENTINEL || t === EID.MAGMA_LASER_STRIKER || t === EID.SOLAR_SCARAB || t === EID.SPORE_DRIFTER ? 3.5 : 0), s.z + jitterZ, w, 1.0);
       }
     }
   }
 
   F.setupFreeModeDummies = function() {
-    // 2 stationary targets right in front of the central island spawn
-    F.spawnEnemy(4, -4.5, 2.5, -9.5, 1);
-    F.spawnEnemy(4,  4.5, 2.5, -9.5, 1);
+    // 2 stationary [D00] target dummies right in front of the central island spawn
+    F.spawnEnemy(EID.TARGET_DUMMY, -4.5, 2.5, -9.5, 1);
+    F.spawnEnemy(EID.TARGET_DUMMY,  4.5, 2.5, -9.5, 1);
     var spawns = W.enemySpawns;
     for (var i = 0; i < spawns.length; i++) {
-      F.spawnEnemy(4, spawns[i].x, spawns[i].y, spawns[i].z, 1);
+      F.spawnEnemy(EID.TARGET_DUMMY, spawns[i].x, spawns[i].y, spawns[i].z, 1);
     }
   }
 
@@ -526,6 +470,7 @@
   F.damageEnemy = function(e, dmg, fromRemote, killerSlot) {
     var coop = F.isCoopActive();
     var coopHost = coop && M.isHost();
+    var def = F.getEnemyDef(e.type);
     var prevHp = Math.max(0, e.hp);
     var dealt = Math.min(prevHp, Math.max(0, dmg));
     var enemyDist = F.distToPlayer(e.x, e.y, e.z);
@@ -533,7 +478,7 @@
 
     e.hp -= dmg;
     e.hitFlash = 0.14;
-    if (coopHost && e.type !== 4 && dealt > 0 && attackerSlot >= 1 && attackerSlot <= 4) {
+    if (coopHost && e.type !== EID.TARGET_DUMMY && dealt > 0 && attackerSlot >= 1 && attackerSlot <= 4) {
       var dmgPts = Math.round(dealt * 2);
       S.coopStats[attackerSlot].dmg += dealt;
       S.coopStats[attackerSlot].score += dmgPts;
@@ -548,8 +493,8 @@
       }
     }
 
-    // LV6 Final Boss Phase 2 Transformation at 50% HP
-    if (e.type === 14 && !e.enraged && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
+    // [B06] Abyss Archon Phase 2 Transformation at 50% HP
+    if (e.type === EID.ABYSS_ARCHON && !e.enraged && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
       e.enraged = true;
       e.fireTimer = Math.min(e.fireTimer, 0.45);
       F.spawnBurst(e.x, e.y, e.z, 48, 15.0, 0.44, 0.65, 0.96, 0.24, 1.0, 4);
@@ -563,9 +508,9 @@
     }
 
     if (e.hp <= 0) {
-      if (e.type === 4) {
-        // Free mode dummy respawns after 2.5s
-        F.spawnBurst(e.x, e.y, e.z, 14, 7.5, 0.28, 0.4, 0.25, 0.95, 1.0, 8);
+      if (e.type === EID.TARGET_DUMMY) {
+        // Free mode [D00] dummy respawns after 2.5s
+        F.spawnBurst(e.x, e.y, e.z, def.burstCount, 7.5, 0.28, 0.4, def.burstColor[0], def.burstColor[1], def.burstColor[2], 8);
         A.enemyDown(enemyDist);
         e.hp = 0;
         e.active = false;
@@ -581,8 +526,8 @@
       e.active = false;
       S.combo = Math.min(5.0, S.combo + 0.25);
       S.comboTimer = 5.0;
-      var isBossKill = e.type === 3 || e.type === 7 || e.type === 9 || e.type === 11 || e.type === 13 || e.type === 14;
-      var basePts = e.type === 14 ? 5000 : (e.type === 13 ? 2800 : (e.type === 11 ? 2400 : (e.type === 9 ? 2200 : (isBossKill ? 1200 : (e.type === 12 ? 300 : (e.type === 10 ? 280 : (e.type === 6 ? 260 : (e.type === 8 ? 210 : (e.type === 5 ? 190 : (e.type === 2 ? 220 : (e.type === 1 ? 160 : 120)))))))))));
+      var isBossKill = def.isBoss;
+      var basePts = def.basePts;
       var ptsGained = Math.round(basePts * S.combo);
       if (coopHost && attackerSlot >= 1 && attackerSlot <= 4) {
         S.coopStats[attackerSlot].kills++;
@@ -599,10 +544,8 @@
         S.player.energy = Math.min(S.player.maxEnergy, S.player.energy + (isBossKill ? 40 : 10));
       }
 
-      var colR = (e.type === 14 || e.type === 13 || e.type === 12) ? 0.88 : ((e.type === 11 || e.type === 10) ? 1.0 : (e.type === 7 ? 0.30 : (e.type === 5 ? 0.25 : (e.type === 8 ? 0.72 : 1.0))));
-      var colG = (e.type === 14) ? 0.24 : ((e.type === 13 || e.type === 12) ? 0.78 : ((e.type === 11 || e.type === 10) ? 0.86 : (e.type === 7 ? 0.98 : (e.type === 5 ? 0.95 : (e.type === 8 ? 0.96 : (e.type === 3 ? 0.35 : (e.type === 9 ? 0.38 : 0.45)))))));
-      var colB = (e.type === 14) ? 1.0 : ((e.type === 13 || e.type === 12) ? 0.96 : ((e.type === 11 || e.type === 10) ? 0.22 : (e.type === 7 ? 0.50 : (e.type === 5 ? 0.42 : (e.type === 8 ? 0.22 : (e.type === 3 ? 0.85 : (e.type === 9 ? 0.08 : 0.16)))))));
-      F.spawnBurst(e.x, e.y, e.z, e.type === 14 ? 56 : (isBossKill ? 38 : 16), 10, 0.34, 0.5, colR, colG, colB, 10);
+      var bCol = def.burstColor;
+      F.spawnBurst(e.x, e.y, e.z, def.burstCount, 10, 0.34, 0.5, bCol[0], bCol[1], bCol[2], 10);
       if (isBossKill) A.bossDefeat(enemyDist);
       else A.enemyDown(enemyDist);
 

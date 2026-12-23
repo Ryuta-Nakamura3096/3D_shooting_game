@@ -12,6 +12,7 @@
   var W = window.SkyWorld;
   var A = window.SkyAudio;
   var M = window.SkyMulti;
+  var EID = C.ENEMY_ID;
 
   F.tick = function(now) {
     if (!S.rafId) return;
@@ -203,8 +204,9 @@
             en.hp = row[8];
             en.maxHp = row[9];
             en.chargeTime = row[10] || 0;
-            en.enraged = (en.type === 14 && en.maxHp > 0 && en.hp <= en.maxHp * 0.5);
-            en.radius = en.type === 14 ? 3.0 : (en.type === 13 ? 2.85 : (en.type === 11 ? 2.75 : (en.type === 9 ? 2.8 : (en.type === 7 ? 2.55 : (en.type === 3 ? 2.4 : ((en.type === 6 || en.type === 10 || en.type === 12) ? 1.22 : 1.05))))));
+            var snapDef = F.getEnemyDef(en.type);
+            en.enraged = (en.type === EID.ABYSS_ARCHON && en.maxHp > 0 && en.hp <= en.maxHp * 0.5);
+            en.radius = snapDef.radius;
           }
           for (var ei = 0; ei < C.MAX_ENEMIES; ei++) {
             if (!present[ei] && P.enemies[ei].active) {
@@ -238,16 +240,15 @@
             P.enemies[idx].active = false;
             P.coopSnapTargets[idx].active = false;
           }
-          var isBossKill = msg.ty === 3 || msg.ty === 7 || msg.ty === 9 || msg.ty === 11 || msg.ty === 13 || msg.ty === 14;
+          var killDef = F.getEnemyDef(msg.ty);
+          var isBossKill = killDef.isBoss;
           if (!M.isHost() && msg.ks === M.getMySlot()) {
             S.player.energy = Math.min(S.player.maxEnergy, S.player.energy + (isBossKill ? 40 : 10));
             S.combo = Math.min(5.0, S.combo + 0.25);
             S.comboTimer = 5.0;
           }
-          var colR = (msg.ty === 14 || msg.ty === 13 || msg.ty === 12) ? 0.88 : ((msg.ty === 11 || msg.ty === 10) ? 1.0 : (msg.ty === 7 ? 0.30 : (msg.ty === 5 ? 0.25 : (msg.ty === 8 ? 0.72 : 1.0))));
-          var colG = (msg.ty === 14) ? 0.24 : ((msg.ty === 13 || msg.ty === 12) ? 0.78 : ((msg.ty === 11 || msg.ty === 10) ? 0.86 : (msg.ty === 7 ? 0.98 : (msg.ty === 5 ? 0.95 : (msg.ty === 8 ? 0.96 : (msg.ty === 3 ? 0.35 : (msg.ty === 9 ? 0.38 : 0.45)))))));
-          var colB = (msg.ty === 14) ? 1.0 : ((msg.ty === 13 || msg.ty === 12) ? 0.96 : ((msg.ty === 11 || msg.ty === 10) ? 0.22 : (msg.ty === 7 ? 0.50 : (msg.ty === 5 ? 0.42 : (msg.ty === 8 ? 0.22 : (msg.ty === 3 ? 0.85 : (msg.ty === 9 ? 0.08 : 0.16)))))));
-          F.spawnBurst(msg.x, msg.y, msg.z, msg.ty === 14 ? 56 : (isBossKill ? 38 : 16), 10, 0.34, 0.5, colR, colG, colB, 10);
+          var kbCol = killDef.burstColor;
+          F.spawnBurst(msg.x, msg.y, msg.z, killDef.burstCount, 10, 0.34, 0.5, kbCol[0], kbCol[1], kbCol[2], 10);
           var killDist = F.distToPlayer(msg.x, msg.y, msg.z);
           if (isBossKill) A.bossDefeat(killDist);
           else A.enemyDown(killDist);
