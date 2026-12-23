@@ -5,6 +5,7 @@
   var masterGain = null;
   var noiseBuffer = null;
   var volume = 0.5;
+  var lastHitAt = -1;
 
   function ensureContext() {
     if (!ctx) {
@@ -15,8 +16,8 @@
       masterGain.gain.value = volume;
       masterGain.connect(ctx.destination);
 
-      // Pre-build a 0.4s white-noise buffer once so SFX allocate zero buffers at runtime
-      var len = Math.floor(ctx.sampleRate * 0.4);
+      // Pre-build a 0.6s white-noise buffer once so SFX allocate zero buffers at runtime
+      var len = Math.floor(ctx.sampleRate * 0.6);
       noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
       var data = noiseBuffer.getChannelData(0);
       for (var i = 0; i < len; i++) {
@@ -29,7 +30,19 @@
     return ctx;
   }
 
-  function playTone(type, freqStart, freqEnd, duration, gainVal, delay) {
+  function calcDistanceParams(dist, refDist, maxDist, minGain) {
+    if (typeof dist !== 'number' || !isFinite(dist) || dist <= 0) {
+      return { atten: 1, bright: 1 };
+    }
+    var span = Math.max(1, maxDist - refDist);
+    var t = Math.min(1, Math.max(0, (dist - refDist) / span));
+    return {
+      atten: minGain + (1 - minGain) * Math.pow(1 - t, 1.55),
+      bright: Math.pow(1 - t, 1.35)
+    };
+  }
+
+  function playTone(type, freqStart, freqEnd, duration, gainVal, delay, lowpassFreq) {
     if (volume <= 0.001) return;
     var c = ensureContext();
     if (!c) return;
@@ -45,16 +58,25 @@
     g.gain.linearRampToValueAtTime(gainVal, t0 + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
     osc.connect(g);
-    g.connect(masterGain);
+    if (lowpassFreq > 0) {
+      var lp = c.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(lowpassFreq, t0);
+      lp.Q.value = 0.7;
+      g.connect(lp);
+      lp.connect(masterGain);
+    } else {
+      g.connect(masterGain);
+    }
     osc.start(t0);
     osc.stop(t0 + duration + 0.01);
   }
 
-  function playNoise(duration, filterFreq, gainVal, q) {
+  function playNoise(duration, filterFreq, gainVal, q, delay) {
     if (volume <= 0.001) return;
     var c = ensureContext();
     if (!c || !noiseBuffer) return;
-    var t0 = c.currentTime;
+    var t0 = c.currentTime + (delay || 0);
     var src = c.createBufferSource();
     src.buffer = noiseBuffer;
 
@@ -135,8 +157,38 @@
       playTone('sine', 1020, 1360, 0.11, 0.12, 0.06);
     },
 
-    hit: function () {
-      playTone('triangle', 1050, 640, 0.045, 0.11);
+    hit: function (dist) {
+      if (volume <= 0.001) return;
+      var c = ensureContext();
+      if (!c) return;
+      if (lastHitAt >= 0 && c.currentTime - lastHitAt < 0.028) return;
+      lastHitAt = c.currentTime;
+      var p = calcDistanceParams(dist, 5, 65, 0.18);
+      var lp = 1100 + 6400 * p.bright;
+      playTone('triangle', 920 + 360 * p.bright, 360 + 180 * p.bright, 0.055 + 0.02 * (1 - p.bright), 0.16 * p.atten, 0, lp);
+      playNoise(0.032, 1800 + 2200 * p.bright, 0.085 * p.atten * (0.35 + 0.65 * p.bright), 1.6, 0);
+    },
+
+    enemyDown: function (dist) {
+      var p = calcDistanceParams(dist, 8, 70, 0.22);
+      var lp = 950 + 5200 * p.bright;
+      playTone('sawtooth', 520 + 120 * p.bright, 92, 0.24, 0.18 * p.atten, 0, lp);
+      playTone('sine', 190, 52, 0.20, 0.16 * p.atten, 0, 0);
+      playTone('triangle', 880, 1320, 0.09, 0.11 * (0.45 + 0.55 * p.atten), 0.02, 0);
+      playNoise(0.22, 520 + 950 * p.bright, 0.18 * p.atten, 0.9, 0);
+    },
+
+    bossDefeat: function (dist) {
+      var p = calcDistanceParams(dist, 14, 85, 0.45);
+      var lp = 850 + 3800 * p.bright;
+      playTone('sine', 175, 30, 0.78, 0.34 * p.atten, 0, 0);
+      playTone('sawtooth', 320, 52, 0.58, 0.19 * p.atten, 0.05, lp);
+      playNoise(0.52, 260 + 340 * p.bright, 0.30 * p.atten, 0.65, 0);
+      playNoise(0.28, 1200 + 1200 * p.bright, 0.14 * p.atten, 1.2, 0.12);
+      playTone('triangle', 523.25, 523.25, 0.18, 0.14 * (0.55 + 0.45 * p.atten), 0.14, 0);
+      playTone('triangle', 659.25, 659.25, 0.18, 0.14 * (0.55 + 0.45 * p.atten), 0.24, 0);
+      playTone('triangle', 783.99, 783.99, 0.20, 0.15 * (0.55 + 0.45 * p.atten), 0.34, 0);
+      playTone('sine', 1046.5, 1046.5, 0.42, 0.18 * (0.55 + 0.45 * p.atten), 0.44, 0);
     },
 
     hurt: function () {
