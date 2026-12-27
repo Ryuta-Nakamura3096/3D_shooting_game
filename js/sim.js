@@ -18,6 +18,7 @@
     S.runTime += dt;
     var coop = F.isCoopActive();
     var coopHost = coop && M.isHost();
+    var ura = F.isUraActive();
 
     if (coop) {
       M.updateRemote(dt);
@@ -501,13 +502,14 @@
         e.vy += ((tgtFeetY + (p2 ? 8.2 : 9.4) + Math.sin(e.phase * (p2 ? 1.7 : 0.9)) * 2.4 - e.y) * (p2 ? 3.2 : 2.2) - e.vy) * Math.min(1, aaAccel * dt);
       }
 
-      e.x += e.vx * dt;
-      e.y += e.vy * dt;
-      e.z += e.vz * dt;
+      var eMoveDt = ura ? dt * C.URA_MOVE_MULT : dt;
+      e.x += e.vx * eMoveDt;
+      e.y += e.vy * eMoveDt;
+      e.z += e.vz * eMoveDt;
       if (e.y < -4) e.y = -4;
 
       // Enemy Firing
-      e.fireTimer -= dt;
+      e.fireTimer -= (ura ? dt * C.URA_FIRE_RATE_MULT : dt);
       if (e.type === EID.SNIPER_SENTINEL && e.fireTimer < 0.7 && e.fireTimer > 0) {
         e.chargeTime = 1.0 - e.fireTimer / 0.7;
       } else if ((e.type === EID.MAGMA_LASER_STRIKER || e.type === EID.SOLAR_SCARAB) && e.fireTimer < 0.45 && e.fireTimer > 0) {

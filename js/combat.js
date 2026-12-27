@@ -37,7 +37,7 @@
           else if (S.currentArenaMap === 'volcano') stageHpMult = 1.32;
           else if (S.currentArenaMap === 'forest') stageHpMult = 1.15;
         }
-        var mult = (1 + (waveScale - 1) * 0.16) * stageHpMult * (hpScale || 1.0);
+        var mult = (1 + (waveScale - 1) * 0.16) * stageHpMult * (hpScale || 1.0) * (F.isUraActive() ? C.URA_HP_MULT : 1.0);
         e.maxHp = def.scaleHp === false ? def.baseHp : Math.round(def.baseHp * mult);
         e.radius = def.radius;
         e.fireTimer = def.fireTimerBase + (def.fireTimerRand ? Math.random() * def.fireTimerRand : 0);
@@ -75,6 +75,11 @@
     } else {
       D.waveBanner.textContent = 'WAVE ' + w + ' START';
     }
+    var ura = F.isUraActive();
+    if (ura) {
+      D.waveBanner.textContent = '裏 ' + D.waveBanner.textContent;
+    }
+    D.waveBanner.classList.toggle('ura-banner', ura);
     D.waveBanner.classList.remove('hidden');
     S.waveBannerTimer = 2.8;
     if (F.isCoopActive() && M.isHost()) {
@@ -236,10 +241,13 @@
         F.startWave(1);
       } else {
         D.waveBanner.textContent = 'WAVE 1 START';
+        D.waveBanner.classList.remove('ura-banner');
         D.waveBanner.classList.remove('hidden');
         S.waveBannerTimer = 2.8;
       }
-      D.hudMode.textContent = C.ARENA_MAP_LABELS[S.currentArenaMap] || 'SKY STADIUM';
+      var uraRun = F.isUraActive();
+      D.hudMode.textContent = (uraRun ? '裏 ' : '') + (C.ARENA_MAP_LABELS[S.currentArenaMap] || 'SKY STADIUM');
+      if (D.hudMode.parentElement) D.hudMode.parentElement.classList.toggle('ura-mode-pill', uraRun);
       D.wavePill.classList.remove('hidden');
       D.enemiesPill.classList.remove('hidden');
       if (D.coopPlayersPill) D.coopPlayersPill.classList.toggle('hidden', !F.isCoopActive());
@@ -247,6 +255,8 @@
     } else {
       F.setupFreeModeDummies();
       D.hudMode.textContent = '練習場';
+      if (D.hudMode.parentElement) D.hudMode.parentElement.classList.remove('ura-mode-pill');
+      D.waveBanner.classList.remove('ura-banner');
       D.wavePill.classList.add('hidden');
       D.enemiesPill.classList.add('hidden');
       if (D.coopPlayersPill) D.coopPlayersPill.classList.add('hidden');
@@ -499,7 +509,9 @@
       e.fireTimer = Math.min(e.fireTimer, 0.45);
       F.spawnBurst(e.x, e.y, e.z, 48, 15.0, 0.44, 0.65, 0.96, 0.24, 1.0, 4);
       A.explode();
-      D.waveBanner.textContent = 'WARNING — ABYSS ARCHON AWAKENED!';
+      var uraP2 = F.isUraActive();
+      D.waveBanner.textContent = (uraP2 ? '裏 ' : '') + 'WARNING — ABYSS ARCHON AWAKENED!';
+      D.waveBanner.classList.toggle('ura-banner', uraP2);
       D.waveBanner.classList.remove('hidden');
       S.waveBannerTimer = 2.8;
       if (F.isCoopActive() && M.isHost()) {
@@ -528,7 +540,7 @@
       S.comboTimer = 5.0;
       var isBossKill = def.isBoss;
       var basePts = def.basePts;
-      var ptsGained = Math.round(basePts * S.combo);
+      var ptsGained = Math.round(basePts * (F.isUraActive() ? C.URA_SCORE_MULT : 1.0) * S.combo);
       if (coopHost && attackerSlot >= 1 && attackerSlot <= 4) {
         S.coopStats[attackerSlot].kills++;
         S.coopStats[attackerSlot].score += ptsGained;
@@ -601,7 +613,8 @@
 
   F.hurtPlayer = function(dmg) {
     if (S.gameMode === 'free' || !S.localAlive || S.player.hurtInvuln > 0 || (S.gameState !== 'PLAYING' && !(F.isCoopActive() && S.gameState === 'PAUSED'))) return;
-    S.player.hp -= dmg;
+    var actualDmg = F.isUraActive() ? Math.round(dmg * C.URA_ATK_MULT) : dmg;
+    S.player.hp -= actualDmg;
     S.player.hurtInvuln = 0.22;
     F.triggerFlash('damage');
     A.hurt();

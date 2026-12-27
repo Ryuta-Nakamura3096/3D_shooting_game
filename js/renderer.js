@@ -129,6 +129,28 @@
       sunDir: [0.46, 0.76, 0.44]
     }
   };
+  function makeDarkTheme(base) {
+    return {
+      dark: 1.0,
+      skyZenith: [0.015, 0.008, 0.032],
+      skyHorizon: [base.skyHorizon[0] * 0.20 + 0.06, base.skyHorizon[1] * 0.08 + 0.015, base.skyHorizon[2] * 0.18 + 0.055],
+      skyAbyss: [0.01, 0.004, 0.018],
+      skyBand: [0.46, 0.06, 0.22],
+      skyCloud: [0.64, 0.14, 0.34],
+      gridTint: [0.16, 0.03, 0.09],
+      trimCol: [1.0, 0.18, 0.44],
+      ambBot: [0.13, 0.08, 0.16],
+      ambTop: [0.38, 0.26, 0.44],
+      rimCol: [1.0, 0.20, 0.48],
+      fogCol: [base.fogCol[0] * 0.20 + 0.05, base.fogCol[1] * 0.08 + 0.015, base.fogCol[2] * 0.18 + 0.05],
+      sunDir: base.sunDir
+    };
+  }
+  var DARK_THEMES = {};
+  for (var tk in THEMES) {
+    THEMES[tk].dark = 0.0;
+    DARK_THEMES[tk] = makeDarkTheme(THEMES[tk]);
+  }
   var activeTheme = THEMES.sky;
 
   var SKY_VS = [
@@ -159,6 +181,7 @@
     'uniform vec3 uSkyAbyss;',
     'uniform vec3 uSkyBand;',
     'uniform vec3 uSkyCloud;',
+    'uniform float uDarkMode;',
     'out vec4 outColor;',
     'void main() {',
     '  vec3 rd = normalize(uCamForward + uCamRight * (vNdc.x * uAspect * uTanHalfFov) + uCamUp * (vNdc.y * uTanHalfFov));',
@@ -169,10 +192,18 @@
     '  // Subtle drifting horizon band',
     '  float band = exp(-abs(y - 0.04) * 14.0) * 0.18;',
     '  col += uSkyBand * band;',
-    '  // Sun disk & warm halo',
+    '  // Sun disk & warm halo (or crimson solar eclipse in Dark/Ura mode)',
     '  float sunDot = max(dot(rd, normalize(uSunDir)), 0.0);',
-    '  col += vec3(1.0, 0.78, 0.45) * pow(sunDot, 12.0) * 0.35;',
-    '  col += vec3(1.0, 0.96, 0.86) * smoothstep(0.9965, 0.9992, sunDot) * 1.4;',
+    '  if (uDarkMode > 0.5) {',
+    '    float corona = exp(-abs(sunDot - 0.9945) * 260.0);',
+    '    col += vec3(0.95, 0.12, 0.34) * pow(sunDot, 16.0) * 0.52;',
+    '    col += vec3(1.0, 0.24, 0.48) * corona * 1.35;',
+    '    float core = smoothstep(0.9942, 0.9960, sunDot);',
+    '    col = mix(col, vec3(0.015, 0.004, 0.025), core);',
+    '  } else {',
+    '    col += vec3(1.0, 0.78, 0.45) * pow(sunDot, 12.0) * 0.35;',
+    '    col += vec3(1.0, 0.96, 0.86) * smoothstep(0.9965, 0.9992, sunDot) * 1.4;',
+    '  }',
     '  // Subtle geometric sky grid far above',
     '  if (y > 0.08) {',
     '    vec2 skyUv = rd.xz / (y + 0.15) * 1.6 + vec2(uTime * 0.015, 0.0);',
@@ -249,6 +280,7 @@
     'uniform vec3 uAmbTop;',
     'uniform vec3 uRimCol;',
     'uniform vec3 uFogCol;',
+    'uniform float uDarkMode;',
     'out vec4 outColor;',
     'void main() {',
     '  vec3 N = normalize(vNormal);',
@@ -288,7 +320,7 @@
     '      float topDist = (vScale.y * 0.5) - vLocalPos.y;',
     '      neonEdge = 1.0 - smoothstep(0.18, 0.30, topDist);',
     '    }',
-    '    baseCol = mix(baseCol, vec3(1.0, 0.94, 0.18), neonEdge);',
+    '    baseCol = mix(baseCol, mix(vec3(1.0, 0.94, 0.18), vec3(1.0, 0.20, 0.48), uDarkMode), neonEdge);',
     '    emissive = max(emissive, neonEdge * 0.96);',
     '  }',
     '  // Jump pad concentric rings',
@@ -601,7 +633,8 @@
         uSkyHorizon: gl.getUniformLocation(skyProgram, 'uSkyHorizon'),
         uSkyAbyss: gl.getUniformLocation(skyProgram, 'uSkyAbyss'),
         uSkyBand: gl.getUniformLocation(skyProgram, 'uSkyBand'),
-        uSkyCloud: gl.getUniformLocation(skyProgram, 'uSkyCloud')
+        uSkyCloud: gl.getUniformLocation(skyProgram, 'uSkyCloud'),
+        uDarkMode: gl.getUniformLocation(skyProgram, 'uDarkMode')
       };
 
       instUniforms = {
@@ -614,7 +647,8 @@
         uAmbBot: gl.getUniformLocation(instProgram, 'uAmbBot'),
         uAmbTop: gl.getUniformLocation(instProgram, 'uAmbTop'),
         uRimCol: gl.getUniformLocation(instProgram, 'uRimCol'),
-        uFogCol: gl.getUniformLocation(instProgram, 'uFogCol')
+        uFogCol: gl.getUniformLocation(instProgram, 'uFogCol'),
+        uDarkMode: gl.getUniformLocation(instProgram, 'uDarkMode')
       };
 
       meshes = [
@@ -644,8 +678,8 @@
       return { ok: true };
     },
 
-    setTheme: function (themeId) {
-      activeTheme = THEMES[themeId] || THEMES.sky;
+    setTheme: function (themeId, isUra) {
+      activeTheme = (isUra ? DARK_THEMES[themeId] : THEMES[themeId]) || THEMES.sky;
     },
 
     setQuality: function (scale) {
@@ -720,6 +754,7 @@
       gl.uniform3fv(skyUniforms.uSkyAbyss, th.skyAbyss);
       gl.uniform3fv(skyUniforms.uSkyBand, th.skyBand);
       gl.uniform3fv(skyUniforms.uSkyCloud, th.skyCloud);
+      gl.uniform1f(skyUniforms.uDarkMode, th.dark || 0.0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       lastDrawCalls++;
 
@@ -737,6 +772,7 @@
       gl.uniform3fv(instUniforms.uAmbTop, th.ambTop);
       gl.uniform3fv(instUniforms.uRimCol, th.rimCol);
       gl.uniform3fv(instUniforms.uFogCol, th.fogCol);
+      gl.uniform1f(instUniforms.uDarkMode, th.dark || 0.0);
 
       for (var m = 0; m < MESH_COUNT; m++) {
         flushBucket(PASS_OPAQUE, m);

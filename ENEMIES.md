@@ -50,6 +50,11 @@
 | 移動AI・チャージ時間・攻撃頻度・弾速・ダメージ・ノックバック | [js/sim.js](js/sim.js) | `F.updateSimulation` 内の `if (e.type === EID.*)` |
 | 3Dモデル形状・色・回転アニメーション | [js/scene.js](js/scene.js) | `F.renderFrame` 内の `if (e.type === EID.*)` |
 | マルチプレイ同期（`en.radius` / `onEnemyKilled`） | [js/game.js](js/game.js) | `onEnemySnapshot` / `onEnemyKilled`（`F.getEnemyDef` を参照） |
+| 裏モード全体倍率（`ver 4.0.26`） | [js/config.js](js/config.js) / [js/combat.js](js/combat.js) / [js/sim.js](js/sim.js) | `C.URA_HP_MULT` (`1.65`) / `C.URA_ATK_MULT` (`1.45`) / `C.URA_FIRE_RATE_MULT` (`1.22`) / `C.URA_MOVE_MULT` (`1.18`) / `C.URA_SCORE_MULT` (`1.5`) |
+
+### 裏モード（`ver 4.0.26`）について
+- **解放条件**: 1人用アリーナモードで **LEVEL 6（`abyss` — ABYSS CITADEL）** をクリアすると解放されます（`localStorage` の `skycore_progression_v1` に保存）。
+- **倍率**: 全ステージ共通で通常敵・ボスすべてに `HP ×1.65`・`攻撃力 ×1.45`・`攻撃頻度 ×1.22`・`移動速度 ×1.18`・`撃破スコア ×1.5` が適用されます（練習場・マルチプレイは対象外）。
 
 ### 指示の例
 - 「`E06` のレーザーの威力を下げて」

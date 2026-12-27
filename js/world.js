@@ -800,7 +800,37 @@
     enemySpawns.push({ x: -14.0, y:  6.0, z:  12.0 });
   }
 
-  function buildStage(stageId) {
+  function applyDarkStagePalette() {
+    for (var i = 0; i < boxes.length; i++) {
+      var b = boxes[i];
+      if (b.style === 2) {
+        // Jump pads: crimson-magenta neon
+        b.r = 0.96; b.g = 0.16; b.b = 0.48;
+        b.emissive = Math.max(b.emissive, 0.82);
+      } else if (b.style === 4) {
+        // Moving lifts: dark obsidian body (neon edges handled by uDarkMode in shader)
+        b.r = b.r * 0.34 + 0.05;
+        b.g = b.g * 0.22 + 0.02;
+        b.b = b.b * 0.34 + 0.08;
+      } else if (b.emissive >= 0.4) {
+        // Glowing accents, magma, spires & spots -> crimson-violet eclipse glow
+        var lum = (b.r + b.g + b.b) / 3;
+        b.r = Math.min(1.0, lum * 0.85 + 0.42);
+        b.g = lum * 0.14;
+        b.b = Math.min(1.0, b.b * 0.55 + 0.28);
+        b.emissive = Math.min(1.0, b.emissive + 0.12);
+      } else {
+        // Structural terrain: deep obsidian with subtle original stage tint
+        var sl = (b.r + b.g + b.b) / 3;
+        b.r = b.r * 0.28 + sl * 0.08 + 0.035;
+        b.g = b.g * 0.22 + sl * 0.05 + 0.020;
+        b.b = b.b * 0.32 + sl * 0.10 + 0.052;
+        if (b.grid > 0 && b.grid < 0.5) b.grid = 0.5;
+      }
+    }
+  }
+
+  function buildStage(stageId, isUra) {
     clearWorld();
     var valid = (stageId === 'forest' || stageId === 'volcano' || stageId === 'pyramid' || stageId === 'fungus' || stageId === 'abyss');
     currentStage = valid ? stageId : 'sky';
@@ -816,6 +846,9 @@
       buildAbyssStage();
     } else {
       buildSkyStage();
+    }
+    if (isUra) {
+      applyDarkStagePalette();
     }
   }
 

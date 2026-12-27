@@ -205,6 +205,22 @@
 
     step: function () {
       playNoise(0.035, 500, 0.035, 1.5);
+    },
+
+    uraToggle: function (toUra) {
+      if (toUra) {
+        playTone('sawtooth', 160, 72, 0.30, 0.14, 0, 900);
+        playTone('triangle', 220, 440, 0.24, 0.10, 0.05, 1600);
+        playNoise(0.18, 420, 0.09, 1.1, 0);
+      } else {
+        playTone('triangle', 360, 540, 0.16, 0.11, 0, 2400);
+        playTone('sine', 520, 720, 0.18, 0.09, 0.06, 0);
+      }
+    },
+
+    uraLocked: function () {
+      playTone('square', 150, 118, 0.08, 0.09, 0, 720);
+      playTone('square', 120, 92, 0.10, 0.09, 0.09, 640);
     }
   };
 })();
