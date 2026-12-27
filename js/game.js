@@ -79,6 +79,7 @@
 
   F.init = function() {
     F.loadSettings();
+    F.loadProgression();
     var savedName = F.loadPlayerName();
     S.currentPlayerName = savedName || 'GUEST';
     if (D.playerNameInput) {
@@ -153,11 +154,12 @@
           F.stopMultiTimers();
           F.resetArenaStageScreenToSolo();
           S.isCoopSession = true;
+          S.activeRunUra = false;
           var safeMap = F.isValidArenaMap(stage) ? stage : 'sky';
           S.currentArenaMap = safeMap;
           S.selectedArenaMap = safeMap;
-          W.buildStage(safeMap);
-          R.setTheme(safeMap);
+          W.buildStage(safeMap, false);
+          R.setTheme(safeMap, false);
           F.resetRun('arena');
           F.enterPlaying();
         },

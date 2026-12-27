@@ -10,7 +10,7 @@
   // on any other branch increment minor (2nd number) by +1.
   // Do NOT change major (1st number) unless explicitly instructed by the user.
   var C = {
-    GAME_VERSION: 'ver 3.9.26',
+    GAME_VERSION: 'ver 4.0.26',
 
     PLAYER_RADIUS: 0.42,
     PLAYER_HEIGHT: 2.35,
@@ -45,7 +45,14 @@
 
     LS_PLAYER_NAME: 'skycore_player_name_v1',
     LS_SETTINGS: 'skycore_settings_v1',
+    LS_PROGRESSION: 'skycore_progression_v1',
     MAX_PLAYER_NAME_LEN: 5,
+
+    URA_HP_MULT: 1.65,
+    URA_ATK_MULT: 1.45,
+    URA_FIRE_RATE_MULT: 1.22,
+    URA_MOVE_MULT: 1.18,
+    URA_SCORE_MULT: 1.5,
 
     ARENA_MAPS: ['sky', 'forest', 'volcano', 'pyramid', 'fungus', 'abyss'],
     ARENA_MAP_LABELS: {
@@ -154,6 +161,15 @@
     soloReadyBtn: document.getElementById('soloReadyBtn'),
 
     arenaStageScreen: document.getElementById('arenaStageScreen'),
+    arenaStageHeadingEl: document.getElementById('arenaStageHeading'),
+    arenaStageGridEl: document.getElementById('arenaStageGrid'),
+    uraModeWrapEl: document.getElementById('uraModeWrap'),
+    uraModeBtn: document.getElementById('uraModeBtn'),
+    uraModeIconEl: document.getElementById('uraModeIcon'),
+    uraModeLabelEl: document.getElementById('uraModeLabel'),
+    uraModeBadgeEl: document.getElementById('uraModeBadge'),
+    uraLockTooltipEl: document.getElementById('uraLockTooltip'),
+    uraUnlockNoticeEl: document.getElementById('uraUnlockNotice'),
     backToModeBtn: document.getElementById('backToModeBtn'),
     arenaStagePlayerNameEl: document.getElementById('arenaStagePlayerName'),
     arenaStageSubtitleEl: document.getElementById('arenaStageSubtitle'),
@@ -304,6 +320,12 @@
     currentArenaMap: 'sky',
     selectedArenaMap: 'sky',
     arenaStagePage: 0,
+    uraUnlocked: false,
+    uraCleared: Object.create(null),
+    uraMode: false,
+    activeRunUra: false,
+    uraSwitchMidTimer: 0,
+    uraSwitchEndTimer: 0,
     currentPlayerName: 'GUEST',
     totalTime: 0,
     runTime: 0,
@@ -471,6 +493,34 @@
     try {
       localStorage.setItem(C.LS_SETTINGS, JSON.stringify(S.settings));
     } catch (e) {}
+  }
+
+  F.loadProgression = function() {
+    try {
+      var raw = localStorage.getItem(C.LS_PROGRESSION);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        S.uraUnlocked = !!parsed.uraUnlocked;
+        if (parsed.uraCleared && typeof parsed.uraCleared === 'object') {
+          for (var k in parsed.uraCleared) {
+            if (parsed.uraCleared[k]) S.uraCleared[k] = true;
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  F.saveProgression = function() {
+    try {
+      localStorage.setItem(C.LS_PROGRESSION, JSON.stringify({
+        uraUnlocked: !!S.uraUnlocked,
+        uraCleared: S.uraCleared
+      }));
+    } catch (e) {}
+  }
+
+  F.isUraActive = function() {
+    return !!(S.activeRunUra && S.gameMode === 'arena' && !F.isCoopActive());
   }
 
   F.sanitizePlayerName = function(raw) {

@@ -579,6 +579,12 @@
         F.goToArenaCharScreen();
       });
     }
+    if (D.uraModeBtn) {
+      D.uraModeBtn.addEventListener('click', function () {
+        A.unlock();
+        F.toggleUraMode();
+      });
+    }
     if (D.stagePagePrevBtn) {
       D.stagePagePrevBtn.addEventListener('click', function () {
         F.clearArenaMapFocusRing();

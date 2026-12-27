@@ -21,7 +21,7 @@
 <body>
   <div id="menuBackdrop" class="menu-backdrop" aria-hidden="true"><div class="start-bg-grid"></div></div>
   <div id="menuGamepadBadge" class="gamepad-badge menu-gamepad-badge">PAD: 未検出</div>
-  <div id="appVersionBadge" class="app-version-badge" aria-label="バージョン">ver 3.9.26</div>
+  <div id="appVersionBadge" class="app-version-badge" aria-label="バージョン">ver 4.0.26</div>
 
   <!-- Screen 0: Title Page with Pulsing Fade-In/Out GAME START Button -->
   <section id="titlePage" class="title-page" aria-label="タイトル画面">
@@ -153,6 +153,17 @@
           <span class="vote-timer-label">TIME</span>
           <strong id="multiVoteTimerVal">20</strong>
         </div>
+        <div id="uraModeWrap" class="ura-mode-wrap is-locked">
+          <button type="button" id="uraModeBtn" class="ura-mode-btn" aria-pressed="false" aria-disabled="true" aria-describedby="uraLockTooltip">
+            <span id="uraModeIcon" class="ura-mode-icon" aria-hidden="true">🔒</span>
+            <span id="uraModeLabel" class="ura-mode-label">裏モード</span>
+            <span id="uraModeBadge" class="ura-mode-badge">LOCK</span>
+          </button>
+          <div id="uraLockTooltip" class="ura-lock-tooltip" role="tooltip">
+            <span class="ura-tooltip-tag">LOCKED — 解放条件</span>
+            <p class="ura-tooltip-text">アリーナモード（1人用）で<br><strong>LEVEL 6「ABYSS CITADEL」</strong>をクリアすると解放</p>
+          </div>
+        </div>
         <button type="button" id="stagePagePrevBtn" class="stage-page-edge-btn stage-page-prev" aria-label="前のステージページ" disabled>
           <svg viewBox="0 0 24 36" aria-hidden="true"><polygon points="20,4 4,18 20,32" /></svg>
         </button>
@@ -160,10 +171,10 @@
           <svg viewBox="0 0 24 36" aria-hidden="true"><polygon points="4,4 20,18 4,32" /></svg>
         </button>
         <div class="card-content">
-          <h2 class="setup-heading">SELECT STAGE</h2>
+          <h2 id="arenaStageHeading" class="setup-heading">SELECT STAGE</h2>
           <p id="arenaStageSubtitle" class="game-subtitle">プレイするステージを選択してください</p>
 
-          <div class="stage-grid" role="group" aria-label="ステージ選択">
+          <div id="arenaStageGrid" class="stage-grid" role="group" aria-label="ステージ選択">
             <button type="button" id="arenaSkyBtn" class="stage-btn arena-map-sky" data-map="sky">
               <span class="stage-vote-badges" data-vote-for="sky"></span>
               <span class="stage-title">SKY<br>STADIUM</span>
@@ -687,6 +698,7 @@
   <div id="resultModal" class="modal-backdrop hidden">
     <div id="resultModalCard" class="modal-card compact-card">
       <h2 id="resultTitle" class="modal-heading">GAME CLEAR!</h2>
+      <div id="uraUnlockNotice" class="ura-unlock-notice hidden" aria-live="polite"></div>
       <div id="soloResultMeta" class="result-meta">
         <span>PLAYER: <strong id="resPlayerName">GUEST</strong></span>
       </div>

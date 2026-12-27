@@ -744,17 +744,12 @@
     for (var vi = 0; vi < views.length; vi++) {
       var v = views[vi];
       if (!v.btn) continue;
-      W.buildStage(v.id);
-      R.setTheme(v.id);
-      if (v.id === 'volcano' || v.id === 'pyramid' || v.id === 'fungus' || v.id === 'abyss') {
-        W.update(2.2, 0.016, null, 0, 0);
-      }
       var dx = v.lookX - v.camX;
       var dy = v.lookY - v.camY;
       var dz = v.lookZ - v.camZ;
       var yaw = Math.atan2(-dx, -dz);
       var pitch = Math.atan2(dy, Math.hypot(dx, dz) || 1);
-      var url = R.capturePreview(480, 320, function () {
+      var drawScene = function () {
         R.beginFrame();
         W.pushRenderInstances(R);
         for (var ci = 0; ci < W.crystalSpawns.length; ci++) {
@@ -764,13 +759,23 @@
           R.pushInstance(R.PASS_OPAQUE, R.MESH_OCTA, cs.x, cs.y, cs.z, 1.45, 0.14, 1.45, -0.8, 0, 0, 1.0, 0.82, 0.20, 1.0, 0.95, 0, 0);
         }
         R.render(v.camX, v.camY, v.camZ, yaw, pitch, 74, 2.2);
-      });
-      if (url) {
-        v.btn.style.setProperty('--stage-preview', 'url("' + url + '")');
-      }
+      };
+      var hasLifts = (v.id === 'volcano' || v.id === 'pyramid' || v.id === 'fungus' || v.id === 'abyss');
+
+      W.buildStage(v.id, false);
+      R.setTheme(v.id, false);
+      if (hasLifts) W.update(2.2, 0.016, null, 0, 0);
+      var url = R.capturePreview(480, 320, drawScene);
+      if (url) v.btn.style.setProperty('--stage-preview', 'url("' + url + '")');
+
+      W.buildStage(v.id, true);
+      R.setTheme(v.id, true);
+      if (hasLifts) W.update(2.2, 0.016, null, 0, 0);
+      var uraUrl = R.capturePreview(480, 320, drawScene);
+      if (uraUrl) v.btn.style.setProperty('--stage-preview-ura', 'url("' + uraUrl + '")');
     }
-    W.buildStage('sky');
-    R.setTheme('sky');
+    W.buildStage('sky', false);
+    R.setTheme('sky', false);
     F.rebuildCrystals();
   }
 

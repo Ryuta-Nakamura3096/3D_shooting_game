@@ -351,8 +351,94 @@
     }
   }
 
+  F.clearUraSwitchTimers = function() {
+    if (S.uraSwitchMidTimer) {
+      clearTimeout(S.uraSwitchMidTimer);
+      S.uraSwitchMidTimer = 0;
+    }
+    if (S.uraSwitchEndTimer) {
+      clearTimeout(S.uraSwitchEndTimer);
+      S.uraSwitchEndTimer = 0;
+    }
+    if (D.arenaStageGridEl) D.arenaStageGridEl.classList.remove('ura-switching');
+  }
+
+  F.syncUraStageSelectUI = function(forceNormal) {
+    var isVote = forceNormal || S.gameState === 'MULTI_STAGE_VOTE';
+    var showUra = !!(S.uraUnlocked && S.uraMode && !isVote);
+
+    if (D.uraModeWrapEl) {
+      D.uraModeWrapEl.classList.toggle('hidden', isVote);
+      D.uraModeWrapEl.classList.toggle('is-locked', !S.uraUnlocked);
+      D.uraModeWrapEl.classList.toggle('is-active', showUra);
+    }
+    if (D.uraModeBtn) {
+      D.uraModeBtn.setAttribute('aria-disabled', S.uraUnlocked ? 'false' : 'true');
+      D.uraModeBtn.setAttribute('aria-pressed', showUra ? 'true' : 'false');
+    }
+    if (D.uraModeIconEl) D.uraModeIconEl.textContent = !S.uraUnlocked ? '🔒' : '☾';
+    if (D.uraModeBadgeEl) D.uraModeBadgeEl.textContent = !S.uraUnlocked ? 'LOCK' : (showUra ? 'ON' : 'OFF');
+
+    if (D.arenaStageScreen) D.arenaStageScreen.classList.toggle('ura-active', showUra);
+    if (D.arenaStageHeadingEl) D.arenaStageHeadingEl.textContent = showUra ? 'SELECT STAGE — 裏' : 'SELECT STAGE';
+    if (!isVote && D.arenaStageSubtitleEl) {
+      D.arenaStageSubtitleEl.textContent = showUra
+        ? '闇に染まった高難度ステージ（敵強化）を選択してください'
+        : 'プレイするステージを選択してください';
+    }
+
+    var mapBtns = [D.arenaSkyBtn, D.arenaForestBtn, D.arenaVolcanoBtn, D.arenaPyramidBtn, D.arenaFungusBtn, D.arenaAbyssBtn];
+    for (var i = 0; i < mapBtns.length; i++) {
+      var btn = mapBtns[i];
+      if (!btn) continue;
+      var lvEl = btn.querySelector('.stage-level');
+      if (!lvEl) continue;
+      var mapId = C.ARENA_MAPS[i];
+      lvEl.textContent = showUra
+        ? ('裏 LEVEL : ' + (i + 1) + (S.uraCleared[mapId] ? ' ★' : ''))
+        : ('LEVEL : ' + (i + 1));
+    }
+  }
+
+  F.toggleUraMode = function() {
+    if (S.gameState !== 'ARENA_STAGE_SELECT') return;
+    if (!S.uraUnlocked) {
+      if (A && A.uraLocked) A.uraLocked();
+      if (D.uraModeBtn) {
+        D.uraModeBtn.classList.remove('ura-shake');
+        void D.uraModeBtn.offsetWidth;
+        D.uraModeBtn.classList.add('ura-shake');
+      }
+      return;
+    }
+    F.clearUraSwitchTimers();
+    S.uraMode = !S.uraMode;
+    if (A && A.uraToggle) A.uraToggle(S.uraMode);
+
+    // Update toggle button immediately for snappy feedback
+    if (D.uraModeWrapEl) D.uraModeWrapEl.classList.toggle('is-active', S.uraMode);
+    if (D.uraModeBtn) D.uraModeBtn.setAttribute('aria-pressed', S.uraMode ? 'true' : 'false');
+    if (D.uraModeBadgeEl) D.uraModeBadgeEl.textContent = S.uraMode ? 'ON' : 'OFF';
+
+    if (D.arenaStageGridEl) {
+      D.arenaStageGridEl.classList.remove('ura-switching');
+      void D.arenaStageGridEl.offsetWidth;
+      D.arenaStageGridEl.classList.add('ura-switching');
+    }
+    // Swap card themes & previews at the flip midpoint (~90deg)
+    S.uraSwitchMidTimer = setTimeout(function () {
+      S.uraSwitchMidTimer = 0;
+      F.syncUraStageSelectUI(false);
+    }, 170);
+    S.uraSwitchEndTimer = setTimeout(function () {
+      S.uraSwitchEndTimer = 0;
+      if (D.arenaStageGridEl) D.arenaStageGridEl.classList.remove('ura-switching');
+    }, 500);
+  }
+
   F.resetArenaStageScreenToSolo = function() {
     F.stopMultiTimers();
+    F.clearUraSwitchTimers();
     F.clearStageVoteBadges();
     if (D.multiVoteTimerEl) {
       D.multiVoteTimerEl.classList.add('hidden');
@@ -362,12 +448,15 @@
     if (D.backToModeBtn) D.backToModeBtn.textContent = '← キャラ選択へ';
     if (D.arenaStageSubtitleEl) D.arenaStageSubtitleEl.textContent = 'プレイするステージを選択してください';
     if (D.arenaStageHintEl) D.arenaStageHintEl.textContent = 'クリック / ←→・Enter・A ボタンで出撃（Esc・B でキャラ選択へ）';
+    F.syncUraStageSelectUI(false);
   }
 
   F.goToMultiStageVoteScreen = function(deadline) {
     if (!D.arenaStageScreen || !M) return;
     F.stopMultiTimers();
+    F.clearUraSwitchTimers();
     F.clearStageVoteBadges();
+    F.syncUraStageSelectUI(true);
     if (D.stageDecidedModal) D.stageDecidedModal.classList.add('hidden');
     if (D.multiVoteTimerEl) {
       D.multiVoteTimerEl.classList.remove('hidden', 'urgent');
@@ -445,11 +534,13 @@
       M.sendVote(safeMap);
       return;
     }
+    F.clearUraSwitchTimers();
     S.currentArenaMap = safeMap;
     S.selectedArenaMap = safeMap;
+    S.activeRunUra = !!(S.uraUnlocked && S.uraMode);
     F.highlightArenaMapButton(safeMap, false);
-    W.buildStage(safeMap);
-    R.setTheme(safeMap);
+    W.buildStage(safeMap, S.activeRunUra);
+    R.setTheme(safeMap, S.activeRunUra);
     F.resetRun('arena');
     F.enterPlaying();
   }
@@ -467,9 +558,10 @@
       return;
     }
     S.isCoopSession = false;
+    S.activeRunUra = false;
     S.currentArenaMap = 'sky';
-    W.buildStage('sky');
-    R.setTheme('sky');
+    W.buildStage('sky', false);
+    R.setTheme('sky', false);
     F.highlightStageButton('free', false);
     F.resetRun('free');
     F.enterPlaying();
@@ -1103,6 +1195,26 @@
       } else {
         title.textContent = 'GAME OVER';
         title.classList.add('defeat');
+      }
+    }
+
+    if (D.uraUnlockNoticeEl) {
+      if (victory && !F.isCoopActive() && S.gameMode === 'arena') {
+        if (S.activeRunUra) {
+          S.uraCleared[S.currentArenaMap] = true;
+          F.saveProgression();
+          D.uraUnlockNoticeEl.textContent = '★ 裏 ' + (C.ARENA_MAP_LABELS[S.currentArenaMap] || '') + ' 制覇！';
+          D.uraUnlockNoticeEl.classList.remove('hidden');
+        } else if (S.currentArenaMap === 'abyss' && !S.uraUnlocked) {
+          S.uraUnlocked = true;
+          F.saveProgression();
+          D.uraUnlockNoticeEl.textContent = '★ 裏モード解放！ステージ選択の右上から挑戦できます';
+          D.uraUnlockNoticeEl.classList.remove('hidden');
+        } else {
+          D.uraUnlockNoticeEl.classList.add('hidden');
+        }
+      } else {
+        D.uraUnlockNoticeEl.classList.add('hidden');
       }
     }
 

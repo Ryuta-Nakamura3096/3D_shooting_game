@@ -2752,3 +2752,330 @@ input[type="text"] {
   outline-offset: 2px;
   box-shadow: 0 0 18px rgba(94, 242, 255, 0.45) !important;
 }
+
+/* ================================
+   SECRET DARK / URA MODE (ver 4.0.26)
+   ================================ */
+.ura-mode-wrap {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.ura-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.ura-mode-btn:hover {
+  transform: translateY(-2px);
+}
+
+.ura-mode-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.ura-mode-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+/* Locked State */
+.ura-mode-wrap.is-locked .ura-mode-btn {
+  background: rgba(12, 20, 36, 0.88);
+  border: 1px dashed rgba(154, 174, 202, 0.45);
+  color: rgba(186, 202, 224, 0.78);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36);
+}
+
+.ura-mode-wrap.is-locked .ura-mode-badge {
+  background: rgba(255, 112, 148, 0.16);
+  border: 1px solid rgba(255, 112, 148, 0.42);
+  color: #ffb0c6;
+}
+
+/* Unlocked OFF State */
+.ura-mode-wrap:not(.is-locked):not(.is-active) .ura-mode-btn {
+  background: linear-gradient(145deg, rgba(44, 12, 34, 0.94), rgba(18, 10, 28, 0.96));
+  border: 1px solid rgba(255, 82, 130, 0.62);
+  color: #ffdbe8;
+  box-shadow: 0 6px 18px rgba(170, 20, 76, 0.28);
+}
+
+.ura-mode-wrap:not(.is-locked):not(.is-active) .ura-mode-badge {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 160, 192, 0.35);
+  color: #ffc8dc;
+}
+
+/* Unlocked ON State */
+.ura-mode-wrap.is-active .ura-mode-btn {
+  background: linear-gradient(135deg, #a31246 0%, #4a0c60 100%);
+  border: 1px solid #ff6699;
+  color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(255, 82, 130, 0.34), 0 0 24px rgba(255, 56, 114, 0.55);
+}
+
+.ura-mode-wrap.is-active .ura-mode-badge {
+  background: rgba(255, 232, 240, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  color: #ffffff;
+}
+
+@keyframes uraDeniedShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-3px); }
+  88% { transform: translateX(3px); }
+}
+
+.ura-mode-btn.ura-shake {
+  animation: uraDeniedShake 0.32s ease;
+}
+
+/* Unlock Condition Hover Tooltip */
+.ura-lock-tooltip {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 278px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(12, 10, 24, 0.96);
+  border: 1px solid rgba(255, 96, 146, 0.55);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), 0 0 20px rgba(200, 28, 86, 0.22);
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  pointer-events: none;
+  z-index: 20;
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+}
+
+.ura-mode-wrap.is-locked:hover .ura-lock-tooltip,
+.ura-mode-wrap.is-locked .ura-mode-btn:focus-visible + .ura-lock-tooltip,
+.ura-mode-wrap.is-locked .ura-mode-btn.pad-cursor-hover + .ura-lock-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.ura-tooltip-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #ff7ba6;
+  margin-bottom: 5px;
+}
+
+.ura-tooltip-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #eaf2ff;
+}
+
+.ura-tooltip-text strong {
+  color: #ffd8e6;
+}
+
+/* Animated Stage Card Flip Transition */
+#arenaStageScreen .stage-btn:nth-child(3n+1) { --card-idx: 0; }
+#arenaStageScreen .stage-btn:nth-child(3n+2) { --card-idx: 1; }
+#arenaStageScreen .stage-btn:nth-child(3n+3) { --card-idx: 2; }
+
+@keyframes uraCardFlip {
+  0% {
+    transform: perspective(900px) rotateY(0deg) scale(1);
+    filter: brightness(1);
+  }
+  46% {
+    transform: perspective(900px) rotateY(88deg) scale(0.94);
+    filter: brightness(0.35) contrast(1.35);
+  }
+  54% {
+    transform: perspective(900px) rotateY(-88deg) scale(0.94);
+    filter: brightness(1.35) contrast(1.15);
+  }
+  100% {
+    transform: perspective(900px) rotateY(0deg) scale(1);
+    filter: brightness(1);
+  }
+}
+
+#arenaStageScreen .stage-grid.ura-switching .stage-btn {
+  animation: uraCardFlip 0.38s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--card-idx, 0) * 55ms) both;
+  pointer-events: none;
+}
+
+/* Dark Eclipse Arena Stage Select Theme */
+#arenaStageScreen .arena-stage-hero {
+  transition: background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+#arenaStageScreen.ura-active .arena-stage-hero {
+  background: rgba(11, 7, 19, 0.94);
+  border-color: rgba(255, 74, 128, 0.46);
+  box-shadow: 0 28px 84px rgba(0, 0, 0, 0.85), 0 0 42px rgba(168, 18, 74, 0.22);
+}
+
+#arenaStageScreen.ura-active #arenaStageHeading {
+  color: #ff5e95;
+  text-shadow: 0 0 22px rgba(255, 56, 118, 0.45);
+}
+
+#arenaStageScreen.ura-active .stage-page-edge-btn {
+  border-color: rgba(255, 82, 134, 0.48);
+  background: rgba(28, 10, 26, 0.78);
+  color: #ffd0e2;
+}
+
+#arenaStageScreen.ura-active .stage-page-edge-btn svg {
+  filter: drop-shadow(0 0 6px rgba(255, 64, 128, 0.55));
+}
+
+#arenaStageScreen.ura-active .stage-page-edge-btn:hover:not(:disabled),
+#arenaStageScreen.ura-active .stage-page-edge-btn:focus-visible:not(:disabled) {
+  background: rgba(98, 18, 56, 0.90);
+  border-color: #ff6699;
+  box-shadow: 0 0 18px rgba(255, 56, 118, 0.48);
+}
+
+#arenaStageScreen.ura-active .stage-btn::before {
+  background-image: var(--stage-preview-ura, var(--stage-preview, none));
+  opacity: 0.34;
+}
+
+#arenaStageScreen.ura-active .stage-btn:hover::before,
+#arenaStageScreen.ura-active .stage-btn:focus-visible::before {
+  opacity: 0.48;
+}
+
+#arenaStageScreen.ura-active .stage-level {
+  color: #ffadc9;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 12px rgba(255, 42, 108, 0.55);
+}
+
+#arenaStageScreen.ura-active .arena-map-sky {
+  background: linear-gradient(160deg, #1b1136 0%, #070612 100%);
+  border-color: rgba(255, 76, 132, 0.68);
+  box-shadow: 0 12px 28px rgba(104, 18, 62, 0.42);
+}
+#arenaStageScreen.ura-active .arena-map-sky:hover,
+#arenaStageScreen.ura-active .arena-map-sky:focus-visible,
+#arenaStageScreen.ura-active .arena-map-sky.pad-selected {
+  border-color: #ff6fa2;
+  box-shadow: 0 0 0 3px rgba(255, 76, 132, 0.36), 0 16px 34px rgba(132, 20, 74, 0.56);
+}
+
+#arenaStageScreen.ura-active .arena-map-forest {
+  background: linear-gradient(160deg, #191f1b 0%, #09070d 100%);
+  border-color: rgba(255, 82, 130, 0.64);
+  box-shadow: 0 12px 28px rgba(112, 16, 56, 0.40);
+}
+#arenaStageScreen.ura-active .arena-map-forest:hover,
+#arenaStageScreen.ura-active .arena-map-forest:focus-visible,
+#arenaStageScreen.ura-active .arena-map-forest.pad-selected {
+  border-color: #ff78a8;
+  box-shadow: 0 0 0 3px rgba(255, 82, 130, 0.34), 0 16px 34px rgba(132, 20, 72, 0.54);
+}
+
+#arenaStageScreen.ura-active .arena-map-volcano {
+  background: linear-gradient(160deg, #3c0a18 0%, #0d0308 100%);
+  border-color: rgba(255, 68, 108, 0.74);
+  box-shadow: 0 12px 28px rgba(148, 12, 48, 0.46);
+}
+#arenaStageScreen.ura-active .arena-map-volcano:hover,
+#arenaStageScreen.ura-active .arena-map-volcano:focus-visible,
+#arenaStageScreen.ura-active .arena-map-volcano.pad-selected {
+  border-color: #ff7092;
+  box-shadow: 0 0 0 3px rgba(255, 68, 108, 0.38), 0 16px 34px rgba(168, 16, 56, 0.60);
+}
+
+#arenaStageScreen.ura-active .arena-map-pyramid {
+  background: linear-gradient(160deg, #331e0e 0%, #0c060c 100%);
+  border-color: rgba(255, 96, 132, 0.72);
+  box-shadow: 0 12px 28px rgba(144, 24, 52, 0.44);
+}
+#arenaStageScreen.ura-active .arena-map-pyramid:hover,
+#arenaStageScreen.ura-active .arena-map-pyramid:focus-visible,
+#arenaStageScreen.ura-active .arena-map-pyramid.pad-selected {
+  border-color: #ff7da2;
+  box-shadow: 0 0 0 3px rgba(255, 96, 132, 0.36), 0 16px 34px rgba(164, 24, 62, 0.56);
+}
+
+#arenaStageScreen.ura-active .arena-map-fungus {
+  background: linear-gradient(160deg, #251a2e 0%, #09080f 100%);
+  border-color: rgba(255, 88, 146, 0.68);
+  box-shadow: 0 12px 28px rgba(124, 20, 74, 0.42);
+}
+#arenaStageScreen.ura-active .arena-map-fungus:hover,
+#arenaStageScreen.ura-active .arena-map-fungus:focus-visible,
+#arenaStageScreen.ura-active .arena-map-fungus.pad-selected {
+  border-color: #ff82b2;
+  box-shadow: 0 0 0 3px rgba(255, 88, 146, 0.34), 0 16px 34px rgba(144, 24, 84, 0.54);
+}
+
+#arenaStageScreen.ura-active .arena-map-abyss {
+  background: linear-gradient(160deg, #2d073c 0%, #08020d 100%);
+  border-color: rgba(255, 62, 136, 0.84);
+  box-shadow: 0 12px 32px rgba(176, 16, 84, 0.50);
+}
+#arenaStageScreen.ura-active .arena-map-abyss:hover,
+#arenaStageScreen.ura-active .arena-map-abyss:focus-visible,
+#arenaStageScreen.ura-active .arena-map-abyss.pad-selected {
+  border-color: #ff7ab8;
+  box-shadow: 0 0 0 3px rgba(255, 62, 136, 0.42), 0 16px 38px rgba(196, 18, 96, 0.66);
+}
+
+/* In-Game HUD & Result Unlock Notice */
+.hud-pill.ura-mode-pill {
+  border-color: rgba(255, 76, 132, 0.78);
+  background: rgba(24, 6, 18, 0.86);
+}
+
+.hud-pill.ura-mode-pill .hud-val {
+  color: #ff7aa8;
+}
+
+.wave-banner.ura-banner {
+  background: rgba(26, 6, 18, 0.92);
+  border-color: #ff4f8b;
+  color: #ff80ae;
+  box-shadow: 0 0 22px rgba(255, 48, 112, 0.38);
+}
+
+.ura-unlock-notice {
+  margin: 4px 0 12px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(163, 18, 70, 0.34), rgba(74, 12, 96, 0.42));
+  border: 1px solid rgba(255, 196, 92, 0.75);
+  color: #ffe8a8;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 18px rgba(255, 68, 130, 0.28);
+}
