@@ -14,6 +14,12 @@
   var M = window.SkyMulti;
   var EID = C.ENEMY_ID;
 
+  function applyEnemyVertical(e, refFeetY, hoverY, bobY, gainY, accelY, dt) {
+    var targetY = refFeetY + hoverY + bobY * C.ENEMY_Y_RISE_SCALE;
+    var desiredVy = (targetY - e.y) * (gainY * C.ENEMY_Y_SPEED_SCALE);
+    e.vy += (desiredVy - e.vy) * Math.min(1, accelY * C.ENEMY_Y_SPEED_SCALE * dt);
+  }
+
   F.updateSimulation = function(dt) {
     S.runTime += dt;
     var coop = F.isCoopActive();
@@ -390,6 +396,7 @@
       var dz = tgtZ - e.z;
       var dist = Math.hypot(dx, dy, dz) || 1;
       var dirX = dx / dist, dirY = dy / dist, dirZ = dz / dist;
+      var refFeetY = W.spawnPoint.y + (tgtFeetY - W.spawnPoint.y) * C.ENEMY_Y_RISE_SCALE;
 
       if (e.type === EID.SCOUT_DRONE) { // [E01] Scout Drone: strafe & shoot
         var desiredDist = 16.0;
@@ -397,15 +404,14 @@
         var strafe = Math.sin(e.phase * 0.7) * 5.2;
         var txv = dirX * radial - dirZ * strafe;
         var tzv = dirZ * radial + dirX * strafe;
-        var tyv = (tgtFeetY + 4.2 + Math.sin(e.phase) * 1.1 - e.y) * 2.2;
         e.vx += (txv - e.vx) * Math.min(1, 4 * dt);
-        e.vy += (tyv - e.vy) * Math.min(1, 4 * dt);
+        applyEnemyVertical(e, refFeetY, 4.2, Math.sin(e.phase) * 1.1, 2.2, 4.0, dt);
         e.vz += (tzv - e.vz) * Math.min(1, 4 * dt);
       } else if (e.type === EID.CHARGER_CUBE) { // [E02] Charger Cube: aggressive rush
         var rushSpd = 9.2;
         e.vx += (dirX * rushSpd - e.vx) * Math.min(1, 3.5 * dt);
         e.vz += (dirZ * rushSpd - e.vz) * Math.min(1, 3.5 * dt);
-        e.vy += ((tgtFeetY + 2.0 - e.y) * 2.5 - e.vy) * Math.min(1, 4 * dt);
+        applyEnemyVertical(e, refFeetY, 2.0, 0, 2.5, 4.0, dt);
         if (S.localAlive && Math.hypot(S.player.x - e.x, (S.player.y + 1.2) - e.y, S.player.z - e.z) < e.radius + 0.85) {
           F.hurtPlayer(16);
           e.vx = -dirX * 10;
@@ -416,41 +422,41 @@
         var sRad = dist > hoverDist + 4 ? 4.0 : (dist < hoverDist - 4 ? -4.0 : 0);
         e.vx += (dirX * sRad - e.vx) * Math.min(1, 2.5 * dt);
         e.vz += (dirZ * sRad - e.vz) * Math.min(1, 2.5 * dt);
-        e.vy += ((tgtFeetY + 8.5 + Math.sin(e.phase) * 1.0 - e.y) * 2.0 - e.vy) * Math.min(1, 3 * dt);
+        applyEnemyVertical(e, refFeetY, 8.5, Math.sin(e.phase) * 1.0, 2.0, 3.0, dt);
       } else if (e.type === EID.OVERLORD_CORE) { // [B01] Overlord Core Boss
         var bDist = 20.0;
         var bRad = dist > bDist + 4 ? 4.5 : (dist < bDist - 4 ? -3.5 : 0);
         var bStrafe = Math.cos(e.phase * 0.45) * 4.5;
         e.vx += ((dirX * bRad - dirZ * bStrafe) - e.vx) * Math.min(1, 2.2 * dt);
         e.vz += ((dirZ * bRad + dirX * bStrafe) - e.vz) * Math.min(1, 2.2 * dt);
-        e.vy += ((tgtFeetY + 7.5 + Math.sin(e.phase * 0.8) * 1.6 - e.y) * 2.0 - e.vy) * Math.min(1, 2.5 * dt);
+        applyEnemyVertical(e, refFeetY, 7.5, Math.sin(e.phase * 0.8) * 1.6, 2.0, 2.5, dt);
       } else if (e.type === EID.THORN_WEAVER) { // [E04] Thorn Weaver (agile weave & hop)
         var twDist = 14.5;
         var twRad = dist > twDist + 3 ? 7.2 : (dist < twDist - 3 ? -5.5 : 0);
         var twStrafe = Math.sin(e.phase * 1.45) * 7.8;
         e.vx += ((dirX * twRad - dirZ * twStrafe) - e.vx) * Math.min(1, 4.8 * dt);
         e.vz += ((dirZ * twRad + dirX * twStrafe) - e.vz) * Math.min(1, 4.8 * dt);
-        e.vy += ((tgtFeetY + 3.6 + Math.abs(Math.sin(e.phase * 1.6)) * 2.6 - e.y) * 2.8 - e.vy) * Math.min(1, 4.5 * dt);
+        applyEnemyVertical(e, refFeetY, 3.6, Math.abs(Math.sin(e.phase * 1.6)) * 2.6, 2.8, 4.5, dt);
       } else if (e.type === EID.MAGMA_LASER_STRIKER) { // [E06] Magma Laser Striker (mid-high circle)
         var mbDist = 21.0;
         var mbRad = dist > mbDist + 4 ? 4.8 : (dist < mbDist - 4 ? -3.8 : 0);
         var mbStrafe = Math.cos(e.phase * 0.7) * 5.8;
         e.vx += ((dirX * mbRad - dirZ * mbStrafe) - e.vx) * Math.min(1, 2.8 * dt);
         e.vz += ((dirZ * mbRad + dirX * mbStrafe) - e.vz) * Math.min(1, 2.8 * dt);
-        e.vy += ((tgtFeetY + 7.6 + Math.sin(e.phase * 0.9) * 1.4 - e.y) * 2.2 - e.vy) * Math.min(1, 2.8 * dt);
+        applyEnemyVertical(e, refFeetY, 7.6, Math.sin(e.phase * 0.9) * 1.4, 2.2, 2.8, dt);
       } else if (e.type === EID.SYLVAN_WARDEN) { // [B02] Sylvan Warden Boss
         var swDist = 19.0;
         var swRad = dist > swDist + 4 ? 4.8 : (dist < swDist - 4 ? -3.5 : 0);
         var swStrafe = Math.sin(e.phase * 0.55) * 5.6;
         e.vx += ((dirX * swRad - dirZ * swStrafe) - e.vx) * Math.min(1, 2.5 * dt);
         e.vz += ((dirZ * swRad + dirX * swStrafe) - e.vz) * Math.min(1, 2.5 * dt);
-        e.vy += ((tgtFeetY + 7.2 + Math.sin(e.phase * 1.1) * 2.0 - e.y) * 2.2 - e.vy) * Math.min(1, 2.6 * dt);
+        applyEnemyVertical(e, refFeetY, 7.2, Math.sin(e.phase * 1.1) * 2.0, 2.2, 2.6, dt);
       } else if (e.type === EID.CANOPY_STALKER) { // [E05] Canopy Stalker (fast zig-zag bound & pounce)
         var csSpd = 11.2;
         var csZig = Math.sin(e.phase * 2.4) * 6.8;
         e.vx += ((dirX * csSpd - dirZ * csZig) - e.vx) * Math.min(1, 5.2 * dt);
         e.vz += ((dirZ * csSpd + dirX * csZig) - e.vz) * Math.min(1, 5.2 * dt);
-        e.vy += ((tgtFeetY + 2.4 + Math.abs(Math.sin(e.phase * 2.1)) * 2.8 - e.y) * 3.4 - e.vy) * Math.min(1, 5.0 * dt);
+        applyEnemyVertical(e, refFeetY, 2.4, Math.abs(Math.sin(e.phase * 2.1)) * 2.8, 3.4, 5.0, dt);
         if (S.localAlive && Math.hypot(S.player.x - e.x, (S.player.y + 1.2) - e.y, S.player.z - e.z) < e.radius + 0.95) {
           F.hurtPlayer(Math.round(21 * (S.currentArenaMap === 'forest' ? 1.22 : 1.0)));
           e.vx = -dirX * 11;
@@ -462,35 +468,35 @@
         var icStrafe = Math.cos(e.phase * 0.48) * 5.8;
         e.vx += ((dirX * icRad - dirZ * icStrafe) - e.vx) * Math.min(1, 2.4 * dt);
         e.vz += ((dirZ * icRad + dirX * icStrafe) - e.vz) * Math.min(1, 2.4 * dt);
-        e.vy += ((tgtFeetY + 8.8 + Math.sin(e.phase * 0.7) * 1.8 - e.y) * 2.0 - e.vy) * Math.min(1, 2.5 * dt);
+        applyEnemyVertical(e, refFeetY, 8.8, Math.sin(e.phase * 0.7) * 1.8, 2.0, 2.5, dt);
       } else if (e.type === EID.SOLAR_SCARAB) { // [E07] Solar Scarab (sweeping golden hover)
         var scDist = 18.0;
         var scRad = dist > scDist + 3 ? 6.5 : (dist < scDist - 3 ? -4.5 : 0);
         var scStrafe = Math.sin(e.phase * 1.25) * 6.8;
         e.vx += ((dirX * scRad - dirZ * scStrafe) - e.vx) * Math.min(1, 3.8 * dt);
         e.vz += ((dirZ * scRad + dirX * scStrafe) - e.vz) * Math.min(1, 3.8 * dt);
-        e.vy += ((tgtFeetY + 6.0 + Math.sin(e.phase * 1.5) * 1.6 - e.y) * 2.4 - e.vy) * Math.min(1, 3.4 * dt);
+        applyEnemyVertical(e, refFeetY, 6.0, Math.sin(e.phase * 1.5) * 1.6, 2.4, 3.4, dt);
       } else if (e.type === EID.PHARAOH_RA_CORE) { // [B04] Pharaoh Ra-Core Boss
         var raDist = 21.0;
         var raRad = dist > raDist + 4 ? 5.0 : (dist < raDist - 4 ? -3.6 : 0);
         var raStrafe = Math.sin(e.phase * 0.62) * 6.4;
         e.vx += ((dirX * raRad - dirZ * raStrafe) - e.vx) * Math.min(1, 2.5 * dt);
         e.vz += ((dirZ * raRad + dirX * raStrafe) - e.vz) * Math.min(1, 2.5 * dt);
-        e.vy += ((tgtFeetY + 9.2 + Math.sin(e.phase * 0.9) * 1.8 - e.y) * 2.2 - e.vy) * Math.min(1, 2.6 * dt);
+        applyEnemyVertical(e, refFeetY, 9.2, Math.sin(e.phase * 0.9) * 1.8, 2.2, 2.6, dt);
       } else if (e.type === EID.SPORE_DRIFTER) { // [E08] Spore Drifter (drifting bounce)
         var sdDist = 16.5;
         var sdRad = dist > sdDist + 3 ? 5.8 : (dist < sdDist - 3 ? -4.2 : 0);
         var sdStrafe = Math.cos(e.phase * 1.1) * 6.2;
         e.vx += ((dirX * sdRad - dirZ * sdStrafe) - e.vx) * Math.min(1, 3.4 * dt);
         e.vz += ((dirZ * sdRad + dirX * sdStrafe) - e.vz) * Math.min(1, 3.4 * dt);
-        e.vy += ((tgtFeetY + 5.4 + Math.abs(Math.sin(e.phase * 1.3)) * 3.0 - e.y) * 2.4 - e.vy) * Math.min(1, 3.2 * dt);
+        applyEnemyVertical(e, refFeetY, 5.4, Math.abs(Math.sin(e.phase * 1.3)) * 3.0, 2.4, 3.2, dt);
       } else if (e.type === EID.MYCELIA_SOVEREIGN) { // [B05] Mycelia Sovereign Boss
         var msDist = 20.5;
         var msRad = dist > msDist + 4 ? 5.4 : (dist < msDist - 4 ? -3.8 : 0);
         var msStrafe = Math.cos(e.phase * 0.58) * 6.8;
         e.vx += ((dirX * msRad - dirZ * msStrafe) - e.vx) * Math.min(1, 2.6 * dt);
         e.vz += ((dirZ * msRad + dirX * msStrafe) - e.vz) * Math.min(1, 2.6 * dt);
-        e.vy += ((tgtFeetY + 8.6 + Math.sin(e.phase * 1.1) * 2.2 - e.y) * 2.3 - e.vy) * Math.min(1, 2.7 * dt);
+        applyEnemyVertical(e, refFeetY, 8.6, Math.sin(e.phase * 1.1) * 2.2, 2.3, 2.7, dt);
       } else if (e.type === EID.ABYSS_ARCHON) { // [B06] Abyss Archon Final Boss (Phase 2 speeds up 1.55x!)
         var p2 = e.enraged;
         var aaDist = p2 ? 17.0 : 21.5;
@@ -499,7 +505,7 @@
         var aaAccel = p2 ? 4.2 : 2.6;
         e.vx += ((dirX * aaRad - dirZ * aaStrafe) - e.vx) * Math.min(1, aaAccel * dt);
         e.vz += ((dirZ * aaRad + dirX * aaStrafe) - e.vz) * Math.min(1, aaAccel * dt);
-        e.vy += ((tgtFeetY + (p2 ? 8.2 : 9.4) + Math.sin(e.phase * (p2 ? 1.7 : 0.9)) * 2.4 - e.y) * (p2 ? 3.2 : 2.2) - e.vy) * Math.min(1, aaAccel * dt);
+        applyEnemyVertical(e, refFeetY, p2 ? 8.2 : 9.4, Math.sin(e.phase * (p2 ? 1.7 : 0.9)) * 2.4, p2 ? 3.2 : 2.2, aaAccel, dt);
       }
 
       var eMoveDt = ura ? dt * C.URA_MOVE_MULT : dt;

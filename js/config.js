@@ -10,7 +10,7 @@
   // on any other branch increment minor (2nd number) by +1.
   // Do NOT change major (1st number) unless explicitly instructed by the user.
   var C = {
-    GAME_VERSION: 'ver 4.1.26',
+    GAME_VERSION: 'ver 4.1.27',
 
     PLAYER_RADIUS: 0.42,
     PLAYER_HEIGHT: 2.35,
@@ -38,6 +38,9 @@
     COYOTE_MAX: 0.12,
     GRAPPLE_RANGE: 48.0,
     GHOST_SPEED: 16.0,
+
+    ENEMY_Y_SPEED_SCALE: 1 / 3,
+    ENEMY_Y_RISE_SCALE: 0.5,
 
     MAX_ENEMIES: 48,
     MAX_P_PROJ: 64,
