@@ -673,6 +673,7 @@
     }
     F.stopLoop();
     F.closeStageModals();
+    F.resetSecretCodeInput();
     F.syncPlayerNameUI();
     D.pauseModal.classList.add('hidden');
     D.resultModal.classList.add('hidden');
@@ -711,6 +712,7 @@
     S.mouseRight = false;
     F.stopLoop();
     F.closeStageModals();
+    F.resetSecretCodeInput();
     F.syncPlayerNameUI();
     if (D.lobbyCodeTextEl && M) D.lobbyCodeTextEl.textContent = M.getRoomCode();
     D.pauseModal.classList.add('hidden');
@@ -737,8 +739,23 @@
     }
   }
 
+  F.unlockSecretRumChar = function() {
+    if (S.rumUnlocked) return;
+    S.rumUnlocked = true;
+    F.resetSecretCodeInput();
+    if (A && A.unlock) A.unlock();
+    if (A && A.secretUnlock) A.secretUnlock();
+    F.renderLobbyUI();
+    if (D.rumDesignItemEl) {
+      D.rumDesignItemEl.classList.remove('rum-appear');
+      void D.rumDesignItemEl.offsetWidth;
+      D.rumDesignItemEl.classList.add('rum-appear');
+    }
+  }
+
   F.renderLobbyUI = function() {
     if (!M || !D.multiLobbyScreen) return;
+    if (D.rumDesignItemEl) D.rumDesignItemEl.classList.toggle('hidden', !S.rumUnlocked);
 
     if (S.lobbyScreenMode === 'solo') {
       if (D.multiLobbyHeroEl) D.multiLobbyHeroEl.classList.add('solo-mode');

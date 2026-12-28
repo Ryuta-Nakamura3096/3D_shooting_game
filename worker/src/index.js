@@ -326,7 +326,7 @@ export class CoopRoom extends DurableObject {
       slot,
       name: sanitizeName(rawName),
       color: slot - 1, // 1P:赤(0), 2P:青(1), 3P:緑(2), 4P:金(3)
-      design: 0,       // 0:STRIKER, 1:VANGUARD, 2:PHANTOM
+      design: 0,       // 0:STRIKER, 1:VANGUARD, 2:PHANTOM, 3:RUM
       ready: false,
       vote: null,
       alive: true,
@@ -395,7 +395,7 @@ export class CoopRoom extends DurableObject {
       case "skin": {
         if (meta.phase !== "lobby") return;
         att.color = clampInt(msg.color, 0, 6, att.color);
-        att.design = clampInt(msg.design, 0, 2, att.design);
+        att.design = clampInt(msg.design, 0, 3, att.design);
         ws.serializeAttachment(att);
         this.broadcast({
           t: "room",

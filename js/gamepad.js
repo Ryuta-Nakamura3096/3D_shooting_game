@@ -399,6 +399,54 @@
         }
       }
     } else {
+      if (F.isCharSelectScreen() && !S.rumUnlocked) {
+        if (S.secretPadTimer > 0) {
+          S.secretPadTimer -= dt;
+          if (S.secretPadTimer <= 0) S.secretPadStep = 0;
+        }
+        var pToken = '';
+        if (justPressed(5) || justPressed(7) || justPressed(11)) pToken = 'R';
+        else if (justPressed(2)) pToken = 'X';
+        else if (justPressed(3)) pToken = 'Y';
+        else if (justPressed(0)) pToken = 'A';
+        else if (justPressed(1)) pToken = 'B';
+        var otherPressed = justPressed(4) || justPressed(6) || justPressed(8) || justPressed(9) ||
+          justPressed(12) || justPressed(13) || justPressed(14) || justPressed(15);
+
+        var consumeSecret = false;
+        var SECRET_PAD = 'RXYABBA';
+        if (S.secretPadStep === 0) {
+          if (pToken === 'R') {
+            S.secretPadStep = 1;
+            S.secretPadTimer = 4.0;
+            consumeSecret = true;
+          }
+        } else if (pToken || otherPressed) {
+          if (pToken && pToken === SECRET_PAD.charAt(S.secretPadStep)) {
+            S.secretPadStep++;
+            S.secretPadTimer = 4.0;
+            consumeSecret = true;
+            if (S.secretPadStep >= SECRET_PAD.length) {
+              F.unlockSecretRumChar();
+            }
+          } else if (pToken === 'R') {
+            S.secretPadStep = 1;
+            S.secretPadTimer = 4.0;
+            consumeSecret = true;
+          } else {
+            S.secretPadStep = 0;
+            S.secretPadTimer = 0;
+          }
+        }
+
+        if (consumeSecret) {
+          for (var si = 0; si < 17; si++) {
+            S.prevPadBtns[si] = F.isPadBtnPressed(gp, si) ? 1 : 0;
+          }
+          return;
+        }
+      }
+
       var padContainer = F.getActivePadContainer();
       var cursorClicked = F.pollGamepadMenuCursor(gp, dt, padContainer, justPressed);
       if (cursorClicked) {
