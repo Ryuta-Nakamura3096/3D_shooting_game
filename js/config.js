@@ -30,7 +30,7 @@
       { name: 'STRIKER', hpMult: 1.0, atkMult: 1.0, spdMult: 1.0, jumpMult: 1.0 },
       { name: 'VANGUARD', hpMult: 2.0, atkMult: 0.5, spdMult: 0.75, jumpMult: 1.0 },
       { name: 'PHANTOM', hpMult: 0.75, atkMult: 2.0, spdMult: 1.2, jumpMult: 1.0 },
-      { name: 'RUM', hpMult: 10.0, atkMult: 10.0, spdMult: 10.0, jumpMult: 1.0 }
+      { name: 'RUM', hpMult: 20.0, atkMult: 20.0, spdMult: 2.0, jumpMult: 1.0 }
     ],
 
     JUMP_VEL: 14.82,
