@@ -221,6 +221,14 @@
     uraLocked: function () {
       playTone('square', 150, 118, 0.08, 0.09, 0, 720);
       playTone('square', 120, 92, 0.10, 0.09, 0.09, 640);
+    },
+
+    secretUnlock: function () {
+      playTone('triangle', 523.25, 523.25, 0.11, 0.14, 0);
+      playTone('triangle', 659.25, 659.25, 0.11, 0.14, 0.07);
+      playTone('triangle', 783.99, 783.99, 0.12, 0.15, 0.14);
+      playTone('triangle', 1046.5, 1046.5, 0.14, 0.16, 0.21);
+      playTone('sine', 1318.5, 1318.5, 0.30, 0.18, 0.28);
     }
   };
 })();

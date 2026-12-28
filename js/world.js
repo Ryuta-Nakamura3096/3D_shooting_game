@@ -1049,7 +1049,7 @@
     // Resolves player AABB (feet at state.y, halfWidth = r, height = h) against static boxes
     resolvePlayer: function (state, dt, radius, height) {
       var maxSpeed = Math.max(Math.abs(state.vx), Math.abs(state.vy), Math.abs(state.vz));
-      var steps = Math.max(1, Math.min(4, Math.ceil((maxSpeed * dt) / 0.35)));
+      var steps = Math.max(1, Math.min(20, Math.ceil((maxSpeed * dt) / 0.35)));
       var subDt = dt / steps;
       var grounded = false;
       var hitPad = null;

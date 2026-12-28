@@ -16,11 +16,12 @@
     [0.63, 0.38, 0.21],
     [0.80, 0.84, 0.89]
   ];
-  var DESIGN_NAMES = ['STRIKER', 'VANGUARD', 'PHANTOM'];
+  var DESIGN_NAMES = ['STRIKER', 'VANGUARD', 'PHANTOM', 'RUM'];
   var DESIGN_SPECS = [
     { id: 0, name: 'STRIKER', hpMult: 1.0, atkMult: 1.0, spdMult: 1.0, jumpMult: 1.0 },
     { id: 1, name: 'VANGUARD', hpMult: 2.0, atkMult: 0.5, spdMult: 0.75, jumpMult: 1.0 },
-    { id: 2, name: 'PHANTOM', hpMult: 0.75, atkMult: 2.0, spdMult: 1.2, jumpMult: 1.0 }
+    { id: 2, name: 'PHANTOM', hpMult: 0.75, atkMult: 2.0, spdMult: 1.2, jumpMult: 1.0 },
+    { id: 3, name: 'RUM', hpMult: 10.0, atkMult: 10.0, spdMult: 10.0, jumpMult: 1.0 }
   ];
   function getDesignSpec(designId) {
     return DESIGN_SPECS[designId] || DESIGN_SPECS[0];
@@ -101,11 +102,30 @@
         '</svg>'
       );
     }
-    // STRIKER: Sleek humanoid mech
+    // STRIKER (design 0) & RUM (design 3: STRIKER wearing glasses)
+    var glassesSvg = design === 3
+      ? (
+          '<g>' +
+            '<line x1="18.5" y1="10" x2="21.5" y2="10.5" stroke="#0c1524" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<line x1="42.5" y1="10.5" x2="45.5" y2="10" stroke="#0c1524" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<line x1="30" y1="10.5" x2="34" y2="10.5" stroke="#0c1524" stroke-width="2.8" stroke-linecap="round"/>' +
+            '<rect x="21.5" y="7.5" width="8.5" height="6.2" rx="1.5" fill="rgba(160,235,255,0.42)" stroke="#0c1524" stroke-width="2.6"/>' +
+            '<rect x="34" y="7.5" width="8.5" height="6.2" rx="1.5" fill="rgba(160,235,255,0.42)" stroke="#0c1524" stroke-width="2.6"/>' +
+            '<line x1="18.5" y1="10" x2="21.5" y2="10.5" stroke="#f4f9ff" stroke-width="1.3" stroke-linecap="round"/>' +
+            '<line x1="42.5" y1="10.5" x2="45.5" y2="10" stroke="#f4f9ff" stroke-width="1.3" stroke-linecap="round"/>' +
+            '<line x1="30" y1="10.5" x2="34" y2="10.5" stroke="#f4f9ff" stroke-width="1.4" stroke-linecap="round"/>' +
+            '<rect x="21.5" y="7.5" width="8.5" height="6.2" rx="1.5" fill="none" stroke="#f4f9ff" stroke-width="1.4"/>' +
+            '<rect x="34" y="7.5" width="8.5" height="6.2" rx="1.5" fill="none" stroke="#f4f9ff" stroke-width="1.4"/>' +
+            '<line x1="23.2" y1="12.2" x2="25.6" y2="8.8" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.85"/>' +
+            '<line x1="35.7" y1="12.2" x2="38.1" y2="8.8" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.85"/>' +
+          '</g>'
+        )
+      : '';
     return (
       '<svg class="lobby-avatar-svg" viewBox="0 0 64 68" xmlns="http://www.w3.org/2000/svg">' +
         '<rect x="22" y="4" width="20" height="14" rx="4" fill="#1f2c42" stroke="' + c + '" stroke-width="2"/>' +
         '<rect x="25" y="9" width="14" height="4" rx="1" fill="' + c + '"/>' +
+        glassesSvg +
         '<polygon points="18,20 46,20 42,40 22,40" fill="' + c + '"/>' +
         '<rect x="11" y="21" width="7" height="22" rx="3" fill="#26344a" stroke="' + c + '" stroke-width="1.5"/>' +
         '<rect x="46" y="21" width="7" height="22" rx="3" fill="#26344a" stroke="' + c + '" stroke-width="1.5"/>' +
@@ -674,8 +694,26 @@
       // Left arm gauntlet
       R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, x - rightX * 0.46 + fwdX * (cp * (0.28 - rp.leftRecoil * 0.10)), bodyY + 0.04 + sp * 0.28, z - rightZ * 0.46 + fwdZ * (cp * (0.28 - rp.leftRecoil * 0.10)), 0.18, 0.18, 0.62, yaw, pitch, 0, 0.20, 0.27, 0.40, 1, 0.08, 0, 0);
       // Helmet head + bright visor
-      R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, x, headY - 0.06, z, 0.44, 0.44, 0.44, yaw, pitch * 0.45, 0, 0.16, 0.22, 0.34, 1, 0.06, 0, 0);
-      R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, x + fwdX * 0.23, headY - 0.04 + sp * 0.08, z + fwdZ * 0.23, 0.36, 0.13, 0.07, yaw, pitch * 0.45, 0, pr, pg, pb, 1, 0.95, 0, 0);
+      var hPitch = pitch * 0.45;
+      R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, x, headY - 0.06, z, 0.44, 0.44, 0.44, yaw, hPitch, 0, 0.16, 0.22, 0.34, 1, 0.06, 0, 0);
+      R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, x + fwdX * 0.23, headY - 0.04 + sp * 0.08, z + fwdZ * 0.23, 0.36, 0.13, 0.07, yaw, hPitch, 0, pr, pg, pb, 1, 0.95, 0, 0);
+      if (rp.design === 3) {
+        // DESIGN 3: RUM — STRIKER wearing glasses
+        var gY = headY - 0.03 + sp * 0.08;
+        var gFwd = 0.255;
+        var gLensFwd = 0.268;
+        // Left & right silver-white outer lens frames
+        R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, x - rightX * 0.115 + fwdX * gFwd, gY, z - rightZ * 0.115 + fwdZ * gFwd, 0.17, 0.14, 0.025, yaw, hPitch, 0, 0.95, 0.98, 1.0, 1, 0.9, 0, 0);
+        R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, x + rightX * 0.115 + fwdX * gFwd, gY, z + rightZ * 0.115 + fwdZ * gFwd, 0.17, 0.14, 0.025, yaw, hPitch, 0, 0.95, 0.98, 1.0, 1, 0.9, 0, 0);
+        // Inner dark-cyan lens panes
+        R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, x - rightX * 0.115 + fwdX * gLensFwd, gY, z - rightZ * 0.115 + fwdZ * gLensFwd, 0.12, 0.095, 0.028, yaw, hPitch, 0, 0.12, 0.24, 0.36, 1, 0.35, 0, 0);
+        R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, x + rightX * 0.115 + fwdX * gLensFwd, gY, z + rightZ * 0.115 + fwdZ * gLensFwd, 0.12, 0.095, 0.028, yaw, hPitch, 0, 0.12, 0.24, 0.36, 1, 0.35, 0, 0);
+        // Center bridge
+        R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, x + fwdX * gFwd, gY, z + fwdZ * gFwd, 0.06, 0.028, 0.028, yaw, hPitch, 0, 0.95, 0.98, 1.0, 1, 0.9, 0, 0);
+        // Left & right temple arms
+        R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, x - rightX * 0.232 + fwdX * 0.11, gY, z - rightZ * 0.232 + fwdZ * 0.11, 0.025, 0.028, 0.24, yaw, hPitch, 0, 0.92, 0.95, 1.0, 1, 0.8, 0, 0);
+        R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, x + rightX * 0.232 + fwdX * 0.11, gY, z + rightZ * 0.232 + fwdZ * 0.11, 0.025, 0.028, 0.24, yaw, hPitch, 0, 0.92, 0.95, 1.0, 1, 0.8, 0, 0);
+      }
       // Right Pulse Rifle
       var rOff = 0.42 - rp.rightRecoil * 0.10;
       R.pushInstance(R.PASS_OPAQUE, R.MESH_CUBE, x + rightX * 0.44 + fwdX * (cp * rOff), bodyY + 0.04 + sp * rOff, z + rightZ * 0.44 + fwdZ * (cp * rOff), 0.14, 0.16, 0.84, yaw, pitch, 0, 0.16, 0.22, 0.34, 1, 0.08, 0, 0);

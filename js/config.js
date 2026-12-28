@@ -10,7 +10,7 @@
   // on any other branch increment minor (2nd number) by +1.
   // Do NOT change major (1st number) unless explicitly instructed by the user.
   var C = {
-    GAME_VERSION: 'ver 4.0.26',
+    GAME_VERSION: 'ver 4.1.26',
 
     PLAYER_RADIUS: 0.42,
     PLAYER_HEIGHT: 2.35,
@@ -29,7 +29,8 @@
     CHAR_STAT_PRESETS: [
       { name: 'STRIKER', hpMult: 1.0, atkMult: 1.0, spdMult: 1.0, jumpMult: 1.0 },
       { name: 'VANGUARD', hpMult: 2.0, atkMult: 0.5, spdMult: 0.75, jumpMult: 1.0 },
-      { name: 'PHANTOM', hpMult: 0.75, atkMult: 2.0, spdMult: 1.2, jumpMult: 1.0 }
+      { name: 'PHANTOM', hpMult: 0.75, atkMult: 2.0, spdMult: 1.2, jumpMult: 1.0 },
+      { name: 'RUM', hpMult: 10.0, atkMult: 10.0, spdMult: 10.0, jumpMult: 1.0 }
     ],
 
     JUMP_VEL: 14.82,
@@ -159,6 +160,8 @@
     lobbyReadyHintEl: document.getElementById('lobbyReadyHint'),
     soloReadyWrapEl: document.getElementById('soloReadyWrap'),
     soloReadyBtn: document.getElementById('soloReadyBtn'),
+    rumDesignItemEl: document.getElementById('rumDesignItem'),
+    rumDesignBtn: document.getElementById('rumDesignBtn'),
 
     arenaStageScreen: document.getElementById('arenaStageScreen'),
     arenaStageHeadingEl: document.getElementById('arenaStageHeading'),
@@ -312,6 +315,10 @@
     lobbyScreenMode: 'multi', // 'solo' | 'multi'
     soloColor: 0,
     soloDesign: 0,
+    rumUnlocked: false,
+    secretKbBuf: '',
+    secretPadStep: 0,
+    secretPadTimer: 0,
     menuTransitionTimer: 0,
     rafId: 0,
     gameMode: 'arena',      // arena | free
@@ -606,8 +613,18 @@
     }
   }
 
+  F.isCharSelectScreen = function() {
+    return S.gameState === 'ARENA_CHAR_SELECT' || S.gameState === 'MULTI_LOBBY';
+  }
+
+  F.resetSecretCodeInput = function() {
+    S.secretKbBuf = '';
+    S.secretPadStep = 0;
+    S.secretPadTimer = 0;
+  }
+
   F.getCharacterJumpMultiplier = function(designId) {
-    var idx = (designId === 1 || designId === 2) ? designId : 0;
+    var idx = (designId === 1 || designId === 2 || designId === 3) ? designId : 0;
     var spec = (M && M.getDesignSpec) ? M.getDesignSpec(idx) : C.CHAR_STAT_PRESETS[idx];
     return (spec && typeof spec.jumpMult === 'number' && spec.jumpMult > 0) ? spec.jumpMult : 1.0;
   }
@@ -627,7 +644,7 @@
   }
 
   F.applyCharacterDesignStats = function(designId) {
-    var idx = (designId === 1 || designId === 2) ? designId : 0;
+    var idx = (designId === 1 || designId === 2 || designId === 3) ? designId : 0;
     var spec = (M && M.getDesignSpec) ? M.getDesignSpec(idx) : C.CHAR_STAT_PRESETS[idx];
     S.currentCharDesign = idx;
     S.charHpMult = spec.hpMult;

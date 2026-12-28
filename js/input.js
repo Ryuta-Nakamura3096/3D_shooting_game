@@ -166,6 +166,17 @@
         if (document.activeElement === D.joinRoomCodeInput) return;
       }
 
+      if (F.isCharSelectScreen() && !S.rumUnlocked && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        var kch = (typeof e.key === 'string' && e.key.length === 1) ? e.key.toLowerCase() : '';
+        if (/^[a-z]$/.test(kch)) {
+          S.secretKbBuf = (S.secretKbBuf + kch).slice(-7);
+          if (S.secretKbBuf === 'rumabba') {
+            F.unlockSecretRumChar();
+            return;
+          }
+        }
+      }
+
       if (S.gameState === 'ARENA_CHAR_SELECT') {
         if (code === 'Escape' && !e.repeat) {
           e.preventDefault();
@@ -174,7 +185,8 @@
         }
         if (code === 'ArrowLeft' || code === 'ArrowRight') {
           e.preventDefault();
-          S.soloDesign = (S.soloDesign + (code === 'ArrowRight' ? 1 : -1) + 3) % 3;
+          var dCount = S.rumUnlocked ? 4 : 3;
+          S.soloDesign = (S.soloDesign + (code === 'ArrowRight' ? 1 : -1) + dCount) % dCount;
           F.applyCharacterDesignStats(S.soloDesign);
           F.renderLobbyUI();
           return;
@@ -539,7 +551,7 @@
         var dVal = Number(this.getAttribute('data-design'));
         this.blur();
         if (S.lobbyScreenMode === 'solo' || S.gameState === 'ARENA_CHAR_SELECT') {
-          S.soloDesign = (dVal === 1 || dVal === 2) ? dVal : 0;
+          S.soloDesign = (dVal === 1 || dVal === 2 || (dVal === 3 && S.rumUnlocked)) ? dVal : 0;
           F.applyCharacterDesignStats(S.soloDesign);
           F.renderLobbyUI();
           return;
