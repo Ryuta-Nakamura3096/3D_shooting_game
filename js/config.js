@@ -10,7 +10,7 @@
   // on any other branch increment minor (2nd number) by +1.
   // Do NOT change major (1st number) unless explicitly instructed by the user.
   var C = {
-    GAME_VERSION: 'ver 4.1.27',
+    GAME_VERSION: 'ver 4.1.28',
 
     PLAYER_RADIUS: 0.42,
     PLAYER_HEIGHT: 2.35,
