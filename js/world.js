@@ -808,10 +808,10 @@
         b.r = 0.96; b.g = 0.16; b.b = 0.48;
         b.emissive = Math.max(b.emissive, 0.82);
       } else if (b.style === 4) {
-        // Moving lifts: dark obsidian body (neon edges handled by uDarkMode in shader)
-        b.r = b.r * 0.34 + 0.05;
-        b.g = b.g * 0.22 + 0.02;
-        b.b = b.b * 0.34 + 0.08;
+        // Moving lifts: dark slate-obsidian body (neon edges handled by uDarkMode in shader)
+        b.r = b.r * 0.36 + 0.08;
+        b.g = b.g * 0.28 + 0.06;
+        b.b = b.b * 0.40 + 0.11;
       } else if (b.emissive >= 0.4) {
         // Glowing accents, magma, spires & spots -> crimson-violet eclipse glow
         var lum = (b.r + b.g + b.b) / 3;
@@ -820,11 +820,11 @@
         b.b = Math.min(1.0, b.b * 0.55 + 0.28);
         b.emissive = Math.min(1.0, b.emissive + 0.12);
       } else {
-        // Structural terrain: deep obsidian with subtle original stage tint
+        // Structural terrain: cool dark gunmetal-slate to separate clearly from eclipse sky
         var sl = (b.r + b.g + b.b) / 3;
-        b.r = b.r * 0.28 + sl * 0.08 + 0.035;
-        b.g = b.g * 0.22 + sl * 0.05 + 0.020;
-        b.b = b.b * 0.32 + sl * 0.10 + 0.052;
+        b.r = b.r * 0.34 + sl * 0.12 + 0.105;
+        b.g = b.g * 0.30 + sl * 0.12 + 0.105;
+        b.b = b.b * 0.38 + sl * 0.14 + 0.145;
         if (b.grid > 0 && b.grid < 0.5) b.grid = 0.5;
       }
     }
